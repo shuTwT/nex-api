@@ -1,4 +1,4 @@
-h1:QvKItRXAxWvT8UJmWedLHZtof8Vt59xuWpw0GDVukwo=
+h1:KXQ9GIv9no1efVHcgyNyU0RAAoxzXHlQI6Z58/hn0fQ=
 20260730160000_legacy_baseline.sql h1:Z9UJ97CRj2OTuTDkqTjh27e8HVTnQn0uJS1Nh2iSnR4=
 20260730160001_add_web_session.sql h1:7J5XIYtZOIECmxZc9cqHGGdmq1gR7AgpLXnNoBtT2f4=
 20260731090000_add_payment_callback_idempotency.sql h1:+Wb1KPQyEzllNLg+MKg0viM8I+zukAj68uJ2B4AfrJ0=
@@ -6,3 +6,4 @@ h1:QvKItRXAxWvT8UJmWedLHZtof8Vt59xuWpw0GDVukwo=
 20260804130000_add_mcp_catalog_fields.sql h1:JyNbA8k7qFbRM/Yv6VmBuKmdsyPfQRYDjj+kasQDBEo=
 20261223000000_remove_mcp.sql h1:HXfK2uWKNS7rRKw+YpEAyD/78M2MejV68WdI7Hn9nSE=
 20261223010000_index_usage_status.sql h1:BexmeWJ1ZOxIulvg4fd7lvDhQHyk+JgTKc1ozpjYm7I=
+20261223020000_api_documentation.sql h1:okWJHiy/TU8eBzpwZWQzFWw12ZAsmjnIUVovPEIYQQI=

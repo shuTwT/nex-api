@@ -83,6 +83,21 @@ func Required(v bool) predicate.ApiParameter {
 	return predicate.ApiParameter(sql.FieldEQ(FieldRequired, v))
 }
 
+// Location applies equality check predicate on the "location" field. It's identical to LocationEQ.
+func Location(v string) predicate.ApiParameter {
+	return predicate.ApiParameter(sql.FieldEQ(FieldLocation, v))
+}
+
+// Example applies equality check predicate on the "example" field. It's identical to ExampleEQ.
+func Example(v string) predicate.ApiParameter {
+	return predicate.ApiParameter(sql.FieldEQ(FieldExample, v))
+}
+
+// Position applies equality check predicate on the "position" field. It's identical to PositionEQ.
+func Position(v int) predicate.ApiParameter {
+	return predicate.ApiParameter(sql.FieldEQ(FieldPosition, v))
+}
+
 // Description applies equality check predicate on the "description" field. It's identical to DescriptionEQ.
 func Description(v string) predicate.ApiParameter {
 	return predicate.ApiParameter(sql.FieldEQ(FieldDescription, v))
@@ -296,6 +311,186 @@ func RequiredEQ(v bool) predicate.ApiParameter {
 // RequiredNEQ applies the NEQ predicate on the "required" field.
 func RequiredNEQ(v bool) predicate.ApiParameter {
 	return predicate.ApiParameter(sql.FieldNEQ(FieldRequired, v))
+}
+
+// LocationEQ applies the EQ predicate on the "location" field.
+func LocationEQ(v string) predicate.ApiParameter {
+	return predicate.ApiParameter(sql.FieldEQ(FieldLocation, v))
+}
+
+// LocationNEQ applies the NEQ predicate on the "location" field.
+func LocationNEQ(v string) predicate.ApiParameter {
+	return predicate.ApiParameter(sql.FieldNEQ(FieldLocation, v))
+}
+
+// LocationIn applies the In predicate on the "location" field.
+func LocationIn(vs ...string) predicate.ApiParameter {
+	return predicate.ApiParameter(sql.FieldIn(FieldLocation, vs...))
+}
+
+// LocationNotIn applies the NotIn predicate on the "location" field.
+func LocationNotIn(vs ...string) predicate.ApiParameter {
+	return predicate.ApiParameter(sql.FieldNotIn(FieldLocation, vs...))
+}
+
+// LocationGT applies the GT predicate on the "location" field.
+func LocationGT(v string) predicate.ApiParameter {
+	return predicate.ApiParameter(sql.FieldGT(FieldLocation, v))
+}
+
+// LocationGTE applies the GTE predicate on the "location" field.
+func LocationGTE(v string) predicate.ApiParameter {
+	return predicate.ApiParameter(sql.FieldGTE(FieldLocation, v))
+}
+
+// LocationLT applies the LT predicate on the "location" field.
+func LocationLT(v string) predicate.ApiParameter {
+	return predicate.ApiParameter(sql.FieldLT(FieldLocation, v))
+}
+
+// LocationLTE applies the LTE predicate on the "location" field.
+func LocationLTE(v string) predicate.ApiParameter {
+	return predicate.ApiParameter(sql.FieldLTE(FieldLocation, v))
+}
+
+// LocationContains applies the Contains predicate on the "location" field.
+func LocationContains(v string) predicate.ApiParameter {
+	return predicate.ApiParameter(sql.FieldContains(FieldLocation, v))
+}
+
+// LocationHasPrefix applies the HasPrefix predicate on the "location" field.
+func LocationHasPrefix(v string) predicate.ApiParameter {
+	return predicate.ApiParameter(sql.FieldHasPrefix(FieldLocation, v))
+}
+
+// LocationHasSuffix applies the HasSuffix predicate on the "location" field.
+func LocationHasSuffix(v string) predicate.ApiParameter {
+	return predicate.ApiParameter(sql.FieldHasSuffix(FieldLocation, v))
+}
+
+// LocationEqualFold applies the EqualFold predicate on the "location" field.
+func LocationEqualFold(v string) predicate.ApiParameter {
+	return predicate.ApiParameter(sql.FieldEqualFold(FieldLocation, v))
+}
+
+// LocationContainsFold applies the ContainsFold predicate on the "location" field.
+func LocationContainsFold(v string) predicate.ApiParameter {
+	return predicate.ApiParameter(sql.FieldContainsFold(FieldLocation, v))
+}
+
+// ExampleEQ applies the EQ predicate on the "example" field.
+func ExampleEQ(v string) predicate.ApiParameter {
+	return predicate.ApiParameter(sql.FieldEQ(FieldExample, v))
+}
+
+// ExampleNEQ applies the NEQ predicate on the "example" field.
+func ExampleNEQ(v string) predicate.ApiParameter {
+	return predicate.ApiParameter(sql.FieldNEQ(FieldExample, v))
+}
+
+// ExampleIn applies the In predicate on the "example" field.
+func ExampleIn(vs ...string) predicate.ApiParameter {
+	return predicate.ApiParameter(sql.FieldIn(FieldExample, vs...))
+}
+
+// ExampleNotIn applies the NotIn predicate on the "example" field.
+func ExampleNotIn(vs ...string) predicate.ApiParameter {
+	return predicate.ApiParameter(sql.FieldNotIn(FieldExample, vs...))
+}
+
+// ExampleGT applies the GT predicate on the "example" field.
+func ExampleGT(v string) predicate.ApiParameter {
+	return predicate.ApiParameter(sql.FieldGT(FieldExample, v))
+}
+
+// ExampleGTE applies the GTE predicate on the "example" field.
+func ExampleGTE(v string) predicate.ApiParameter {
+	return predicate.ApiParameter(sql.FieldGTE(FieldExample, v))
+}
+
+// ExampleLT applies the LT predicate on the "example" field.
+func ExampleLT(v string) predicate.ApiParameter {
+	return predicate.ApiParameter(sql.FieldLT(FieldExample, v))
+}
+
+// ExampleLTE applies the LTE predicate on the "example" field.
+func ExampleLTE(v string) predicate.ApiParameter {
+	return predicate.ApiParameter(sql.FieldLTE(FieldExample, v))
+}
+
+// ExampleContains applies the Contains predicate on the "example" field.
+func ExampleContains(v string) predicate.ApiParameter {
+	return predicate.ApiParameter(sql.FieldContains(FieldExample, v))
+}
+
+// ExampleHasPrefix applies the HasPrefix predicate on the "example" field.
+func ExampleHasPrefix(v string) predicate.ApiParameter {
+	return predicate.ApiParameter(sql.FieldHasPrefix(FieldExample, v))
+}
+
+// ExampleHasSuffix applies the HasSuffix predicate on the "example" field.
+func ExampleHasSuffix(v string) predicate.ApiParameter {
+	return predicate.ApiParameter(sql.FieldHasSuffix(FieldExample, v))
+}
+
+// ExampleIsNil applies the IsNil predicate on the "example" field.
+func ExampleIsNil() predicate.ApiParameter {
+	return predicate.ApiParameter(sql.FieldIsNull(FieldExample))
+}
+
+// ExampleNotNil applies the NotNil predicate on the "example" field.
+func ExampleNotNil() predicate.ApiParameter {
+	return predicate.ApiParameter(sql.FieldNotNull(FieldExample))
+}
+
+// ExampleEqualFold applies the EqualFold predicate on the "example" field.
+func ExampleEqualFold(v string) predicate.ApiParameter {
+	return predicate.ApiParameter(sql.FieldEqualFold(FieldExample, v))
+}
+
+// ExampleContainsFold applies the ContainsFold predicate on the "example" field.
+func ExampleContainsFold(v string) predicate.ApiParameter {
+	return predicate.ApiParameter(sql.FieldContainsFold(FieldExample, v))
+}
+
+// PositionEQ applies the EQ predicate on the "position" field.
+func PositionEQ(v int) predicate.ApiParameter {
+	return predicate.ApiParameter(sql.FieldEQ(FieldPosition, v))
+}
+
+// PositionNEQ applies the NEQ predicate on the "position" field.
+func PositionNEQ(v int) predicate.ApiParameter {
+	return predicate.ApiParameter(sql.FieldNEQ(FieldPosition, v))
+}
+
+// PositionIn applies the In predicate on the "position" field.
+func PositionIn(vs ...int) predicate.ApiParameter {
+	return predicate.ApiParameter(sql.FieldIn(FieldPosition, vs...))
+}
+
+// PositionNotIn applies the NotIn predicate on the "position" field.
+func PositionNotIn(vs ...int) predicate.ApiParameter {
+	return predicate.ApiParameter(sql.FieldNotIn(FieldPosition, vs...))
+}
+
+// PositionGT applies the GT predicate on the "position" field.
+func PositionGT(v int) predicate.ApiParameter {
+	return predicate.ApiParameter(sql.FieldGT(FieldPosition, v))
+}
+
+// PositionGTE applies the GTE predicate on the "position" field.
+func PositionGTE(v int) predicate.ApiParameter {
+	return predicate.ApiParameter(sql.FieldGTE(FieldPosition, v))
+}
+
+// PositionLT applies the LT predicate on the "position" field.
+func PositionLT(v int) predicate.ApiParameter {
+	return predicate.ApiParameter(sql.FieldLT(FieldPosition, v))
+}
+
+// PositionLTE applies the LTE predicate on the "position" field.
+func PositionLTE(v int) predicate.ApiParameter {
+	return predicate.ApiParameter(sql.FieldLTE(FieldPosition, v))
 }
 
 // DescriptionEQ applies the EQ predicate on the "description" field.

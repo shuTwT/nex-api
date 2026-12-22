@@ -48,7 +48,7 @@ export const consoleMenuItems: MenuItem[] = [
     adminOnly: false,
   },
   {
-    name: "HTTP接口管理",
+    name: "HTTP 接口管理",
     icon: Settings,
     href: "/console/api-management",
     adminOnly: true,

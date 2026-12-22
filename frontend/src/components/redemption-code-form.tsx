@@ -76,7 +76,7 @@ export function RedemptionCodeForm({
           <Select
             options={[
               { value: "subscription", label: "订阅" },
-              { value: "quota", label: "额度" },
+              { value: "quota", label: "积分" },
             ]}
           />
         </Form.Item>
@@ -117,14 +117,14 @@ export function RedemptionCodeForm({
         {type === "quota" && (
           <Form.Item
             name="credits"
-            label="额度数量"
+            label="积分数量"
             className="md:col-span-2"
-            rules={[{ required: true, message: "请输入额度数量" }]}
+            rules={[{ required: true, message: "请输入积分数量" }]}
           >
             <InputNumber
               min={1}
               className="w-full"
-              placeholder="请输入额度数量"
+              placeholder="请输入积分数量"
             />
           </Form.Item>
         )}

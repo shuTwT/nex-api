@@ -19,9 +19,11 @@ import {
   Users,
   Zap,
 } from "lucide-react";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { api, responseData } from "@/lib/api";
 import { config } from "@/lib/config";
+import { formatExample, formatPrice, locations, type ApiDocumentation, type ResponseField, type RequestField } from "@/lib/api-description";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { gatewayExamples } from "@/lib/gateway-examples";
 import { toast } from "sonner";
 
@@ -34,7 +36,7 @@ async function copyText(text: string) {
   }
 }
 
-interface ApiDetail {
+interface ApiDetail extends ApiDocumentation {
   id: string;
   name: string;
   description: string;
@@ -51,28 +53,55 @@ interface ApiDetail {
   updatedAt: Date;
 }
 
+function FieldTable({ rows, request = false }: { rows: (RequestField | ResponseField)[]; request?: boolean }) {
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>{request ? "参数名" : "字段名"}</TableHead>
+          <TableHead>类型</TableHead>
+          {request && <TableHead>必填</TableHead>}
+          {request && <TableHead>默认值</TableHead>}
+          <TableHead>示例值</TableHead>
+          <TableHead>说明</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {rows.map(row => (
+          <TableRow key={row.name}>
+            <TableCell className="max-w-60 whitespace-normal [overflow-wrap:anywhere]"><code>{row.name}</code></TableCell>
+            <TableCell>{row.type}</TableCell>
+            {"required" in row && <TableCell><Badge variant={row.required ? "default" : "outline"}>{row.required ? "必填" : "可选"}</Badge></TableCell>}
+            {"required" in row && <TableCell>{row.defaultValue || "—"}</TableCell>}
+            <TableCell className="max-w-48 whitespace-pre-wrap [overflow-wrap:anywhere]"><code>{row.example || "—"}</code></TableCell>
+            <TableCell className="min-w-32 whitespace-pre-wrap leading-6 [overflow-wrap:anywhere]">{row.description || "—"}</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+}
+
 export default function ApiDetailPage() {
   const [searchParams] = useSearchParams();
   const apiId = searchParams.get("id");
   const [apiDetail, setApiDetail] = useState<ApiDetail | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [expanded, setExpanded] = useState(false);
   const [activeSection, setActiveSection] = useState("detail");
 
-  const loadApiDetail = useCallback(async () => {
-    if (!apiId) return;
-
-    setIsLoading(true);
-    const result = await api.marketplace_apis_id_route_get({ id: apiId });
-    const data = responseData<ApiDetail>(result);
-    if (data) setApiDetail(data);
-    setIsLoading(false);
-  }, [apiId]);
-
   useEffect(() => {
-    if (apiId) {
-      loadApiDetail();
-    }
-  }, [apiId, loadApiDetail]);
+    let current = true;
+    setExpanded(false);
+    setApiDetail(null);
+    setIsLoading(Boolean(apiId));
+    if (!apiId) return;
+    api.marketplace_apis_id_route_get({ id: apiId })
+      .then(result => { if (current) setApiDetail(responseData<ApiDetail>(result)); })
+      .catch(() => { if (current) toast.error("接口文档加载失败，请稍后重试"); })
+      .finally(() => { if (current) setIsLoading(false); });
+    return () => { current = false; };
+  }, [apiId]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -132,6 +161,7 @@ export default function ApiDetailPage() {
     );
   }
 
+  const summary = apiDetail.description;
   const { apiUrl, curl, http, examples } = gatewayExamples(config.apiUrl, apiDetail.alias, apiDetail.method);
 
   return (
@@ -141,14 +171,19 @@ export default function ApiDetailPage() {
           <div className="absolute -top-40 -left-40 w-80 h-80 bg-blue-100/50 rounded-full blur-3xl"></div>
           <div className="absolute top-40 right-20 w-96 h-96 bg-blue-50/50 rounded-full blur-3xl"></div>
         </div>
-        <div className="container relative px-4 py-16 md:px-6 mx-auto">
+        <div className="container relative px-4 py-8 md:px-6 mx-auto">
           <div className="flex flex-col items-center text-center space-y-6">
             <div>
               <h1 className="text-4xl md:text-5xl font-bold mb-3 text-slate-900">
                 {apiDetail.name}
               </h1>
-              <p className="text-lg text-slate-600">
-                {apiDetail.description}
+              <p className="mx-auto max-w-3xl text-base leading-7 text-muted-foreground [overflow-wrap:anywhere]">
+                {summary.length > 120 && !expanded ? summary.slice(0, 120) + "…" : summary}
+                {summary.length > 120 && (
+                  <Button variant="link" size="sm" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+                    {expanded ? "收起" : "展开简介"}
+                  </Button>
+                )}
               </p>
             </div>
 
@@ -168,7 +203,7 @@ export default function ApiDetailPage() {
                 <div className="text-sm text-slate-500 mb-1">计费方式</div>
                 <div className="flex items-center justify-center gap-1">
                   <span className="font-semibold text-slate-700">
-                    {apiDetail.isFree ? "免费" : `${apiDetail.pricing} 积分/次`}
+                    {formatPrice(apiDetail.pricing)}
                   </span>
                 </div>
               </div>
@@ -181,7 +216,7 @@ export default function ApiDetailPage() {
               </div>
             </div>
 
-            <div className="flex gap-2">
+            <div className="flex flex-wrap justify-center gap-2">
               <Button variant="outline" size="sm" onClick={() => scrollToSection("detail")}>
                 接口详情
               </Button>
@@ -200,7 +235,7 @@ export default function ApiDetailPage() {
       </section>
 
       <div className="flex-1 container px-4 py-8 md:px-6 mx-auto">
-        <div className="grid grid-cols-1 md:grid-cols-[280px_1fr] gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-[220px_minmax(0,1fr)] gap-6">
           <aside className="hidden md:block">
             <div className="sticky top-20 space-y-4">
               <div className="rounded-lg border bg-white dark:bg-black p-4">
@@ -258,7 +293,7 @@ export default function ApiDetailPage() {
                         }`}
                       >
                         <RotateCcw className="h-4 w-4" />
-                        返回参数
+                        响应参数
                       </button>
                       <button
                         onClick={() => scrollToSection("response-example")}
@@ -311,7 +346,7 @@ export default function ApiDetailPage() {
             </div>
           </aside>
 
-          <main className="space-y-6">
+          <main className="min-w-0 space-y-6 [overflow-wrap:anywhere]">
             <div id="detail" className="rounded-lg border bg-white">
               <div className="p-6 space-y-6">
                 <div>
@@ -349,20 +384,20 @@ export default function ApiDetailPage() {
                       {apiDetail.isActive ? "正常" : "停用"}
                     </Badge>
                     <Badge className={apiDetail.isFree ? "bg-orange-50 text-orange-700 border-orange-200" : "bg-purple-50 text-purple-700 border-purple-200"}>
-                      {apiDetail.isFree ? "免费" : "会员专享"}
+                      {formatPrice(apiDetail.pricing)}
                     </Badge>
                   </div>
                 </div>
 
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2 text-sm font-medium">
-                    <Info className="h-4 w-4 text-gray-500" />
-                    接口描述
+                <p className="text-sm text-muted-foreground">{apiDetail.pricing > 0
+                  ? "调用前预扣积分，仅 HTTP 2xx 结算。其他状态、超时或网关处理失败将退回预扣积分。"
+                  : "此接口不消耗积分，调用时仍需提供 API 令牌。"}</p>
+                {apiDetail.details && (
+                  <div className="flex flex-col gap-2">
+                    <h3 className="text-sm font-medium">补充说明</h3>
+                    <p className="whitespace-pre-wrap text-sm leading-7 text-muted-foreground">{apiDetail.details}</p>
                   </div>
-                  <div className="bg-gray-50 p-4 rounded-md">
-                    <p className="text-sm text-gray-700">{apiDetail.description}</p>
-                  </div>
-                </div>
+                )}
 
                 <div className="space-y-2">
                   <div className="flex items-center gap-2 text-sm font-medium">
@@ -397,25 +432,26 @@ export default function ApiDetailPage() {
                   <Separator />
                 </div>
 
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="border-b bg-gray-50">
-                        <th className="text-left p-3 font-medium">请求头</th>
-                        <th className="text-left p-3 font-medium">类型</th>
-                        <th className="text-left p-3 font-medium">必填</th>
-                        <th className="text-left p-3 font-medium">说明</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr className="border-b">
-                        <td className="p-3 font-mono text-blue-600">Authorization</td>
-                        <td className="p-3">string</td>
-                        <td className="p-3"><Badge variant="outline" className="bg-red-50 text-red-700 border-red-200">是</Badge></td>
-                        <td className="p-3">填写 Bearer 和一个空格，再接 API Token。请将示例中的 YOUR_TOKEN 替换为自己的令牌。</td>
-                      </tr>
-                    </tbody>
-                  </table>
+                <div className="flex flex-col gap-6">
+                  <div className="flex flex-col gap-2">
+                    <h3 className="font-semibold">身份验证</h3>
+                    <p className="text-sm text-muted-foreground">在 Authorization 请求头中使用 Bearer 认证，将 YOUR_TOKEN 替换为你的 API 令牌。</p>
+                  </div>
+                  {Object.entries(locations).map(([location, title]) => {
+                    const rows = apiDetail.parameters?.filter(p => p.location === location);
+                    return rows?.length ? (
+                      <section key={location} className="flex min-w-0 flex-col gap-3">
+                        <h3 className="font-semibold">{title}</h3>
+                        <FieldTable rows={rows} request />
+                      </section>
+                    ) : null;
+                  })}
+                  {apiDetail.requestExample && (
+                    <section className="flex min-w-0 flex-col gap-3">
+                      <h3 className="font-semibold">请求体示例</h3>
+                      <pre className="overflow-x-auto rounded-md bg-muted p-4 text-sm">{formatExample(apiDetail.requestExample)}</pre>
+                    </section>
+                  )}
                 </div>
               </div>
             </div>
@@ -447,11 +483,12 @@ export default function ApiDetailPage() {
             <div id="response" className="rounded-lg border bg-white p-6">
               <h2 className="text-2xl font-bold flex items-center gap-2 mb-4">
                 <RotateCcw className="h-5 w-5 text-blue-600" />
-                返回参数说明
+                响应参数说明
               </h2>
               <Separator className="mb-6" />
 
-              <p>响应格式由具体接口及其响应转换脚本决定。网关鉴权或计费失败时，会返回包含 code 和 msg 的 JSON 对象。</p>
+              {apiDetail.responses?.length ? <FieldTable rows={apiDetail.responses} /> : <p className="text-sm text-muted-foreground">未提供响应字段说明。</p>}
+              <p className="text-sm text-muted-foreground">网关鉴权或计费失败时，返回包含 code 和 msg 的 JSON 对象。</p>
             </div>
 
             <div id="response-example" className="rounded-lg border bg-white p-6">
@@ -465,9 +502,7 @@ export default function ApiDetailPage() {
                 <div className="space-y-2">
                   <h3 className="font-semibold">成功响应</h3>
                   <div className="bg-slate-900 text-white p-4 rounded-md overflow-x-auto">
-                    <pre className="text-sm font-mono">
-{`// 未配置响应转换时，网关透传上游响应。
-// 具体结构由上游接口决定，不会被包装成 { code, msg, data }。`}</pre>
+                    <pre className="text-sm font-mono">{apiDetail.responseExample ? formatExample(apiDetail.responseExample) : "未提供成功响应示例，实际格式由接口及响应转换脚本决定。"}</pre>
                   </div>
                 </div>
 
@@ -531,7 +566,7 @@ export default function ApiDetailPage() {
                     <tr className="border-b">
                       <td className="p-3 font-mono text-red-600">429</td>
                       <td className="p-3">请求过于频繁</td>
-                      <td className="p-3">降低请求频率或升级套餐</td>
+                      <td className="p-3">降低请求频率后重试</td>
                     </tr>
                     <tr className="border-b">
                       <td className="p-3 font-mono text-red-600">500</td>

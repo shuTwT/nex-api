@@ -7,48 +7,9 @@ import (
 	"strings"
 
 	"github.com/shuTwT/nex-api/ent"
-	"github.com/shuTwT/nex-api/ent/api"
 	"github.com/shuTwT/nex-api/internal/service/apierror"
 	"github.com/shuTwT/nex-api/internal/service/authz"
 )
-
-type dependentCounts struct {
-	parameters int
-	responses  int
-	usage      int
-}
-
-func (c dependentCounts) total() int { return c.parameters + c.responses + c.usage }
-
-func (c dependentCounts) describe() string {
-	parts := make([]string, 0, 3)
-	if c.parameters > 0 {
-		parts = append(parts, fmt.Sprintf("%d parameters", c.parameters))
-	}
-	if c.responses > 0 {
-		parts = append(parts, fmt.Sprintf("%d responses", c.responses))
-	}
-	if c.usage > 0 {
-		parts = append(parts, fmt.Sprintf("%d usage records", c.usage))
-	}
-	return strings.Join(parts, ", ")
-}
-
-func dependentAPICounts(ctx context.Context, tx *ent.Tx, id string) (dependentCounts, error) {
-	parameters, err := tx.Api.Query().Where(api.ID(id)).QueryParameters().Count(ctx)
-	if err != nil {
-		return dependentCounts{}, err
-	}
-	responses, err := tx.Api.Query().Where(api.ID(id)).QueryResponses().Count(ctx)
-	if err != nil {
-		return dependentCounts{}, err
-	}
-	usage, err := tx.Api.Query().Where(api.ID(id)).QueryUsageRecords().Count(ctx)
-	if err != nil {
-		return dependentCounts{}, err
-	}
-	return dependentCounts{parameters: parameters, responses: responses, usage: usage}, nil
-}
 
 func ClassifyNotFound(err error, resource string) error {
 	if ent.IsNotFound(err) {

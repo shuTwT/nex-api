@@ -20,6 +20,12 @@ const (
 	FieldType = "type"
 	// FieldRequired holds the string denoting the required field in the database.
 	FieldRequired = "required"
+	// FieldLocation holds the string denoting the location field in the database.
+	FieldLocation = "location"
+	// FieldExample holds the string denoting the example field in the database.
+	FieldExample = "example"
+	// FieldPosition holds the string denoting the position field in the database.
+	FieldPosition = "position"
 	// FieldDescription holds the string denoting the description field in the database.
 	FieldDescription = "description"
 	// FieldDefaultValue holds the string denoting the defaultvalue field in the database.
@@ -44,6 +50,9 @@ var Columns = []string{
 	FieldName,
 	FieldType,
 	FieldRequired,
+	FieldLocation,
+	FieldExample,
+	FieldPosition,
 	FieldDescription,
 	FieldDefaultValue,
 }
@@ -59,6 +68,10 @@ func ValidColumn(column string) bool {
 }
 
 var (
+	// DefaultLocation holds the default value on creation for the "location" field.
+	DefaultLocation string
+	// DefaultPosition holds the default value on creation for the "position" field.
+	DefaultPosition int
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() string
 )
@@ -89,6 +102,21 @@ func ByType(opts ...sql.OrderTermOption) OrderOption {
 // ByRequired orders the results by the required field.
 func ByRequired(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldRequired, opts...).ToFunc()
+}
+
+// ByLocation orders the results by the location field.
+func ByLocation(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldLocation, opts...).ToFunc()
+}
+
+// ByExample orders the results by the example field.
+func ByExample(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldExample, opts...).ToFunc()
+}
+
+// ByPosition orders the results by the position field.
+func ByPosition(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldPosition, opts...).ToFunc()
 }
 
 // ByDescription orders the results by the description field.

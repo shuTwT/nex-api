@@ -43,7 +43,7 @@ interface PaginationInfo {
 
 const typeLabels: Record<string, string> = {
   subscription: "订阅",
-  quota: "额度",
+  quota: "积分",
 };
 
 const typeBadgeColors: Record<string, string> = {
@@ -228,7 +228,7 @@ export default function RedemptionCodesPage() {
                 className="pl-10"
               />
             </div>
-            <Select value={typeFilter} onChange={setTypeFilter} className="w-[120px]" options={[{ value: "all", label: "全部" }, { value: "subscription", label: "订阅" }, { value: "quota", label: "额度" }]} />
+            <Select value={typeFilter} onChange={setTypeFilter} className="w-[120px]" options={[{ value: "all", label: "全部" }, { value: "subscription", label: "订阅" }, { value: "quota", label: "积分" }]} />
             <Select value={statusFilter} onChange={setStatusFilter} className="w-[130px]" options={[{ value: "all", label: "全部" }, { value: "false", label: "未使用" }, { value: "true", label: "已使用" }]} />
             <Button
               size="medium"
@@ -398,7 +398,7 @@ export default function RedemptionCodesPage() {
                             {code.type === "subscription"
                               ? code.planName || "-"
                               : code.credits != null
-                                ? `${code.credits.toLocaleString()} 额度`
+                                ? `${code.credits.toLocaleString()} 积分`
                                 : "-"}
                           </td>
                           <td className="py-3 px-3 text-sm">

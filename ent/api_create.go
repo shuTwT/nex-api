@@ -36,6 +36,48 @@ func (_c *APICreate) SetAlias(v string) *APICreate {
 	return _c
 }
 
+// SetDetails sets the "details" field.
+func (_c *APICreate) SetDetails(v string) *APICreate {
+	_c.mutation.SetDetails(v)
+	return _c
+}
+
+// SetNillableDetails sets the "details" field if the given value is not nil.
+func (_c *APICreate) SetNillableDetails(v *string) *APICreate {
+	if v != nil {
+		_c.SetDetails(*v)
+	}
+	return _c
+}
+
+// SetRequestExample sets the "requestExample" field.
+func (_c *APICreate) SetRequestExample(v string) *APICreate {
+	_c.mutation.SetRequestExample(v)
+	return _c
+}
+
+// SetNillableRequestExample sets the "requestExample" field if the given value is not nil.
+func (_c *APICreate) SetNillableRequestExample(v *string) *APICreate {
+	if v != nil {
+		_c.SetRequestExample(*v)
+	}
+	return _c
+}
+
+// SetResponseExample sets the "responseExample" field.
+func (_c *APICreate) SetResponseExample(v string) *APICreate {
+	_c.mutation.SetResponseExample(v)
+	return _c
+}
+
+// SetNillableResponseExample sets the "responseExample" field if the given value is not nil.
+func (_c *APICreate) SetNillableResponseExample(v *string) *APICreate {
+	if v != nil {
+		_c.SetResponseExample(*v)
+	}
+	return _c
+}
+
 // SetDescription sets the "description" field.
 func (_c *APICreate) SetDescription(v string) *APICreate {
 	_c.mutation.SetDescription(v)
@@ -383,6 +425,18 @@ func (_c *APICreate) createSpec() (*Api, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Alias(); ok {
 		_spec.SetField(api.FieldAlias, field.TypeString, value)
 		_node.Alias = value
+	}
+	if value, ok := _c.mutation.Details(); ok {
+		_spec.SetField(api.FieldDetails, field.TypeString, value)
+		_node.Details = value
+	}
+	if value, ok := _c.mutation.RequestExample(); ok {
+		_spec.SetField(api.FieldRequestExample, field.TypeString, value)
+		_node.RequestExample = value
+	}
+	if value, ok := _c.mutation.ResponseExample(); ok {
+		_spec.SetField(api.FieldResponseExample, field.TypeString, value)
+		_node.ResponseExample = value
 	}
 	if value, ok := _c.mutation.Description(); ok {
 		_spec.SetField(api.FieldDescription, field.TypeString, value)

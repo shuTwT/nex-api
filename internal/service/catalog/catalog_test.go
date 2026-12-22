@@ -88,6 +88,7 @@ func TestCatalogDeletes_returnConflictForLegacyDependents(t *testing.T) {
 	if _, err := client.User.Create().SetID("user-1").SetEmail("user@example.com").SetUsername("user").SetPassword("redacted").SetRole("user").SetCredits(0).Save(ctx); err != nil {
 		t.Fatal(err)
 	}
+	client.ApiUsage.Create().SetApiId(item.ID).SetUserId("user-1").SetCredits(0).SetStatus("success").SaveX(ctx)
 	for name, err := range map[string]error{"api": apis.Delete(ctx, item.ID), "category": categories.Delete(ctx, category.ID)} {
 		if err == nil || !errors.Is(err, apierror.ErrConflict) {
 			t.Errorf("%s delete error = %v", name, err)
@@ -102,3 +103,43 @@ func newCatalogClient(t *testing.T) *ent.Client {
 	return client
 }
 func stringPtr(value string) *string { return &value }
+
+func TestDocumentationRoundTripAndFiltering(t *testing.T) {
+	ctx := t.Context()
+	db := newCatalogClient(t)
+	service, _ := NewAPIService(db)
+	category := db.ApiCategory.Create().SetName("Tools").SetDescription("").SaveX(ctx)
+	created, err := service.Create(ctx, APIInput{Name: "Forecast", Alias: "cityWeather", Method: "POST", Endpoint: "/forecast", CategoryID: category.ID, Pricing: 7, Details: stringPtr("notes"),
+		Parameters: []ParameterDTO{{Location: "query", Name: "city", Type: "string", Required: true, Example: "北京"}, {Location: "body", Name: "city", Type: "string", DefaultValue: "London"}},
+		Responses:  []ResponseDTO{{Name: "data.weather", Type: "string", Example: "sunny"}}, ResponseExample: stringPtr("{}")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc := APIDTOFromEntity(created, true)
+	if len(doc.Parameters) != 2 || doc.Parameters[0].Example != "北京" || doc.Parameters[1].DefaultValue != "London" || len(doc.Responses) != 1 || doc.ResponseExample != "{}" {
+		t.Fatalf("document %+v", doc)
+	}
+	for _, tc := range []struct {
+		method, billing string
+		want            int
+	}{{"post", "paid", 1}, {"GET", "paid", 0}, {"POST", "free", 0}} {
+		list, e := service.List(ctx, APIListOptions{Search: "CITYWEATHER", Method: tc.method, Billing: tc.billing})
+		if e != nil || list.Total != tc.want {
+			t.Fatalf("filter %+v: %+v %v", tc, list, e)
+		}
+	}
+	_, err = service.Update(ctx, created.ID, APIUpdateInput{Name: stringPtr("bad"), Parameters: []ParameterDTO{{Location: "header", Name: "X-ID", Type: "string"}, {Location: "header", Name: "x-id", Type: "string"}}})
+	if err == nil {
+		t.Fatal("duplicate headers accepted")
+	}
+	item, err := service.Update(ctx, created.ID, APIUpdateInput{Responses: []ResponseDTO{}})
+	if err != nil || item.Name != "Forecast" || len(item.Edges.Parameters) != 2 || len(item.Edges.Responses) != 0 || item.Details != "notes" {
+		t.Fatalf("partial update: %+v %v", item, err)
+	}
+	if err := service.Delete(ctx, item.ID); err != nil {
+		t.Fatal(err)
+	}
+	if db.ApiParameter.Query().CountX(ctx) != 0 {
+		t.Fatal("orphan document rows")
+	}
+}

@@ -24,6 +24,9 @@ func (ApiParameter) Fields() []ent.Field {
 		field.String("name").StorageKey("name"),
 		field.String("type").StorageKey("type"),
 		field.Bool("required").StorageKey("required"),
+		field.String("location").StorageKey("location").Default("query"),
+		field.String("example").StorageKey("example").Optional(),
+		field.Int("position").StorageKey("position").Default(0),
 		field.String("description").StorageKey("description"),
 		field.String("defaultValue").StorageKey("defaultValue").Optional(),
 	}

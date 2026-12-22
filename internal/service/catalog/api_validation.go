@@ -62,6 +62,7 @@ func validateMethod(value string) error {
 }
 
 func applyAPIUpdate(builder *ent.APIUpdateOne, input APIUpdateInput) {
+	builder.SetNillableDetails(input.Details).SetNillableRequestExample(input.RequestExample).SetNillableResponseExample(input.ResponseExample)
 	if input.Name != nil {
 		builder.SetName(*input.Name)
 	}

@@ -99,7 +99,7 @@ func TestGatewayAccountingAfterRestart(t *testing.T) {
 		t.Fatalf("dashboard %v: %v", summary, err)
 	}
 	usage, err := d.Usage(ctx, "alice")
-	if err != nil || usage["totalUsage"] != 2 {
+	if err != nil || usage.TotalUsage != 2 || usage.TotalCreditsSpent != 14 || usage.AccountBalance != 79 || usage.Last30DaysCredits != 14 {
 		t.Fatalf("usage %v: %v", usage, err)
 	}
 	top, err := d.TopAPIs(ctx, "alice")

@@ -25,6 +25,12 @@ type ApiParameter struct {
 	Type string `json:"type,omitempty"`
 	// Required holds the value of the "required" field.
 	Required bool `json:"required,omitempty"`
+	// Location holds the value of the "location" field.
+	Location string `json:"location,omitempty"`
+	// Example holds the value of the "example" field.
+	Example string `json:"example,omitempty"`
+	// Position holds the value of the "position" field.
+	Position int `json:"position,omitempty"`
 	// Description holds the value of the "description" field.
 	Description string `json:"description,omitempty"`
 	// DefaultValue holds the value of the "defaultValue" field.
@@ -62,7 +68,9 @@ func (*ApiParameter) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case apiparameter.FieldRequired:
 			values[i] = new(sql.NullBool)
-		case apiparameter.FieldID, apiparameter.FieldApiId, apiparameter.FieldName, apiparameter.FieldType, apiparameter.FieldDescription, apiparameter.FieldDefaultValue:
+		case apiparameter.FieldPosition:
+			values[i] = new(sql.NullInt64)
+		case apiparameter.FieldID, apiparameter.FieldApiId, apiparameter.FieldName, apiparameter.FieldType, apiparameter.FieldLocation, apiparameter.FieldExample, apiparameter.FieldDescription, apiparameter.FieldDefaultValue:
 			values[i] = new(sql.NullString)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -108,6 +116,24 @@ func (_m *ApiParameter) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field required", values[i])
 			} else if value.Valid {
 				_m.Required = value.Bool
+			}
+		case apiparameter.FieldLocation:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field location", values[i])
+			} else if value.Valid {
+				_m.Location = value.String
+			}
+		case apiparameter.FieldExample:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field example", values[i])
+			} else if value.Valid {
+				_m.Example = value.String
+			}
+		case apiparameter.FieldPosition:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field position", values[i])
+			} else if value.Valid {
+				_m.Position = int(value.Int64)
 			}
 		case apiparameter.FieldDescription:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -173,6 +199,15 @@ func (_m *ApiParameter) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("required=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Required))
+	builder.WriteString(", ")
+	builder.WriteString("location=")
+	builder.WriteString(_m.Location)
+	builder.WriteString(", ")
+	builder.WriteString("example=")
+	builder.WriteString(_m.Example)
+	builder.WriteString(", ")
+	builder.WriteString("position=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Position))
 	builder.WriteString(", ")
 	builder.WriteString("description=")
 	builder.WriteString(_m.Description)

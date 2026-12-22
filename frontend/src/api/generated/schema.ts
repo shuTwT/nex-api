@@ -1491,14 +1491,19 @@ export interface components {
             alias?: string;
             categoryId?: string;
             description?: string;
+            details?: string;
             documentation?: string;
             endpoint?: string;
             isActive?: boolean;
             method?: string;
             name?: string;
+            parameters?: components["schemas"]["model.CatalogParameterDTO"][];
             postScript?: string;
             preScript?: string;
             pricing?: number;
+            requestExample?: string;
+            responseExample?: string;
+            responses?: components["schemas"]["model.CatalogResponseDTO"][];
         };
         "model.CatalogAPIDTO": {
             alias?: string;
@@ -1507,6 +1512,7 @@ export interface components {
             categoryId?: string;
             createdAt?: string;
             description?: string;
+            details?: string;
             documentation?: string;
             endpoint?: string;
             id?: string;
@@ -1517,6 +1523,8 @@ export interface components {
             postScript?: string;
             preScript?: string;
             pricing?: number;
+            requestExample?: string;
+            responseExample?: string;
             responses?: components["schemas"]["model.CatalogResponseDTO"][];
             updatedAt?: string;
         };
@@ -1524,14 +1532,19 @@ export interface components {
             alias?: string;
             categoryId?: string;
             description?: string;
+            details?: string;
             documentation?: string;
             endpoint?: string;
             isActive?: boolean;
             method?: string;
             name?: string;
+            parameters?: components["schemas"]["model.CatalogParameterDTO"][];
             postScript?: string;
             preScript?: string;
             pricing?: number;
+            requestExample?: string;
+            responseExample?: string;
+            responses?: components["schemas"]["model.CatalogResponseDTO"][];
         };
         "model.CatalogCategoryCreateReq": {
             description?: string;
@@ -1560,7 +1573,9 @@ export interface components {
             apiId?: string;
             defaultValue?: string;
             description?: string;
+            example?: string;
             id?: string;
+            location?: string;
             name?: string;
             required?: boolean;
             type?: string;
@@ -1568,6 +1583,7 @@ export interface components {
         "model.CatalogResponseDTO": {
             apiId?: string;
             description?: string;
+            example?: string;
             id?: string;
             name?: string;
             type?: string;
@@ -1593,13 +1609,18 @@ export interface components {
             category?: string;
             createdAt?: string;
             description?: string;
+            details?: string;
             endpoint?: string;
             id?: string;
             isActive?: boolean;
             isFree?: boolean;
             method?: string;
             name?: string;
+            parameters?: components["schemas"]["model.CatalogParameterDTO"][];
             pricing?: number;
+            requestExample?: string;
+            responseExample?: string;
+            responses?: components["schemas"]["model.CatalogResponseDTO"][];
             todayCallCount?: number;
             totalCallCount?: number;
             updatedAt?: string;
@@ -1893,6 +1914,17 @@ export interface components {
             credits?: number;
             id?: string;
             status?: string;
+        };
+        "model.UsageResp": {
+            accountBalance?: number;
+            dailyCredits?: number[];
+            dates?: string[];
+            last7DaysCredits?: number;
+            last30DaysCredits?: number;
+            todayCredits?: number;
+            todayHourlyCredits?: number[];
+            totalCreditsSpent?: number;
+            totalUsage?: number;
         };
         "model.UserCreateReq": {
             credits?: number;
@@ -2502,6 +2534,16 @@ export interface operations {
     apis_route_get: {
         parameters: {
             query?: {
+                /** @description name, alias, description or upstream URL */
+                search?: string;
+                /** @description HTTP method */
+                method?: string;
+                /** @description pricing */
+                billing?: "free" | "paid";
+                /** @description category ID */
+                category?: string;
+                /** @description publication status */
+                status?: string;
                 /** @description page */
                 page?: number;
                 /** @description limit */
@@ -7787,9 +7829,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["main.SwaggerEnvelope"] & {
-                        data?: {
-                            [key: string]: unknown;
-                        };
+                        data?: components["schemas"]["model.UsageResp"];
                     };
                 };
             };

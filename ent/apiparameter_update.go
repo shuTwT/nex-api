@@ -84,6 +84,61 @@ func (_u *ApiParameterUpdate) SetNillableRequired(v *bool) *ApiParameterUpdate {
 	return _u
 }
 
+// SetLocation sets the "location" field.
+func (_u *ApiParameterUpdate) SetLocation(v string) *ApiParameterUpdate {
+	_u.mutation.SetLocation(v)
+	return _u
+}
+
+// SetNillableLocation sets the "location" field if the given value is not nil.
+func (_u *ApiParameterUpdate) SetNillableLocation(v *string) *ApiParameterUpdate {
+	if v != nil {
+		_u.SetLocation(*v)
+	}
+	return _u
+}
+
+// SetExample sets the "example" field.
+func (_u *ApiParameterUpdate) SetExample(v string) *ApiParameterUpdate {
+	_u.mutation.SetExample(v)
+	return _u
+}
+
+// SetNillableExample sets the "example" field if the given value is not nil.
+func (_u *ApiParameterUpdate) SetNillableExample(v *string) *ApiParameterUpdate {
+	if v != nil {
+		_u.SetExample(*v)
+	}
+	return _u
+}
+
+// ClearExample clears the value of the "example" field.
+func (_u *ApiParameterUpdate) ClearExample() *ApiParameterUpdate {
+	_u.mutation.ClearExample()
+	return _u
+}
+
+// SetPosition sets the "position" field.
+func (_u *ApiParameterUpdate) SetPosition(v int) *ApiParameterUpdate {
+	_u.mutation.ResetPosition()
+	_u.mutation.SetPosition(v)
+	return _u
+}
+
+// SetNillablePosition sets the "position" field if the given value is not nil.
+func (_u *ApiParameterUpdate) SetNillablePosition(v *int) *ApiParameterUpdate {
+	if v != nil {
+		_u.SetPosition(*v)
+	}
+	return _u
+}
+
+// AddPosition adds value to the "position" field.
+func (_u *ApiParameterUpdate) AddPosition(v int) *ApiParameterUpdate {
+	_u.mutation.AddPosition(v)
+	return _u
+}
+
 // SetDescription sets the "description" field.
 func (_u *ApiParameterUpdate) SetDescription(v string) *ApiParameterUpdate {
 	_u.mutation.SetDescription(v)
@@ -196,6 +251,21 @@ func (_u *ApiParameterUpdate) sqlSave(ctx context.Context) (_node int, err error
 	if value, ok := _u.mutation.Required(); ok {
 		_spec.SetField(apiparameter.FieldRequired, field.TypeBool, value)
 	}
+	if value, ok := _u.mutation.Location(); ok {
+		_spec.SetField(apiparameter.FieldLocation, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Example(); ok {
+		_spec.SetField(apiparameter.FieldExample, field.TypeString, value)
+	}
+	if _u.mutation.ExampleCleared() {
+		_spec.ClearField(apiparameter.FieldExample, field.TypeString)
+	}
+	if value, ok := _u.mutation.Position(); ok {
+		_spec.SetField(apiparameter.FieldPosition, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedPosition(); ok {
+		_spec.AddField(apiparameter.FieldPosition, field.TypeInt, value)
+	}
 	if value, ok := _u.mutation.Description(); ok {
 		_spec.SetField(apiparameter.FieldDescription, field.TypeString, value)
 	}
@@ -307,6 +377,61 @@ func (_u *ApiParameterUpdateOne) SetNillableRequired(v *bool) *ApiParameterUpdat
 	if v != nil {
 		_u.SetRequired(*v)
 	}
+	return _u
+}
+
+// SetLocation sets the "location" field.
+func (_u *ApiParameterUpdateOne) SetLocation(v string) *ApiParameterUpdateOne {
+	_u.mutation.SetLocation(v)
+	return _u
+}
+
+// SetNillableLocation sets the "location" field if the given value is not nil.
+func (_u *ApiParameterUpdateOne) SetNillableLocation(v *string) *ApiParameterUpdateOne {
+	if v != nil {
+		_u.SetLocation(*v)
+	}
+	return _u
+}
+
+// SetExample sets the "example" field.
+func (_u *ApiParameterUpdateOne) SetExample(v string) *ApiParameterUpdateOne {
+	_u.mutation.SetExample(v)
+	return _u
+}
+
+// SetNillableExample sets the "example" field if the given value is not nil.
+func (_u *ApiParameterUpdateOne) SetNillableExample(v *string) *ApiParameterUpdateOne {
+	if v != nil {
+		_u.SetExample(*v)
+	}
+	return _u
+}
+
+// ClearExample clears the value of the "example" field.
+func (_u *ApiParameterUpdateOne) ClearExample() *ApiParameterUpdateOne {
+	_u.mutation.ClearExample()
+	return _u
+}
+
+// SetPosition sets the "position" field.
+func (_u *ApiParameterUpdateOne) SetPosition(v int) *ApiParameterUpdateOne {
+	_u.mutation.ResetPosition()
+	_u.mutation.SetPosition(v)
+	return _u
+}
+
+// SetNillablePosition sets the "position" field if the given value is not nil.
+func (_u *ApiParameterUpdateOne) SetNillablePosition(v *int) *ApiParameterUpdateOne {
+	if v != nil {
+		_u.SetPosition(*v)
+	}
+	return _u
+}
+
+// AddPosition adds value to the "position" field.
+func (_u *ApiParameterUpdateOne) AddPosition(v int) *ApiParameterUpdateOne {
+	_u.mutation.AddPosition(v)
 	return _u
 }
 
@@ -451,6 +576,21 @@ func (_u *ApiParameterUpdateOne) sqlSave(ctx context.Context) (_node *ApiParamet
 	}
 	if value, ok := _u.mutation.Required(); ok {
 		_spec.SetField(apiparameter.FieldRequired, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.Location(); ok {
+		_spec.SetField(apiparameter.FieldLocation, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Example(); ok {
+		_spec.SetField(apiparameter.FieldExample, field.TypeString, value)
+	}
+	if _u.mutation.ExampleCleared() {
+		_spec.ClearField(apiparameter.FieldExample, field.TypeString)
+	}
+	if value, ok := _u.mutation.Position(); ok {
+		_spec.SetField(apiparameter.FieldPosition, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedPosition(); ok {
+		_spec.AddField(apiparameter.FieldPosition, field.TypeInt, value)
 	}
 	if value, ok := _u.mutation.Description(); ok {
 		_spec.SetField(apiparameter.FieldDescription, field.TypeString, value)

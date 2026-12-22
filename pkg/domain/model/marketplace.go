@@ -1,6 +1,7 @@
 package model
 
 type MarketplaceAPIResp struct {
+	CatalogDocumentation
 	ID             string `json:"id"`
 	Name           string `json:"name"`
 	Description    string `json:"description"`

@@ -1,9 +1,10 @@
 package catalog
 
 import (
+	"strings"
+
 	"github.com/shuTwT/nex-api/ent"
 	"github.com/shuTwT/nex-api/pkg/domain/model"
-	"strings"
 )
 
 type CategoryDTO = model.CatalogCategoryDTO
@@ -23,12 +24,17 @@ func APIDTOFromEntity(value any, relations bool) APIDTO {
 		data.Category = &category
 	}
 	if relations {
-		for _, p := range item.Edges.Parameters {
-			data.Parameters = append(data.Parameters, ParameterDTO{ID: p.ID, APIID: p.ApiId, Name: p.Name, Type: p.Type, Required: p.Required, Description: p.Description, DefaultValue: p.DefaultValue})
-		}
-		for _, r := range item.Edges.Responses {
-			data.Responses = append(data.Responses, ResponseDTO{ID: r.ID, APIID: r.ApiId, Name: r.Name, Type: r.Type, Description: r.Description})
-		}
+		data.CatalogDocumentation = DocumentationFromEntity(item)
+	}
+	return data
+}
+func DocumentationFromEntity(item *ent.Api) model.CatalogDocumentation {
+	data := model.CatalogDocumentation{Details: item.Details, RequestExample: item.RequestExample, ResponseExample: item.ResponseExample}
+	for _, p := range item.Edges.Parameters {
+		data.Parameters = append(data.Parameters, ParameterDTO{Location: p.Location, Example: p.Example, ID: p.ID, APIID: p.ApiId, Name: p.Name, Type: p.Type, Required: p.Required, Description: p.Description, DefaultValue: p.DefaultValue})
+	}
+	for _, r := range item.Edges.Responses {
+		data.Responses = append(data.Responses, ResponseDTO{Example: r.Example, ID: r.ID, APIID: r.ApiId, Name: r.Name, Type: r.Type, Description: r.Description})
 	}
 	return data
 }

@@ -38,6 +38,34 @@ func (_c *ApiResponseCreate) SetType(v string) *ApiResponseCreate {
 	return _c
 }
 
+// SetExample sets the "example" field.
+func (_c *ApiResponseCreate) SetExample(v string) *ApiResponseCreate {
+	_c.mutation.SetExample(v)
+	return _c
+}
+
+// SetNillableExample sets the "example" field if the given value is not nil.
+func (_c *ApiResponseCreate) SetNillableExample(v *string) *ApiResponseCreate {
+	if v != nil {
+		_c.SetExample(*v)
+	}
+	return _c
+}
+
+// SetPosition sets the "position" field.
+func (_c *ApiResponseCreate) SetPosition(v int) *ApiResponseCreate {
+	_c.mutation.SetPosition(v)
+	return _c
+}
+
+// SetNillablePosition sets the "position" field if the given value is not nil.
+func (_c *ApiResponseCreate) SetNillablePosition(v *int) *ApiResponseCreate {
+	if v != nil {
+		_c.SetPosition(*v)
+	}
+	return _c
+}
+
 // SetDescription sets the "description" field.
 func (_c *ApiResponseCreate) SetDescription(v string) *ApiResponseCreate {
 	_c.mutation.SetDescription(v)
@@ -104,6 +132,10 @@ func (_c *ApiResponseCreate) ExecX(ctx context.Context) {
 
 // defaults sets the default values of the builder before save.
 func (_c *ApiResponseCreate) defaults() {
+	if _, ok := _c.mutation.Position(); !ok {
+		v := apiresponse.DefaultPosition
+		_c.mutation.SetPosition(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := apiresponse.DefaultID()
 		_c.mutation.SetID(v)
@@ -120,6 +152,9 @@ func (_c *ApiResponseCreate) check() error {
 	}
 	if _, ok := _c.mutation.GetType(); !ok {
 		return &ValidationError{Name: "type", err: errors.New(`ent: missing required field "ApiResponse.type"`)}
+	}
+	if _, ok := _c.mutation.Position(); !ok {
+		return &ValidationError{Name: "position", err: errors.New(`ent: missing required field "ApiResponse.position"`)}
 	}
 	if _, ok := _c.mutation.Description(); !ok {
 		return &ValidationError{Name: "description", err: errors.New(`ent: missing required field "ApiResponse.description"`)}
@@ -169,6 +204,14 @@ func (_c *ApiResponseCreate) createSpec() (*ApiResponse, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.GetType(); ok {
 		_spec.SetField(apiresponse.FieldType, field.TypeString, value)
 		_node.Type = value
+	}
+	if value, ok := _c.mutation.Example(); ok {
+		_spec.SetField(apiresponse.FieldExample, field.TypeString, value)
+		_node.Example = value
+	}
+	if value, ok := _c.mutation.Position(); ok {
+		_spec.SetField(apiresponse.FieldPosition, field.TypeInt, value)
+		_node.Position = value
 	}
 	if value, ok := _c.mutation.Description(); ok {
 		_spec.SetField(apiresponse.FieldDescription, field.TypeString, value)

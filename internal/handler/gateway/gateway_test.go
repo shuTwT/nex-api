@@ -149,7 +149,7 @@ func TestGateway_forwardsAllMethodsAndPreservesCompletedResponse(t *testing.T) {
 	if strings.Join(methods, ",") != "GET,POST,PUT,PATCH,DELETE" {
 		t.Fatalf("methods: %v", methods)
 	}
-	if len(accountant.finalized) != 5 || len(accountant.refunded) != 0 || len(usage.events) != 5 {
+	if len(accountant.finalized) != 0 || len(accountant.refunded) != 5 || len(usage.events) != 0 {
 		t.Fatalf("accounting state")
 	}
 }
@@ -201,5 +201,24 @@ func TestGateway_refundsNetworkFailureAndRejectsAuthAndMethod(t *testing.T) {
 	handler.serve(method, req, "weather")
 	if method.Code != http.StatusMethodNotAllowed || len(accountant.reserved) != 1 {
 		t.Fatalf("method failure")
+	}
+}
+
+func TestOnlyHTTP2xxSettlesCredits(t *testing.T) {
+	for _, status := range []int{200, 204, 302, 400, 429, 500, 503} {
+		t.Run(http.StatusText(status), func(t *testing.T) {
+			upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(status) }))
+			defer upstream.Close()
+			handler, ledger, usage, _ := newTestHandler(t, upstream.URL, "GET", nil)
+			rec := httptest.NewRecorder()
+			handler.serve(rec, httptest.NewRequest(http.MethodGet, "/api/v1/weather", nil), "weather")
+			charged := 0
+			if status >= 200 && status < 300 {
+				charged = 1
+			}
+			if rec.Code != status || len(ledger.finalized) != charged || len(ledger.refunded) != 1-charged || len(usage.events) != charged {
+				t.Fatalf("status %d finalized %d refunded %d events %d", rec.Code, len(ledger.finalized), len(ledger.refunded), len(usage.events))
+			}
+		})
 	}
 }

@@ -27,7 +27,7 @@ func (s *RedemptionService) Export(ctx context.Context, ids []string) (string, e
 		return "", fmt.Errorf("export redemption codes: %w", err)
 	}
 	var builder strings.Builder
-	builder.WriteString("\uFEFF兑换码,类型,订阅计划,额度,过期时间,状态,创建时间\n")
+	builder.WriteString("\uFEFF兑换码,类型,订阅计划,积分,过期时间,状态,创建时间\n")
 	writer := csv.NewWriter(&builder)
 	for _, item := range items {
 		credits := "-"

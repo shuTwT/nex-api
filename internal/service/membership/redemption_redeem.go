@@ -81,7 +81,7 @@ func (s *RedemptionService) Redeem(ctx context.Context, userID, codeInput string
 			if err := updateUserCredits(ctx, tx, userID, item.Credits, now); err != nil {
 				return err
 			}
-			result = RedemptionResult{Message: fmt.Sprintf("兑换成功！获得 %d 额度", item.Credits), Type: item.Type, Credits: item.Credits}
+			result = RedemptionResult{Message: fmt.Sprintf("兑换成功！获得 %d 积分", item.Credits), Type: item.Type, Credits: item.Credits}
 		case "subscription":
 			plan, planErr := tx.SubscriptionPlan.Get(ctx, item.PlanId)
 			if ent.IsNotFound(planErr) {

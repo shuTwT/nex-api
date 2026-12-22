@@ -7,7 +7,6 @@ import {
   CreditCard,
   Calendar,
   DollarSign,
-  ArrowUpDown,
   Search,
 } from "lucide-react";
 import { api, responseData, isOk, pageData } from "@/lib/api";
@@ -133,13 +132,6 @@ export default function SubscriptionPlansPage() {
     year: "年",
   };
 
-  const creditResetCycleLabels: Record<string, string> = {
-    day: "每天",
-    week: "每周",
-    month: "每月",
-    year: "每年",
-  };
-
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-12">
@@ -243,7 +235,7 @@ export default function SubscriptionPlansPage() {
                   <div className="flex flex-col gap-2">
                     <div className="flex items-center gap-2 text-sm">
                       <CreditCard className="h-4 w-4 text-slate-400" />
-                      <span className="text-slate-600">总额度: </span>
+                      <span className="text-slate-600">总积分: </span>
                       <span className="font-medium text-slate-900">
                         {plan.totalCredits.toLocaleString()}
                       </span>
@@ -254,13 +246,6 @@ export default function SubscriptionPlansPage() {
                       <span className="font-medium text-slate-900">
                         {plan.validityDuration}{" "}
                         {validityUnitLabels[plan.validityUnit]}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2 text-sm">
-                      <ArrowUpDown className="h-4 w-4 text-slate-400" />
-                      <span className="text-slate-600">重置周期: </span>
-                      <span className="font-medium text-slate-900">
-                        {creditResetCycleLabels[plan.creditResetCycle]}
                       </span>
                     </div>
                     <div className="flex items-center gap-2 text-sm">

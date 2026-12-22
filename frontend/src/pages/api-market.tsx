@@ -17,6 +17,7 @@ import {
   Flame,
   Sparkles,
 } from "lucide-react";
+import { formatPrice } from "@/lib/api-description";
 import { InlineAd } from "@/components/ads";
 import { useMarketplace, type MarketFilter } from "@/hooks/use-marketplace";
 import { MarketPagination } from "@/components/market-pagination";
@@ -164,7 +165,7 @@ export default function ApiMarketPage() {
                 </div>
                 <div className="flex items-center gap-2 text-gray-600">
                   <Star className="h-4 w-4 text-yellow-500" />
-                  <span>会员专享：{stats?.paidApis || 0} 个</span>
+                  <span>积分计费：{stats?.paidApis || 0} 个</span>
                 </div>
               </div>
             </div>
@@ -259,7 +260,7 @@ export default function ApiMarketPage() {
                               </div>
                             ) : (
                               <Badge className="bg-gradient-to-r from-purple-500 to-pink-500 border-0">
-                                会员专享
+                                {formatPrice(item.pricing)}
                               </Badge>
                             )}
                           </div>
@@ -267,7 +268,7 @@ export default function ApiMarketPage() {
                             <h3 className="text-lg font-semibold mb-1 group-hover:text-blue-600 transition-colors">
                               {item.name}
                             </h3>
-                            <p className="text-sm text-gray-500">
+                            <p className="line-clamp-2 text-sm text-muted-foreground [overflow-wrap:anywhere]">
                               {item.description}
                             </p>
                           </div>
@@ -294,7 +295,7 @@ export default function ApiMarketPage() {
                     <Card className="group hover:shadow-lg transition-all cursor-pointer border-0 shadow-md">
                       <CardContent className="p-6">
                         <div className="flex items-start justify-between gap-4">
-                          <div className="flex-1 space-y-3">
+                          <div className="min-w-0 flex-1 space-y-3">
                             <div className="flex items-center gap-2">
                               <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
                                 正常
@@ -309,7 +310,7 @@ export default function ApiMarketPage() {
                                 </div>
                               ) : (
                                 <Badge className="bg-gradient-to-r from-purple-500 to-pink-500 border-0">
-                                  会员专享
+                                  {formatPrice(item.pricing)}
                                 </Badge>
                               )}
                             </div>
@@ -317,7 +318,7 @@ export default function ApiMarketPage() {
                               <h3 className="text-lg font-semibold mb-1 group-hover:text-blue-600 transition-colors">
                                 {item.name}
                               </h3>
-                              <p className="text-sm text-gray-500">
+                              <p className="line-clamp-2 text-sm text-muted-foreground [overflow-wrap:anywhere]">
                                 {item.description}
                               </p>
                             </div>

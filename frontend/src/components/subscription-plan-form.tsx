@@ -41,7 +41,7 @@ export function SubscriptionPlanForm({
   async function handleFinish(values: SubscriptionPlanValues) {
     setIsLoading(true);
     setError(null);
-    const body = { ...values, sortOrder: values.sortOrder ?? 0 };
+    const body = { ...values, creditResetCycle: plan?.creditResetCycle ?? "month", sortOrder: values.sortOrder ?? 0 };
     try {
       const result = isEdit
         ? await api.subscription_plans_id_route_put({ id: plan!.id! }, body)
@@ -68,7 +68,6 @@ export function SubscriptionPlanForm({
         sortOrder: plan?.sortOrder ?? 0,
         validityDuration: plan?.validityDuration ?? 30,
         validityUnit: plan?.validityUnit ?? "day",
-        creditResetCycle: plan?.creditResetCycle ?? "month",
         isActive: plan?.isActive ?? true,
       }}
     >
@@ -95,8 +94,8 @@ export function SubscriptionPlanForm({
           </Form.Item>
           <Form.Item
             name="totalCredits"
-            label="总额度"
-            rules={[{ required: true, message: "请输入总额度" }]}
+            label="开通时发放的积分"
+            rules={[{ required: true, message: "请输入总积分" }]}
           >
             <InputNumber min={0} className="w-full" placeholder="例如：1000" />
           </Form.Item>
@@ -129,20 +128,6 @@ export function SubscriptionPlanForm({
             />
           </Form.Item>
         </div>
-        <Form.Item
-          name="creditResetCycle"
-          label="额度重置周期"
-          rules={[{ required: true, message: "请选择额度重置周期" }]}
-        >
-          <Select
-            options={[
-              { value: "day", label: "每天" },
-              { value: "week", label: "每周" },
-              { value: "month", label: "每月" },
-              { value: "year", label: "每年" },
-            ]}
-          />
-        </Form.Item>
         <Form.Item name="isActive" valuePropName="checked">
           <Checkbox>启用</Checkbox>
         </Form.Item>

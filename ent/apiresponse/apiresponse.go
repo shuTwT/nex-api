@@ -18,6 +18,10 @@ const (
 	FieldName = "name"
 	// FieldType holds the string denoting the type field in the database.
 	FieldType = "type"
+	// FieldExample holds the string denoting the example field in the database.
+	FieldExample = "example"
+	// FieldPosition holds the string denoting the position field in the database.
+	FieldPosition = "position"
 	// FieldDescription holds the string denoting the description field in the database.
 	FieldDescription = "description"
 	// EdgeAPI holds the string denoting the api edge name in mutations.
@@ -39,6 +43,8 @@ var Columns = []string{
 	FieldApiId,
 	FieldName,
 	FieldType,
+	FieldExample,
+	FieldPosition,
 	FieldDescription,
 }
 
@@ -53,6 +59,8 @@ func ValidColumn(column string) bool {
 }
 
 var (
+	// DefaultPosition holds the default value on creation for the "position" field.
+	DefaultPosition int
 	// DefaultID holds the default value on creation for the "id" field.
 	DefaultID func() string
 )
@@ -78,6 +86,16 @@ func ByName(opts ...sql.OrderTermOption) OrderOption {
 // ByType orders the results by the type field.
 func ByType(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldType, opts...).ToFunc()
+}
+
+// ByExample orders the results by the example field.
+func ByExample(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldExample, opts...).ToFunc()
+}
+
+// ByPosition orders the results by the position field.
+func ByPosition(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldPosition, opts...).ToFunc()
 }
 
 // ByDescription orders the results by the description field.

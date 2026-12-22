@@ -136,82 +136,80 @@ func (s *Service) UsageTrend(ctx context.Context, userID, role string) (map[stri
 	now := time.Now()
 	labels := make([]string, 0, 7)
 	for offset := 6; offset >= 0; offset-- {
-		labels = append(labels, now.Add(-time.Duration(offset)*time.Hour).Format("15:04"))
+		labels = append(labels, now.Add(-time.Duration(offset)*time.Hour).Format("15:00"))
 	}
 	userTrend, err := s.stats.HourlyUsageTrend(ctx, userID, 7)
 	if err != nil {
 		return nil, fmt.Errorf("read user usage trend: %w", err)
 	}
-	datasets := []map[string]any{{"label": "我的用量", "data": userTrend, "borderColor": "rgb(59, 130, 246)", "backgroundColor": "rgba(59, 130, 246, 0.1)"}}
+	datasets := []map[string]any{{"label": "我的积分消耗", "data": userTrend, "borderColor": "rgb(59, 130, 246)", "backgroundColor": "rgba(59, 130, 246, 0.1)"}}
 	if role == "admin" {
 		globalTrend, trendErr := s.stats.HourlyUsageTrend(ctx, "", 7)
 		if trendErr != nil {
 			return nil, fmt.Errorf("read global usage trend: %w", trendErr)
 		}
-		datasets = []map[string]any{{"label": "全局用量", "data": globalTrend, "borderColor": "rgb(59, 130, 246)", "backgroundColor": "rgba(59, 130, 246, 0.1)"}, {"label": "我的用量", "data": userTrend, "borderColor": "rgb(16, 185, 129)", "backgroundColor": "rgba(16, 185, 129, 0.1)"}}
+		datasets = []map[string]any{{"label": "全局积分消耗", "data": globalTrend, "borderColor": "rgb(59, 130, 246)", "backgroundColor": "rgba(59, 130, 246, 0.1)"}, {"label": "我的积分消耗", "data": userTrend, "borderColor": "rgb(16, 185, 129)", "backgroundColor": "rgba(16, 185, 129, 0.1)"}}
 	}
 	return map[string]any{"labels": labels, "datasets": datasets}, nil
 }
 
-// Usage returns the per-user usage summary.
-func (s *Service) Usage(ctx context.Context, userID string) (map[string]any, error) {
-	now := time.Now()
-	todayStart := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
-	last7 := now.Add(-7 * 24 * time.Hour)
-	last30 := now.Add(-30 * 24 * time.Hour)
+// Usage aggregates the recorded price, never the current catalog price.
+func (s *Service) Usage(ctx context.Context, userID string) (model.UsageResp, error) {
+	return s.usageAt(ctx, userID, time.Now())
+}
+
+func (s *Service) usageAt(ctx context.Context, userID string, now time.Time) (model.UsageResp, error) {
+	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+	start := today.AddDate(0, 0, -29)
 	usage := func() *ent.ApiUsageQuery { return stats.SuccessfulCalls(s.db).Where(apiusage.UserId(userID)) }
-	total, err := usage().Count(ctx)
+	var totals []struct {
+		Calls   int
+		Credits int
+	}
+	err := usage().Aggregate(ent.As(ent.Count(), "calls"), func(q *sql.Selector) string {
+		return "COALESCE(" + sql.Sum(q.C(apiusage.FieldCredits)) + ", 0) AS credits"
+	}).Scan(ctx, &totals)
 	if err != nil {
-		return nil, fmt.Errorf("count total usage: %w", err)
+		return model.UsageResp{}, fmt.Errorf("load usage totals: %w", err)
 	}
-	count := func(start time.Time) (int, error) {
-		return usage().Where(apiusage.CreatedAtGTE(start)).Count(ctx)
-	}
-	today, err := count(todayStart)
+	rows, err := usage().Where(apiusage.CreatedAtGTE(start), apiusage.CreatedAtLT(today.AddDate(0, 0, 1)), apiusage.CreditsGT(0)).Select(apiusage.FieldCreatedAt, apiusage.FieldCredits).All(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("count today usage: %w", err)
+		return model.UsageResp{}, fmt.Errorf("load settled credits: %w", err)
 	}
-	week, err := count(last7)
-	if err != nil {
-		return nil, fmt.Errorf("count week usage: %w", err)
+	hourly, daily := make([]int, 24), make([]int, 30)
+	dates := make([]string, 30)
+	byDate := make(map[string]int, 30)
+	for i := range dates {
+		dates[i] = start.AddDate(0, 0, i).Format(time.DateOnly)
+		byDate[dates[i]] = i
 	}
-	month, err := count(last30)
-	if err != nil {
-		return nil, fmt.Errorf("count month usage: %w", err)
-	}
-	hourly := make([]int, 24)
-	for hour := range 24 {
-		start := todayStart.Add(time.Duration(hour) * time.Hour)
-		end := start.Add(time.Hour)
-		hourly[hour], err = usage().Where(apiusage.CreatedAtGTE(start), apiusage.CreatedAtLT(end)).Count(ctx)
-		if err != nil {
-			return nil, fmt.Errorf("count hourly usage: %w", err)
+	for _, row := range rows {
+		at := row.CreatedAt.In(now.Location())
+		day, ok := byDate[at.Format(time.DateOnly)]
+		if !ok {
+			continue
+		}
+		daily[day] += row.Credits
+		if day == 29 {
+			hourly[at.Hour()] += row.Credits
 		}
 	}
-	daily := func(start time.Time, days int) ([]int, error) {
-		values := make([]int, days)
-		for day := range values {
-			from := start.Add(time.Duration(day) * 24 * time.Hour)
-			values[day], err = usage().Where(apiusage.CreatedAtGTE(from), apiusage.CreatedAtLT(from.Add(24*time.Hour))).Count(ctx)
-			if err != nil {
-				return nil, err
-			}
+	sum := func(values []int) int {
+		n := 0
+		for _, v := range values {
+			n += v
 		}
-		return values, nil
+		return n
 	}
-	last7Daily, err := daily(last7, 7)
+	account, err := s.db.User.Query().Where(user.ID(userID)).Select(user.FieldCredits).Only(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("count daily week usage: %w", err)
+		return model.UsageResp{}, fmt.Errorf("load usage balance: %w", err)
 	}
-	last30Daily, err := daily(last30, 30)
-	if err != nil {
-		return nil, fmt.Errorf("count daily month usage: %w", err)
-	}
-	account, err := s.db.User.Query().Where(user.ID(userID)).Only(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("load usage balance: %w", err)
-	}
-	return map[string]any{"freeCredits": account.Credits, "totalUsage": total, "todayUsage": today, "last7DaysUsage": week, "last30DaysUsage": month, "todayHourlyUsage": hourly, "last7DaysDailyUsage": last7Daily, "last30DaysDailyUsage": last30Daily}, nil
+	return model.UsageResp{
+		AccountBalance: account.Credits, TotalUsage: totals[0].Calls, TotalCreditsSpent: totals[0].Credits,
+		TodayCredits: daily[29], Last7DaysCredits: sum(daily[23:]), Last30DaysCredits: sum(daily),
+		TodayHourlyCredits: hourly, DailyCredits: daily, Dates: dates,
+	}, nil
 }
 
 // GlobalStats returns global or per-API request counters.

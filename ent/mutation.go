@@ -2068,6 +2068,9 @@ type APIMutation struct {
 	id                  *string
 	name                *string
 	alias               *string
+	details             *string
+	requestExample      *string
+	responseExample     *string
 	description         *string
 	endpoint            *string
 	method              *string
@@ -2272,6 +2275,153 @@ func (m *APIMutation) OldAlias(ctx context.Context) (v string, err error) {
 // ResetAlias resets all changes to the "alias" field.
 func (m *APIMutation) ResetAlias() {
 	m.alias = nil
+}
+
+// SetDetails sets the "details" field.
+func (m *APIMutation) SetDetails(s string) {
+	m.details = &s
+}
+
+// Details returns the value of the "details" field in the mutation.
+func (m *APIMutation) Details() (r string, exists bool) {
+	v := m.details
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDetails returns the old "details" field's value of the Api entity.
+// If the Api object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *APIMutation) OldDetails(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDetails is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDetails requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDetails: %w", err)
+	}
+	return oldValue.Details, nil
+}
+
+// ClearDetails clears the value of the "details" field.
+func (m *APIMutation) ClearDetails() {
+	m.details = nil
+	m.clearedFields[api.FieldDetails] = struct{}{}
+}
+
+// DetailsCleared returns if the "details" field was cleared in this mutation.
+func (m *APIMutation) DetailsCleared() bool {
+	_, ok := m.clearedFields[api.FieldDetails]
+	return ok
+}
+
+// ResetDetails resets all changes to the "details" field.
+func (m *APIMutation) ResetDetails() {
+	m.details = nil
+	delete(m.clearedFields, api.FieldDetails)
+}
+
+// SetRequestExample sets the "requestExample" field.
+func (m *APIMutation) SetRequestExample(s string) {
+	m.requestExample = &s
+}
+
+// RequestExample returns the value of the "requestExample" field in the mutation.
+func (m *APIMutation) RequestExample() (r string, exists bool) {
+	v := m.requestExample
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRequestExample returns the old "requestExample" field's value of the Api entity.
+// If the Api object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *APIMutation) OldRequestExample(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRequestExample is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRequestExample requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRequestExample: %w", err)
+	}
+	return oldValue.RequestExample, nil
+}
+
+// ClearRequestExample clears the value of the "requestExample" field.
+func (m *APIMutation) ClearRequestExample() {
+	m.requestExample = nil
+	m.clearedFields[api.FieldRequestExample] = struct{}{}
+}
+
+// RequestExampleCleared returns if the "requestExample" field was cleared in this mutation.
+func (m *APIMutation) RequestExampleCleared() bool {
+	_, ok := m.clearedFields[api.FieldRequestExample]
+	return ok
+}
+
+// ResetRequestExample resets all changes to the "requestExample" field.
+func (m *APIMutation) ResetRequestExample() {
+	m.requestExample = nil
+	delete(m.clearedFields, api.FieldRequestExample)
+}
+
+// SetResponseExample sets the "responseExample" field.
+func (m *APIMutation) SetResponseExample(s string) {
+	m.responseExample = &s
+}
+
+// ResponseExample returns the value of the "responseExample" field in the mutation.
+func (m *APIMutation) ResponseExample() (r string, exists bool) {
+	v := m.responseExample
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldResponseExample returns the old "responseExample" field's value of the Api entity.
+// If the Api object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *APIMutation) OldResponseExample(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldResponseExample is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldResponseExample requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldResponseExample: %w", err)
+	}
+	return oldValue.ResponseExample, nil
+}
+
+// ClearResponseExample clears the value of the "responseExample" field.
+func (m *APIMutation) ClearResponseExample() {
+	m.responseExample = nil
+	m.clearedFields[api.FieldResponseExample] = struct{}{}
+}
+
+// ResponseExampleCleared returns if the "responseExample" field was cleared in this mutation.
+func (m *APIMutation) ResponseExampleCleared() bool {
+	_, ok := m.clearedFields[api.FieldResponseExample]
+	return ok
+}
+
+// ResetResponseExample resets all changes to the "responseExample" field.
+func (m *APIMutation) ResetResponseExample() {
+	m.responseExample = nil
+	delete(m.clearedFields, api.FieldResponseExample)
 }
 
 // SetDescription sets the "description" field.
@@ -3021,12 +3171,21 @@ func (m *APIMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *APIMutation) Fields() []string {
-	fields := make([]string, 0, 14)
+	fields := make([]string, 0, 17)
 	if m.name != nil {
 		fields = append(fields, api.FieldName)
 	}
 	if m.alias != nil {
 		fields = append(fields, api.FieldAlias)
+	}
+	if m.details != nil {
+		fields = append(fields, api.FieldDetails)
+	}
+	if m.requestExample != nil {
+		fields = append(fields, api.FieldRequestExample)
+	}
+	if m.responseExample != nil {
+		fields = append(fields, api.FieldResponseExample)
 	}
 	if m.description != nil {
 		fields = append(fields, api.FieldDescription)
@@ -3076,6 +3235,12 @@ func (m *APIMutation) Field(name string) (ent.Value, bool) {
 		return m.Name()
 	case api.FieldAlias:
 		return m.Alias()
+	case api.FieldDetails:
+		return m.Details()
+	case api.FieldRequestExample:
+		return m.RequestExample()
+	case api.FieldResponseExample:
+		return m.ResponseExample()
 	case api.FieldDescription:
 		return m.Description()
 	case api.FieldEndpoint:
@@ -3113,6 +3278,12 @@ func (m *APIMutation) OldField(ctx context.Context, name string) (ent.Value, err
 		return m.OldName(ctx)
 	case api.FieldAlias:
 		return m.OldAlias(ctx)
+	case api.FieldDetails:
+		return m.OldDetails(ctx)
+	case api.FieldRequestExample:
+		return m.OldRequestExample(ctx)
+	case api.FieldResponseExample:
+		return m.OldResponseExample(ctx)
 	case api.FieldDescription:
 		return m.OldDescription(ctx)
 	case api.FieldEndpoint:
@@ -3159,6 +3330,27 @@ func (m *APIMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetAlias(v)
+		return nil
+	case api.FieldDetails:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDetails(v)
+		return nil
+	case api.FieldRequestExample:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRequestExample(v)
+		return nil
+	case api.FieldResponseExample:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetResponseExample(v)
 		return nil
 	case api.FieldDescription:
 		v, ok := value.(string)
@@ -3301,6 +3493,15 @@ func (m *APIMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *APIMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(api.FieldDetails) {
+		fields = append(fields, api.FieldDetails)
+	}
+	if m.FieldCleared(api.FieldRequestExample) {
+		fields = append(fields, api.FieldRequestExample)
+	}
+	if m.FieldCleared(api.FieldResponseExample) {
+		fields = append(fields, api.FieldResponseExample)
+	}
 	if m.FieldCleared(api.FieldDocumentation) {
 		fields = append(fields, api.FieldDocumentation)
 	}
@@ -3324,6 +3525,15 @@ func (m *APIMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *APIMutation) ClearField(name string) error {
 	switch name {
+	case api.FieldDetails:
+		m.ClearDetails()
+		return nil
+	case api.FieldRequestExample:
+		m.ClearRequestExample()
+		return nil
+	case api.FieldResponseExample:
+		m.ClearResponseExample()
+		return nil
 	case api.FieldDocumentation:
 		m.ClearDocumentation()
 		return nil
@@ -3346,6 +3556,15 @@ func (m *APIMutation) ResetField(name string) error {
 		return nil
 	case api.FieldAlias:
 		m.ResetAlias()
+		return nil
+	case api.FieldDetails:
+		m.ResetDetails()
+		return nil
+	case api.FieldRequestExample:
+		m.ResetRequestExample()
+		return nil
+	case api.FieldResponseExample:
+		m.ResetResponseExample()
 		return nil
 	case api.FieldDescription:
 		m.ResetDescription()
@@ -4105,6 +4324,10 @@ type ApiParameterMutation struct {
 	name          *string
 	_type         *string
 	required      *bool
+	location      *string
+	example       *string
+	position      *int
+	addposition   *int
 	description   *string
 	defaultValue  *string
 	clearedFields map[string]struct{}
@@ -4363,6 +4586,147 @@ func (m *ApiParameterMutation) ResetRequired() {
 	m.required = nil
 }
 
+// SetLocation sets the "location" field.
+func (m *ApiParameterMutation) SetLocation(s string) {
+	m.location = &s
+}
+
+// Location returns the value of the "location" field in the mutation.
+func (m *ApiParameterMutation) Location() (r string, exists bool) {
+	v := m.location
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLocation returns the old "location" field's value of the ApiParameter entity.
+// If the ApiParameter object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ApiParameterMutation) OldLocation(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLocation is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLocation requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLocation: %w", err)
+	}
+	return oldValue.Location, nil
+}
+
+// ResetLocation resets all changes to the "location" field.
+func (m *ApiParameterMutation) ResetLocation() {
+	m.location = nil
+}
+
+// SetExample sets the "example" field.
+func (m *ApiParameterMutation) SetExample(s string) {
+	m.example = &s
+}
+
+// Example returns the value of the "example" field in the mutation.
+func (m *ApiParameterMutation) Example() (r string, exists bool) {
+	v := m.example
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExample returns the old "example" field's value of the ApiParameter entity.
+// If the ApiParameter object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ApiParameterMutation) OldExample(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExample is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExample requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExample: %w", err)
+	}
+	return oldValue.Example, nil
+}
+
+// ClearExample clears the value of the "example" field.
+func (m *ApiParameterMutation) ClearExample() {
+	m.example = nil
+	m.clearedFields[apiparameter.FieldExample] = struct{}{}
+}
+
+// ExampleCleared returns if the "example" field was cleared in this mutation.
+func (m *ApiParameterMutation) ExampleCleared() bool {
+	_, ok := m.clearedFields[apiparameter.FieldExample]
+	return ok
+}
+
+// ResetExample resets all changes to the "example" field.
+func (m *ApiParameterMutation) ResetExample() {
+	m.example = nil
+	delete(m.clearedFields, apiparameter.FieldExample)
+}
+
+// SetPosition sets the "position" field.
+func (m *ApiParameterMutation) SetPosition(i int) {
+	m.position = &i
+	m.addposition = nil
+}
+
+// Position returns the value of the "position" field in the mutation.
+func (m *ApiParameterMutation) Position() (r int, exists bool) {
+	v := m.position
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPosition returns the old "position" field's value of the ApiParameter entity.
+// If the ApiParameter object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ApiParameterMutation) OldPosition(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPosition is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPosition requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPosition: %w", err)
+	}
+	return oldValue.Position, nil
+}
+
+// AddPosition adds i to the "position" field.
+func (m *ApiParameterMutation) AddPosition(i int) {
+	if m.addposition != nil {
+		*m.addposition += i
+	} else {
+		m.addposition = &i
+	}
+}
+
+// AddedPosition returns the value that was added to the "position" field in this mutation.
+func (m *ApiParameterMutation) AddedPosition() (r int, exists bool) {
+	v := m.addposition
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetPosition resets all changes to the "position" field.
+func (m *ApiParameterMutation) ResetPosition() {
+	m.position = nil
+	m.addposition = nil
+}
+
 // SetDescription sets the "description" field.
 func (m *ApiParameterMutation) SetDescription(s string) {
 	m.description = &s
@@ -4522,7 +4886,7 @@ func (m *ApiParameterMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ApiParameterMutation) Fields() []string {
-	fields := make([]string, 0, 6)
+	fields := make([]string, 0, 9)
 	if m.api != nil {
 		fields = append(fields, apiparameter.FieldApiId)
 	}
@@ -4534,6 +4898,15 @@ func (m *ApiParameterMutation) Fields() []string {
 	}
 	if m.required != nil {
 		fields = append(fields, apiparameter.FieldRequired)
+	}
+	if m.location != nil {
+		fields = append(fields, apiparameter.FieldLocation)
+	}
+	if m.example != nil {
+		fields = append(fields, apiparameter.FieldExample)
+	}
+	if m.position != nil {
+		fields = append(fields, apiparameter.FieldPosition)
 	}
 	if m.description != nil {
 		fields = append(fields, apiparameter.FieldDescription)
@@ -4557,6 +4930,12 @@ func (m *ApiParameterMutation) Field(name string) (ent.Value, bool) {
 		return m.GetType()
 	case apiparameter.FieldRequired:
 		return m.Required()
+	case apiparameter.FieldLocation:
+		return m.Location()
+	case apiparameter.FieldExample:
+		return m.Example()
+	case apiparameter.FieldPosition:
+		return m.Position()
 	case apiparameter.FieldDescription:
 		return m.Description()
 	case apiparameter.FieldDefaultValue:
@@ -4578,6 +4957,12 @@ func (m *ApiParameterMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldType(ctx)
 	case apiparameter.FieldRequired:
 		return m.OldRequired(ctx)
+	case apiparameter.FieldLocation:
+		return m.OldLocation(ctx)
+	case apiparameter.FieldExample:
+		return m.OldExample(ctx)
+	case apiparameter.FieldPosition:
+		return m.OldPosition(ctx)
 	case apiparameter.FieldDescription:
 		return m.OldDescription(ctx)
 	case apiparameter.FieldDefaultValue:
@@ -4619,6 +5004,27 @@ func (m *ApiParameterMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetRequired(v)
 		return nil
+	case apiparameter.FieldLocation:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLocation(v)
+		return nil
+	case apiparameter.FieldExample:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExample(v)
+		return nil
+	case apiparameter.FieldPosition:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPosition(v)
+		return nil
 	case apiparameter.FieldDescription:
 		v, ok := value.(string)
 		if !ok {
@@ -4640,13 +5046,21 @@ func (m *ApiParameterMutation) SetField(name string, value ent.Value) error {
 // AddedFields returns all numeric fields that were incremented/decremented during
 // this mutation.
 func (m *ApiParameterMutation) AddedFields() []string {
-	return nil
+	var fields []string
+	if m.addposition != nil {
+		fields = append(fields, apiparameter.FieldPosition)
+	}
+	return fields
 }
 
 // AddedField returns the numeric value that was incremented/decremented on a field
 // with the given name. The second boolean return value indicates that this field
 // was not set, or was not defined in the schema.
 func (m *ApiParameterMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case apiparameter.FieldPosition:
+		return m.AddedPosition()
+	}
 	return nil, false
 }
 
@@ -4655,6 +5069,13 @@ func (m *ApiParameterMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *ApiParameterMutation) AddField(name string, value ent.Value) error {
 	switch name {
+	case apiparameter.FieldPosition:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddPosition(v)
+		return nil
 	}
 	return fmt.Errorf("unknown ApiParameter numeric field %s", name)
 }
@@ -4663,6 +5084,9 @@ func (m *ApiParameterMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *ApiParameterMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(apiparameter.FieldExample) {
+		fields = append(fields, apiparameter.FieldExample)
+	}
 	if m.FieldCleared(apiparameter.FieldDefaultValue) {
 		fields = append(fields, apiparameter.FieldDefaultValue)
 	}
@@ -4680,6 +5104,9 @@ func (m *ApiParameterMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *ApiParameterMutation) ClearField(name string) error {
 	switch name {
+	case apiparameter.FieldExample:
+		m.ClearExample()
+		return nil
 	case apiparameter.FieldDefaultValue:
 		m.ClearDefaultValue()
 		return nil
@@ -4702,6 +5129,15 @@ func (m *ApiParameterMutation) ResetField(name string) error {
 		return nil
 	case apiparameter.FieldRequired:
 		m.ResetRequired()
+		return nil
+	case apiparameter.FieldLocation:
+		m.ResetLocation()
+		return nil
+	case apiparameter.FieldExample:
+		m.ResetExample()
+		return nil
+	case apiparameter.FieldPosition:
+		m.ResetPosition()
 		return nil
 	case apiparameter.FieldDescription:
 		m.ResetDescription()
@@ -4795,6 +5231,9 @@ type ApiResponseMutation struct {
 	id            *string
 	name          *string
 	_type         *string
+	example       *string
+	position      *int
+	addposition   *int
 	description   *string
 	clearedFields map[string]struct{}
 	api           *string
@@ -5016,6 +5455,111 @@ func (m *ApiResponseMutation) ResetType() {
 	m._type = nil
 }
 
+// SetExample sets the "example" field.
+func (m *ApiResponseMutation) SetExample(s string) {
+	m.example = &s
+}
+
+// Example returns the value of the "example" field in the mutation.
+func (m *ApiResponseMutation) Example() (r string, exists bool) {
+	v := m.example
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldExample returns the old "example" field's value of the ApiResponse entity.
+// If the ApiResponse object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ApiResponseMutation) OldExample(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldExample is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldExample requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldExample: %w", err)
+	}
+	return oldValue.Example, nil
+}
+
+// ClearExample clears the value of the "example" field.
+func (m *ApiResponseMutation) ClearExample() {
+	m.example = nil
+	m.clearedFields[apiresponse.FieldExample] = struct{}{}
+}
+
+// ExampleCleared returns if the "example" field was cleared in this mutation.
+func (m *ApiResponseMutation) ExampleCleared() bool {
+	_, ok := m.clearedFields[apiresponse.FieldExample]
+	return ok
+}
+
+// ResetExample resets all changes to the "example" field.
+func (m *ApiResponseMutation) ResetExample() {
+	m.example = nil
+	delete(m.clearedFields, apiresponse.FieldExample)
+}
+
+// SetPosition sets the "position" field.
+func (m *ApiResponseMutation) SetPosition(i int) {
+	m.position = &i
+	m.addposition = nil
+}
+
+// Position returns the value of the "position" field in the mutation.
+func (m *ApiResponseMutation) Position() (r int, exists bool) {
+	v := m.position
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPosition returns the old "position" field's value of the ApiResponse entity.
+// If the ApiResponse object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ApiResponseMutation) OldPosition(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPosition is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPosition requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPosition: %w", err)
+	}
+	return oldValue.Position, nil
+}
+
+// AddPosition adds i to the "position" field.
+func (m *ApiResponseMutation) AddPosition(i int) {
+	if m.addposition != nil {
+		*m.addposition += i
+	} else {
+		m.addposition = &i
+	}
+}
+
+// AddedPosition returns the value that was added to the "position" field in this mutation.
+func (m *ApiResponseMutation) AddedPosition() (r int, exists bool) {
+	v := m.addposition
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetPosition resets all changes to the "position" field.
+func (m *ApiResponseMutation) ResetPosition() {
+	m.position = nil
+	m.addposition = nil
+}
+
 // SetDescription sets the "description" field.
 func (m *ApiResponseMutation) SetDescription(s string) {
 	m.description = &s
@@ -5126,7 +5670,7 @@ func (m *ApiResponseMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ApiResponseMutation) Fields() []string {
-	fields := make([]string, 0, 4)
+	fields := make([]string, 0, 6)
 	if m.api != nil {
 		fields = append(fields, apiresponse.FieldApiId)
 	}
@@ -5135,6 +5679,12 @@ func (m *ApiResponseMutation) Fields() []string {
 	}
 	if m._type != nil {
 		fields = append(fields, apiresponse.FieldType)
+	}
+	if m.example != nil {
+		fields = append(fields, apiresponse.FieldExample)
+	}
+	if m.position != nil {
+		fields = append(fields, apiresponse.FieldPosition)
 	}
 	if m.description != nil {
 		fields = append(fields, apiresponse.FieldDescription)
@@ -5153,6 +5703,10 @@ func (m *ApiResponseMutation) Field(name string) (ent.Value, bool) {
 		return m.Name()
 	case apiresponse.FieldType:
 		return m.GetType()
+	case apiresponse.FieldExample:
+		return m.Example()
+	case apiresponse.FieldPosition:
+		return m.Position()
 	case apiresponse.FieldDescription:
 		return m.Description()
 	}
@@ -5170,6 +5724,10 @@ func (m *ApiResponseMutation) OldField(ctx context.Context, name string) (ent.Va
 		return m.OldName(ctx)
 	case apiresponse.FieldType:
 		return m.OldType(ctx)
+	case apiresponse.FieldExample:
+		return m.OldExample(ctx)
+	case apiresponse.FieldPosition:
+		return m.OldPosition(ctx)
 	case apiresponse.FieldDescription:
 		return m.OldDescription(ctx)
 	}
@@ -5202,6 +5760,20 @@ func (m *ApiResponseMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetType(v)
 		return nil
+	case apiresponse.FieldExample:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetExample(v)
+		return nil
+	case apiresponse.FieldPosition:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPosition(v)
+		return nil
 	case apiresponse.FieldDescription:
 		v, ok := value.(string)
 		if !ok {
@@ -5216,13 +5788,21 @@ func (m *ApiResponseMutation) SetField(name string, value ent.Value) error {
 // AddedFields returns all numeric fields that were incremented/decremented during
 // this mutation.
 func (m *ApiResponseMutation) AddedFields() []string {
-	return nil
+	var fields []string
+	if m.addposition != nil {
+		fields = append(fields, apiresponse.FieldPosition)
+	}
+	return fields
 }
 
 // AddedField returns the numeric value that was incremented/decremented on a field
 // with the given name. The second boolean return value indicates that this field
 // was not set, or was not defined in the schema.
 func (m *ApiResponseMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case apiresponse.FieldPosition:
+		return m.AddedPosition()
+	}
 	return nil, false
 }
 
@@ -5231,6 +5811,13 @@ func (m *ApiResponseMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *ApiResponseMutation) AddField(name string, value ent.Value) error {
 	switch name {
+	case apiresponse.FieldPosition:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddPosition(v)
+		return nil
 	}
 	return fmt.Errorf("unknown ApiResponse numeric field %s", name)
 }
@@ -5238,7 +5825,11 @@ func (m *ApiResponseMutation) AddField(name string, value ent.Value) error {
 // ClearedFields returns all nullable fields that were cleared during this
 // mutation.
 func (m *ApiResponseMutation) ClearedFields() []string {
-	return nil
+	var fields []string
+	if m.FieldCleared(apiresponse.FieldExample) {
+		fields = append(fields, apiresponse.FieldExample)
+	}
+	return fields
 }
 
 // FieldCleared returns a boolean indicating if a field with the given name was
@@ -5251,6 +5842,11 @@ func (m *ApiResponseMutation) FieldCleared(name string) bool {
 // ClearField clears the value of the field with the given name. It returns an
 // error if the field is not defined in the schema.
 func (m *ApiResponseMutation) ClearField(name string) error {
+	switch name {
+	case apiresponse.FieldExample:
+		m.ClearExample()
+		return nil
+	}
 	return fmt.Errorf("unknown ApiResponse nullable field %s", name)
 }
 
@@ -5266,6 +5862,12 @@ func (m *ApiResponseMutation) ResetField(name string) error {
 		return nil
 	case apiresponse.FieldType:
 		m.ResetType()
+		return nil
+	case apiresponse.FieldExample:
+		m.ResetExample()
+		return nil
+	case apiresponse.FieldPosition:
+		m.ResetPosition()
 		return nil
 	case apiresponse.FieldDescription:
 		m.ResetDescription()

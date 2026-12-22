@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { Alert, Checkbox, Form, Input, InputNumber, Select, Tabs } from "antd";
 import { MonacoEditor } from "@/components/monaco-editor";
+import { ApiFieldEditor } from "@/components/api-field-editor";
+import type { ApiDocumentation } from "@/lib/api-description";
 import { api, isOk } from "@/lib/api";
 
-interface Api {
+export interface Api extends ApiDocumentation {
   id: string;
   name: string;
   alias: string;
@@ -11,7 +13,7 @@ interface Api {
   endpoint: string;
   method: string;
   category: { id: string; name: string };
-  pricing: string;
+  pricing: number;
   documentation: string | null;
   preScript: string | null;
   postScript: string | null;
@@ -28,7 +30,7 @@ interface ApiFormProps {
   formId?: string;
 }
 
-interface ApiFormValues {
+interface ApiFormValues extends ApiDocumentation {
   name: string;
   alias: string;
   description: string;
@@ -42,16 +44,11 @@ interface ApiFormValues {
   postScript?: string;
 }
 
-export function ApiForm({
-  apiItem,
-  categories,
-  onClose,
-  onSuccess,
-  formId,
-}: ApiFormProps) {
+export function ApiForm({ apiItem, categories, onClose, onSuccess, formId }: ApiFormProps) {
+  const [activeTab, setActiveTab] = useState("basic");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const isEdit = !!apiItem;
+  const isEdit = !!apiItem?.id;
 
   const preScriptPlaceholder = `function preScript(headers, query, body) {
   headers['X-Custom-Header'] = 'value';
@@ -65,15 +62,17 @@ export function ApiForm({
   `;
 
   async function handleFinish(values: ApiFormValues) {
+    if (isLoading) return;
     setIsLoading(true);
     setError(null);
 
     const body = {
       ...values,
+      description: values.description.trim(),
       pricing: Number(values.pricing ?? 0),
       documentation: values.documentation ?? "",
-      preScript: values.preScript ?? "",
-      postScript: values.postScript ?? "",
+      preScript: values.preScript ?? apiItem?.preScript ?? "",
+      postScript: values.postScript ?? apiItem?.postScript ?? "",
     };
 
     try {
@@ -99,12 +98,22 @@ export function ApiForm({
       id={formId}
       layout="vertical"
       onFinish={handleFinish}
+      onFinishFailed={({ errorFields }) => {
+        const key = String(errorFields[0]?.name[0]);
+        setActiveTab(key === "parameters" || key === "responses" ? key : "basic");
+      }}
+      scrollToFirstError
       disabled={isLoading}
       className="flex min-h-0 flex-1 flex-col space-y-4"
       initialValues={{
         name: apiItem?.name ?? "",
         alias: apiItem?.alias ?? "",
         description: apiItem?.description ?? "",
+        details: apiItem?.details ?? "",
+        parameters: apiItem?.parameters ?? [],
+        responses: apiItem?.responses ?? [],
+        requestExample: apiItem?.requestExample ?? "",
+        responseExample: apiItem?.responseExample ?? "",
         endpoint: apiItem?.endpoint ?? "",
         method: apiItem?.method ?? "GET",
         categoryId: apiItem?.category?.id ?? "",
@@ -116,7 +125,8 @@ export function ApiForm({
       }}
     >
       <Tabs
-        defaultActiveKey="basic"
+        activeKey={activeTab}
+        onChange={setActiveTab}
         className="min-h-0 [&_.ant-tabs-body-holder]:overflow-y-auto [&_.ant-tabs-body-holder]:pr-2"
         items={[
           {
@@ -134,7 +144,7 @@ export function ApiForm({
                 <Form.Item
                   name="alias"
                   label="别名"
-                  extra="别名用于生成 API 访问路径，如 /api/gpt4Chat"
+                  extra="别名用于生成 API 访问路径，如 /api/v1/gpt4Chat"
                   rules={[
                     { required: true, message: "请输入别名" },
                     {
@@ -147,10 +157,21 @@ export function ApiForm({
                 </Form.Item>
                 <Form.Item
                   name="description"
-                  label="接口描述"
-                  rules={[{ required: true, message: "请输入接口描述" }]}
+                  label="接口简介"
+                  extra="显示在 API 市场和详情页顶部，建议用一句话说明用途。"
+                  rules={[{ required: true, whitespace: true, message: "请输入接口简介" }]}
                 >
-                  <Input placeholder="如：OpenAI GPT-4 模型对话接口" />
+                  <Input placeholder="如：查询指定城市的实时天气" />
+                </Form.Item>
+                <Form.Item
+                  name="details"
+                  label="详细说明"
+                  extra="补充使用场景和注意事项。参数与示例在对应标签页中维护。"
+                >
+                  <Input.TextArea
+                    autoSize={{ minRows: 3, maxRows: 9 }}
+                    placeholder="例如，城市名支持中文或英文。"
+                  />
                 </Form.Item>
                 <Form.Item
                   name="endpoint"
@@ -170,9 +191,10 @@ export function ApiForm({
                     rules={[{ required: true, message: "请选择请求方法" }]}
                   >
                     <Select
-                      options={["GET", "POST", "PUT", "DELETE", "PATCH"].map(
-                        (value) => ({ value, label: value }),
-                      )}
+                      options={["GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS"].map((value) => ({
+                        value,
+                        label: value,
+                      }))}
                     />
                   </Form.Item>
                   <Form.Item
@@ -192,14 +214,9 @@ export function ApiForm({
                 <Form.Item
                   name="pricing"
                   label="定价（积分/次）"
-                  extra="每次调用此接口消耗的积分数量，0 表示免费"
+                  extra="仅 HTTP 2xx 按次扣除积分，0 表示免费。其他状态退回预扣积分。"
                 >
-                  <InputNumber
-                    min={0}
-                    step={1}
-                    className="w-full"
-                    placeholder="如：10"
-                  />
+                  <InputNumber precision={0} min={0} step={1} className="w-full" placeholder="如：10" />
                 </Form.Item>
                 <Form.Item
                   name="documentation"
@@ -214,6 +231,8 @@ export function ApiForm({
               </div>
             ),
           },
+          { key: "parameters", label: "请求参数", forceRender: true, children: <ApiFieldEditor request /> },
+          { key: "responses", label: "响应参数", forceRender: true, children: <ApiFieldEditor /> },
           {
             key: "pre-script",
             label: "预处理脚本",
@@ -224,9 +243,7 @@ export function ApiForm({
                   label="预处理脚本"
                   extra={
                     <>
-                      <span>
-                        在转发请求到上游前执行的脚本，可用于修改请求头、查询参数和请求体。
-                      </span>
+                      <span>在转发请求到上游前执行的脚本，可用于修改请求头、查询参数和请求体。</span>
                       <br />
                       <span>
                         可用变量：<code>headers</code>（请求头）、
@@ -256,9 +273,7 @@ export function ApiForm({
                   label="后处理脚本"
                   extra={
                     <>
-                      <span>
-                        在收到上游响应后执行的脚本，可用于转换响应格式或过滤敏感数据。
-                      </span>
+                      <span>在收到上游响应后执行的脚本，可用于转换响应格式或过滤敏感数据。</span>
                       <br />
                       <span>
                         可用变量：<code>responseBody</code>（响应体）、

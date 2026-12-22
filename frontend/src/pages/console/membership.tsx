@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Badge, Button, Card, Col, Modal, Row, Tag, Typography } from "antd";
 import { useNavigate } from "react-router";
-import { useAuth } from "@/hooks/use-auth";
 import { Crown, Check, Calendar, CreditCard, Zap, Loader2 } from "lucide-react";
 import { api, responseData, isOk } from "@/lib/api";
 import { ConsolePageLoading } from "@/components/console-page-loading";
@@ -32,7 +31,7 @@ interface Subscription {
 
 export default function MembershipPage() {
   const navigate = useNavigate();
-  const { credits: userCredits } = useAuth();
+  const [balance, setBalance] = useState<number | null>(null);
   const [currentSubscription, setCurrentSubscription] =
     useState<Subscription | null>(null);
   const [availablePlans, setAvailablePlans] = useState<SubscriptionPlan[]>([]);
@@ -46,15 +45,17 @@ export default function MembershipPage() {
   }, []);
   async function loadData() {
     setIsLoading(true);
-    const [subscriptionResult, plansResult, paymentMethodsResult] =
+    const [subscriptionResult, plansResult, paymentMethodsResult, statsResult] =
       await Promise.all([
         api.membership_current_route_get(),
         api.membership_plans_route_get(),
         api.payment_methods_route_get(),
+        api.dashboard_stats_route_get(),
       ]);
     const subscriptionData = responseData<Subscription>(subscriptionResult);
     const plansData = responseData<SubscriptionPlan[]>(plansResult);
     const methodsData = responseData<string[]>(paymentMethodsResult);
+    setBalance(responseData<{ accountBalance: number }>(statsResult)?.accountBalance ?? null);
     if (subscriptionData) setCurrentSubscription(subscriptionData);
     if (plansData) setAvailablePlans(plansData);
     if (methodsData) setPaymentMethods(methodsData);
@@ -110,12 +111,6 @@ export default function MembershipPage() {
     month: "月",
     year: "年",
   };
-  const creditResetCycleLabels: Record<string, string> = {
-    day: "每天",
-    week: "每周",
-    month: "每月",
-    year: "每年",
-  };
   const paymentMethodLabels: Record<string, { name: string; icon: string }> = {
     wechat: { name: "微信支付", icon: "💬" },
     alipay: { name: "支付宝", icon: "💳" },
@@ -153,11 +148,9 @@ export default function MembershipPage() {
             </Typography.Paragraph>
           </Col>
           <Col xs={24} md={6}>
-            <Typography.Text type="secondary">剩余积分</Typography.Text>
+            <Typography.Text type="secondary">可用积分</Typography.Text>
             <Typography.Paragraph>
-              {currentSubscription
-                ? currentSubscription.credits.toLocaleString()
-                : userCredits.toLocaleString()}
+              {balance?.toLocaleString() ?? "—"}
             </Typography.Paragraph>
           </Col>
           <Col xs={24} md={6}>
@@ -198,18 +191,16 @@ export default function MembershipPage() {
                   <Typography.Title level={2}>
                     ¥{plan.price}
                     <Typography.Text type="secondary">
-                      /{validityUnitLabels[plan.validityUnit]}
+                      /{plan.validityDuration} {validityUnitLabels[plan.validityUnit]}
                     </Typography.Text>
                   </Typography.Title>
                   <Typography.Paragraph type="secondary">
-                    {plan.totalCredits.toLocaleString()} 积分/
-                    {creditResetCycleLabels[plan.creditResetCycle]}
+                    开通后到账 {plan.totalCredits.toLocaleString()} 积分
                   </Typography.Paragraph>
                   {[
-                    `${plan.totalCredits.toLocaleString()} 积分/${creditResetCycleLabels[plan.creditResetCycle]}`,
                     `有效期 ${plan.validityDuration} ${validityUnitLabels[plan.validityUnit]}`,
-                    "全部接口访问",
-                    "邮件+工单支持",
+                    "免费接口不扣积分",
+                    "计费接口按成功调用扣积分",
                   ].map((feature) => (
                     <div key={feature} className="flex items-center gap-2 py-1">
                       <Check size={16} color="#52c41a" />

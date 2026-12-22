@@ -18,6 +18,12 @@ const (
 	FieldName = "name"
 	// FieldAlias holds the string denoting the alias field in the database.
 	FieldAlias = "alias"
+	// FieldDetails holds the string denoting the details field in the database.
+	FieldDetails = "details"
+	// FieldRequestExample holds the string denoting the requestexample field in the database.
+	FieldRequestExample = "requestExample"
+	// FieldResponseExample holds the string denoting the responseexample field in the database.
+	FieldResponseExample = "responseExample"
 	// FieldDescription holds the string denoting the description field in the database.
 	FieldDescription = "description"
 	// FieldEndpoint holds the string denoting the endpoint field in the database.
@@ -87,6 +93,9 @@ var Columns = []string{
 	FieldID,
 	FieldName,
 	FieldAlias,
+	FieldDetails,
+	FieldRequestExample,
+	FieldResponseExample,
 	FieldDescription,
 	FieldEndpoint,
 	FieldMethod,
@@ -144,6 +153,21 @@ func ByName(opts ...sql.OrderTermOption) OrderOption {
 // ByAlias orders the results by the alias field.
 func ByAlias(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldAlias, opts...).ToFunc()
+}
+
+// ByDetails orders the results by the details field.
+func ByDetails(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDetails, opts...).ToFunc()
+}
+
+// ByRequestExample orders the results by the requestExample field.
+func ByRequestExample(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRequestExample, opts...).ToFunc()
+}
+
+// ByResponseExample orders the results by the responseExample field.
+func ByResponseExample(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldResponseExample, opts...).ToFunc()
 }
 
 // ByDescription orders the results by the description field.

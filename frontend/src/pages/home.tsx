@@ -1,3 +1,4 @@
+import { formatPrice } from "@/lib/api-description";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
@@ -237,7 +238,7 @@ export default function HomePage() {
                           </div>
                         ) : (
                           <Badge className="bg-gradient-to-r from-purple-500 to-pink-500 border-0">
-                            会员专享
+                            {formatPrice(apiItem.pricing)}
                           </Badge>
                         )}
                       </div>
@@ -245,7 +246,7 @@ export default function HomePage() {
                         <h3 className="text-lg font-semibold mb-1 group-hover:text-blue-600 transition-colors">
                           {apiItem.name}
                         </h3>
-                        <p className="text-sm text-gray-500">
+                        <p className="line-clamp-2 text-sm text-muted-foreground [overflow-wrap:anywhere]">
                           {apiItem.description}
                         </p>
                       </div>

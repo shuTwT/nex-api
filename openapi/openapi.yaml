@@ -443,6 +443,34 @@ paths:
     get:
       operationId: apis_route_get
       parameters:
+        - description: name, alias, description or upstream URL
+          in: query
+          name: search
+          schema:
+            type: string
+        - description: HTTP method
+          in: query
+          name: method
+          schema:
+            type: string
+        - description: pricing
+          in: query
+          name: billing
+          schema:
+            type: string
+            enum:
+              - free
+              - paid
+        - description: category ID
+          in: query
+          name: category
+          schema:
+            type: string
+        - description: publication status
+          in: query
+          name: status
+          schema:
+            type: string
         - description: page
           in: query
           name: page
@@ -4779,8 +4807,7 @@ paths:
                   - $ref: "#/components/schemas/main.SwaggerEnvelope"
                   - properties:
                       data:
-                        additionalProperties: true
-                        type: object
+                        $ref: "#/components/schemas/model.UsageResp"
                     type: object
         "400":
           description: Bad Request
@@ -5608,6 +5635,8 @@ components:
           type: string
         description:
           type: string
+        details:
+          type: string
         documentation:
           type: string
         endpoint:
@@ -5618,12 +5647,24 @@ components:
           type: string
         name:
           type: string
+        parameters:
+          items:
+            $ref: "#/components/schemas/model.CatalogParameterDTO"
+          type: array
         postScript:
           type: string
         preScript:
           type: string
         pricing:
           type: integer
+        requestExample:
+          type: string
+        responseExample:
+          type: string
+        responses:
+          items:
+            $ref: "#/components/schemas/model.CatalogResponseDTO"
+          type: array
       type: object
     model.CatalogAPIDTO:
       properties:
@@ -5638,6 +5679,8 @@ components:
         createdAt:
           type: string
         description:
+          type: string
+        details:
           type: string
         documentation:
           type: string
@@ -5661,6 +5704,10 @@ components:
           type: string
         pricing:
           type: integer
+        requestExample:
+          type: string
+        responseExample:
+          type: string
         responses:
           items:
             $ref: "#/components/schemas/model.CatalogResponseDTO"
@@ -5676,6 +5723,8 @@ components:
           type: string
         description:
           type: string
+        details:
+          type: string
         documentation:
           type: string
         endpoint:
@@ -5686,12 +5735,24 @@ components:
           type: string
         name:
           type: string
+        parameters:
+          items:
+            $ref: "#/components/schemas/model.CatalogParameterDTO"
+          type: array
         postScript:
           type: string
         preScript:
           type: string
         pricing:
           type: integer
+        requestExample:
+          type: string
+        responseExample:
+          type: string
+        responses:
+          items:
+            $ref: "#/components/schemas/model.CatalogResponseDTO"
+          type: array
       type: object
     model.CatalogCategoryCreateReq:
       properties:
@@ -5743,7 +5804,11 @@ components:
           type: string
         description:
           type: string
+        example:
+          type: string
         id:
+          type: string
+        location:
           type: string
         name:
           type: string
@@ -5757,6 +5822,8 @@ components:
         apiId:
           type: string
         description:
+          type: string
+        example:
           type: string
         id:
           type: string
@@ -5806,6 +5873,8 @@ components:
           type: string
         description:
           type: string
+        details:
+          type: string
         endpoint:
           type: string
         id:
@@ -5818,8 +5887,20 @@ components:
           type: string
         name:
           type: string
+        parameters:
+          items:
+            $ref: "#/components/schemas/model.CatalogParameterDTO"
+          type: array
         pricing:
           type: integer
+        requestExample:
+          type: string
+        responseExample:
+          type: string
+        responses:
+          items:
+            $ref: "#/components/schemas/model.CatalogResponseDTO"
+          type: array
         todayCallCount:
           type: integer
         totalCallCount:
@@ -6383,6 +6464,33 @@ components:
           type: string
         status:
           type: string
+      type: object
+    model.UsageResp:
+      properties:
+        accountBalance:
+          type: integer
+        dailyCredits:
+          items:
+            type: integer
+          type: array
+        dates:
+          items:
+            type: string
+          type: array
+        last7DaysCredits:
+          type: integer
+        last30DaysCredits:
+          type: integer
+        todayCredits:
+          type: integer
+        todayHourlyCredits:
+          items:
+            type: integer
+          type: array
+        totalCreditsSpent:
+          type: integer
+        totalUsage:
+          type: integer
       type: object
     model.UserCreateReq:
       properties:

@@ -15,34 +15,46 @@ import (
 )
 
 type APIInput struct {
-	Name          string
-	Alias         string
-	Description   string
-	Endpoint      string
-	Method        string
-	CategoryID    string
-	Pricing       int
-	Documentation *string
-	PreScript     *string
-	PostScript    *string
-	IsActive      bool
+	Details         *string
+	RequestExample  *string
+	ResponseExample *string
+	Parameters      []ParameterDTO
+	Responses       []ResponseDTO
+	Name            string
+	Alias           string
+	Description     string
+	Endpoint        string
+	Method          string
+	CategoryID      string
+	Pricing         int
+	Documentation   *string
+	PreScript       *string
+	PostScript      *string
+	IsActive        bool
 }
 
 type APIUpdateInput struct {
-	Name          *string
-	Alias         *string
-	Description   *string
-	Endpoint      *string
-	Method        *string
-	CategoryID    *string
-	Pricing       *int
-	Documentation *string
-	PreScript     *string
-	PostScript    *string
-	IsActive      *bool
+	Details         *string
+	RequestExample  *string
+	ResponseExample *string
+	Parameters      []ParameterDTO
+	Responses       []ResponseDTO
+	Name            *string
+	Alias           *string
+	Description     *string
+	Endpoint        *string
+	Method          *string
+	CategoryID      *string
+	Pricing         *int
+	Documentation   *string
+	PreScript       *string
+	PostScript      *string
+	IsActive        *bool
 }
 
 type APIListOptions struct {
+	Method     string
+	Billing    string
 	CategoryID string
 	Search     string
 	Status     string
@@ -93,6 +105,7 @@ func (s *APIService) Create(ctx context.Context, input APIInput) (*ent.Api, erro
 		SetName(input.Name).
 		SetAlias(input.Alias).
 		SetDescription(input.Description).
+		SetNillableDetails(input.Details).SetNillableRequestExample(input.RequestExample).SetNillableResponseExample(input.ResponseExample).
 		SetEndpoint(input.Endpoint).
 		SetMethod(strings.ToUpper(strings.TrimSpace(input.Method))).
 		SetCategoryId(input.CategoryID).
@@ -106,20 +119,23 @@ func (s *APIService) Create(ctx context.Context, input APIInput) (*ent.Api, erro
 	if err != nil {
 		return nil, abortTx(tx, classifyMutationError(err, "API alias or endpoint already exists"))
 	}
+	if err := replaceFields(ctx, tx, created.ID, input.Parameters, input.Responses); err != nil {
+		return nil, abortTx(tx, err)
+	}
 	if err := writeAudit(ctx, tx, "创建 API", "API 管理", fmt.Sprintf("创建了 API: %s (%s)", input.Name, input.Alias), "info", "success"); err != nil {
 		return nil, abortTx(tx, fmt.Errorf("audit API create: %w", err))
 	}
 	if err := tx.Commit(); err != nil {
 		return nil, fmt.Errorf("commit API create: %w", err)
 	}
-	return created.Unwrap(), nil
+	return s.Get(ctx, created.ID)
 }
 
 func (s *APIService) Get(ctx context.Context, id string) (*ent.Api, error) {
 	if strings.TrimSpace(id) == "" {
 		return nil, ValidationError("id", "required")
 	}
-	item, err := s.db.Api.Query().Where(api.ID(id)).WithCategory().WithParameters().WithResponses().Only(ctx)
+	item, err := WithDocumentation(s.db.Api.Query().Where(api.ID(id)).WithCategory()).Only(ctx)
 	if err != nil {
 		return nil, ClassifyNotFound(err, "API")
 	}
@@ -130,7 +146,7 @@ func (s *APIService) GetByIdentifier(ctx context.Context, identifier string) (*e
 	if strings.TrimSpace(identifier) == "" {
 		return nil, ValidationError("id", "required")
 	}
-	item, err := s.db.Api.Query().Where(api.Or(api.ID(identifier), api.Alias(identifier))).WithCategory().WithParameters().WithResponses().Only(ctx)
+	item, err := WithDocumentation(s.db.Api.Query().Where(api.Or(api.ID(identifier), api.Alias(identifier))).WithCategory()).Only(ctx)
 	if err != nil {
 		return nil, ClassifyNotFound(err, "API")
 	}
@@ -151,13 +167,16 @@ func (s *APIService) Update(ctx context.Context, id string, input APIUpdateInput
 	if err != nil {
 		return nil, abortTx(tx, classifyMutationError(err, "API alias or endpoint already exists"))
 	}
+	if err := replaceFields(ctx, tx, updated.ID, input.Parameters, input.Responses); err != nil {
+		return nil, abortTx(tx, err)
+	}
 	if err := writeAudit(ctx, tx, "更新 API", "API 管理", fmt.Sprintf("更新了 API: %s", updated.Name), "info", "success"); err != nil {
 		return nil, abortTx(tx, fmt.Errorf("audit API update: %w", err))
 	}
 	if err := tx.Commit(); err != nil {
 		return nil, fmt.Errorf("commit API update: %w", err)
 	}
-	return updated.Unwrap(), nil
+	return s.Get(ctx, updated.ID)
 }
 
 func (s *APIService) Delete(ctx context.Context, id string) error {
@@ -169,12 +188,15 @@ func (s *APIService) Delete(ctx context.Context, id string) error {
 	if err != nil {
 		return abortTx(tx, ClassifyNotFound(err, "API"))
 	}
-	dependent, err := dependentAPICounts(ctx, tx, id)
+	usage, err := item.QueryUsageRecords().Count(ctx)
 	if err != nil {
 		return abortTx(tx, fmt.Errorf("check API dependencies: %w", err))
 	}
-	if dependent.total() > 0 {
-		return abortTx(tx, dependencyConflict("API", item.Name, dependent.describe()))
+	if usage > 0 {
+		return abortTx(tx, dependencyConflict("API", item.Name, fmt.Sprintf("%d usage records", usage)))
+	}
+	if err := replaceFields(ctx, tx, id, []ParameterDTO{}, []ResponseDTO{}); err != nil {
+		return abortTx(tx, err)
 	}
 	if err := tx.Api.DeleteOneID(id).Exec(ctx); err != nil {
 		return abortTx(tx, classifyMutationError(err, "API has dependent records"))
@@ -195,7 +217,22 @@ func (s *APIService) List(ctx context.Context, options APIListOptions) (APIListR
 		query = query.Where(api.CategoryId(options.CategoryID))
 	}
 	if options.Search != "" {
-		query = query.Where(api.Or(api.NameContainsFold(options.Search), api.DescriptionContainsFold(options.Search), api.EndpointContainsFold(options.Search)))
+		query = query.Where(api.Or(api.NameContainsFold(options.Search), api.AliasContainsFold(options.Search), api.DescriptionContainsFold(options.Search), api.EndpointContainsFold(options.Search)))
+	}
+	if options.Method != "" {
+		if err := validateMethod(options.Method); err != nil {
+			return APIListResult{}, err
+		}
+		query = query.Where(api.MethodEQ(strings.ToUpper(strings.TrimSpace(options.Method))))
+	}
+	switch options.Billing {
+	case "free":
+		query = query.Where(api.PricingEQ(0))
+	case "paid":
+		query = query.Where(api.PricingGT(0))
+	case "":
+	default:
+		return APIListResult{}, ValidationError("billing", "must be free or paid")
 	}
 	switch options.Status {
 	case "active":
@@ -210,7 +247,7 @@ func (s *APIService) List(ctx context.Context, options APIListOptions) (APIListR
 	if err != nil {
 		return APIListResult{}, fmt.Errorf("count APIs: %w", err)
 	}
-	items, err := query.WithCategory().Order(api.ByCreatedAt(sql.OrderDesc())).Offset((options.Page - 1) * options.Limit).Limit(options.Limit).All(ctx)
+	items, err := query.WithCategory().Order(api.ByCreatedAt(sql.OrderDesc()), api.ByID()).Offset((options.Page - 1) * options.Limit).Limit(options.Limit).All(ctx)
 	if err != nil {
 		return APIListResult{}, fmt.Errorf("list APIs: %w", err)
 	}

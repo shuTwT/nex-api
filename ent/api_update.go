@@ -60,6 +60,66 @@ func (_u *APIUpdate) SetNillableAlias(v *string) *APIUpdate {
 	return _u
 }
 
+// SetDetails sets the "details" field.
+func (_u *APIUpdate) SetDetails(v string) *APIUpdate {
+	_u.mutation.SetDetails(v)
+	return _u
+}
+
+// SetNillableDetails sets the "details" field if the given value is not nil.
+func (_u *APIUpdate) SetNillableDetails(v *string) *APIUpdate {
+	if v != nil {
+		_u.SetDetails(*v)
+	}
+	return _u
+}
+
+// ClearDetails clears the value of the "details" field.
+func (_u *APIUpdate) ClearDetails() *APIUpdate {
+	_u.mutation.ClearDetails()
+	return _u
+}
+
+// SetRequestExample sets the "requestExample" field.
+func (_u *APIUpdate) SetRequestExample(v string) *APIUpdate {
+	_u.mutation.SetRequestExample(v)
+	return _u
+}
+
+// SetNillableRequestExample sets the "requestExample" field if the given value is not nil.
+func (_u *APIUpdate) SetNillableRequestExample(v *string) *APIUpdate {
+	if v != nil {
+		_u.SetRequestExample(*v)
+	}
+	return _u
+}
+
+// ClearRequestExample clears the value of the "requestExample" field.
+func (_u *APIUpdate) ClearRequestExample() *APIUpdate {
+	_u.mutation.ClearRequestExample()
+	return _u
+}
+
+// SetResponseExample sets the "responseExample" field.
+func (_u *APIUpdate) SetResponseExample(v string) *APIUpdate {
+	_u.mutation.SetResponseExample(v)
+	return _u
+}
+
+// SetNillableResponseExample sets the "responseExample" field if the given value is not nil.
+func (_u *APIUpdate) SetNillableResponseExample(v *string) *APIUpdate {
+	if v != nil {
+		_u.SetResponseExample(*v)
+	}
+	return _u
+}
+
+// ClearResponseExample clears the value of the "responseExample" field.
+func (_u *APIUpdate) ClearResponseExample() *APIUpdate {
+	_u.mutation.ClearResponseExample()
+	return _u
+}
+
 // SetDescription sets the "description" field.
 func (_u *APIUpdate) SetDescription(v string) *APIUpdate {
 	_u.mutation.SetDescription(v)
@@ -444,6 +504,24 @@ func (_u *APIUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.Alias(); ok {
 		_spec.SetField(api.FieldAlias, field.TypeString, value)
 	}
+	if value, ok := _u.mutation.Details(); ok {
+		_spec.SetField(api.FieldDetails, field.TypeString, value)
+	}
+	if _u.mutation.DetailsCleared() {
+		_spec.ClearField(api.FieldDetails, field.TypeString)
+	}
+	if value, ok := _u.mutation.RequestExample(); ok {
+		_spec.SetField(api.FieldRequestExample, field.TypeString, value)
+	}
+	if _u.mutation.RequestExampleCleared() {
+		_spec.ClearField(api.FieldRequestExample, field.TypeString)
+	}
+	if value, ok := _u.mutation.ResponseExample(); ok {
+		_spec.SetField(api.FieldResponseExample, field.TypeString, value)
+	}
+	if _u.mutation.ResponseExampleCleared() {
+		_spec.ClearField(api.FieldResponseExample, field.TypeString)
+	}
 	if value, ok := _u.mutation.Description(); ok {
 		_spec.SetField(api.FieldDescription, field.TypeString, value)
 	}
@@ -701,6 +779,66 @@ func (_u *APIUpdateOne) SetNillableAlias(v *string) *APIUpdateOne {
 	if v != nil {
 		_u.SetAlias(*v)
 	}
+	return _u
+}
+
+// SetDetails sets the "details" field.
+func (_u *APIUpdateOne) SetDetails(v string) *APIUpdateOne {
+	_u.mutation.SetDetails(v)
+	return _u
+}
+
+// SetNillableDetails sets the "details" field if the given value is not nil.
+func (_u *APIUpdateOne) SetNillableDetails(v *string) *APIUpdateOne {
+	if v != nil {
+		_u.SetDetails(*v)
+	}
+	return _u
+}
+
+// ClearDetails clears the value of the "details" field.
+func (_u *APIUpdateOne) ClearDetails() *APIUpdateOne {
+	_u.mutation.ClearDetails()
+	return _u
+}
+
+// SetRequestExample sets the "requestExample" field.
+func (_u *APIUpdateOne) SetRequestExample(v string) *APIUpdateOne {
+	_u.mutation.SetRequestExample(v)
+	return _u
+}
+
+// SetNillableRequestExample sets the "requestExample" field if the given value is not nil.
+func (_u *APIUpdateOne) SetNillableRequestExample(v *string) *APIUpdateOne {
+	if v != nil {
+		_u.SetRequestExample(*v)
+	}
+	return _u
+}
+
+// ClearRequestExample clears the value of the "requestExample" field.
+func (_u *APIUpdateOne) ClearRequestExample() *APIUpdateOne {
+	_u.mutation.ClearRequestExample()
+	return _u
+}
+
+// SetResponseExample sets the "responseExample" field.
+func (_u *APIUpdateOne) SetResponseExample(v string) *APIUpdateOne {
+	_u.mutation.SetResponseExample(v)
+	return _u
+}
+
+// SetNillableResponseExample sets the "responseExample" field if the given value is not nil.
+func (_u *APIUpdateOne) SetNillableResponseExample(v *string) *APIUpdateOne {
+	if v != nil {
+		_u.SetResponseExample(*v)
+	}
+	return _u
+}
+
+// ClearResponseExample clears the value of the "responseExample" field.
+func (_u *APIUpdateOne) ClearResponseExample() *APIUpdateOne {
+	_u.mutation.ClearResponseExample()
 	return _u
 }
 
@@ -1117,6 +1255,24 @@ func (_u *APIUpdateOne) sqlSave(ctx context.Context) (_node *Api, err error) {
 	}
 	if value, ok := _u.mutation.Alias(); ok {
 		_spec.SetField(api.FieldAlias, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Details(); ok {
+		_spec.SetField(api.FieldDetails, field.TypeString, value)
+	}
+	if _u.mutation.DetailsCleared() {
+		_spec.ClearField(api.FieldDetails, field.TypeString)
+	}
+	if value, ok := _u.mutation.RequestExample(); ok {
+		_spec.SetField(api.FieldRequestExample, field.TypeString, value)
+	}
+	if _u.mutation.RequestExampleCleared() {
+		_spec.ClearField(api.FieldRequestExample, field.TypeString)
+	}
+	if value, ok := _u.mutation.ResponseExample(); ok {
+		_spec.SetField(api.FieldResponseExample, field.TypeString, value)
+	}
+	if _u.mutation.ResponseExampleCleared() {
+		_spec.ClearField(api.FieldResponseExample, field.TypeString)
 	}
 	if value, ok := _u.mutation.Description(); ok {
 		_spec.SetField(api.FieldDescription, field.TypeString, value)

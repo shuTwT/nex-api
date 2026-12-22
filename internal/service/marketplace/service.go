@@ -10,6 +10,7 @@ import (
 	"github.com/shuTwT/nex-api/ent"
 	"github.com/shuTwT/nex-api/ent/api"
 	"github.com/shuTwT/nex-api/ent/apiusage"
+	"github.com/shuTwT/nex-api/internal/service/catalog"
 	"github.com/shuTwT/nex-api/internal/service/stats"
 	"github.com/shuTwT/nex-api/pkg/domain/model"
 )
@@ -83,7 +84,7 @@ func (s *Service) ListAPIs(ctx context.Context, options ListOptions) ([]APIView,
 
 // GetAPI returns one active API by ID.
 func (s *Service) GetAPI(ctx context.Context, id string) (APIView, error) {
-	item, err := s.db.Api.Query().Where(api.ID(id), api.IsActive(true)).WithCategory().Only(ctx)
+	item, err := catalog.WithDocumentation(s.db.Api.Query().Where(api.ID(id), api.IsActive(true)).WithCategory()).Only(ctx)
 	if err != nil {
 		return APIView{}, err
 	}
@@ -92,7 +93,9 @@ func (s *Service) GetAPI(ctx context.Context, id string) (APIView, error) {
 	if err != nil {
 		return APIView{}, err
 	}
-	return s.toAPIView(item, users[id], true, sumInt64(trend)), nil
+	view := s.toAPIView(item, users[id], true, sumInt64(trend))
+	view.CatalogDocumentation = catalog.DocumentationFromEntity(item)
+	return view, nil
 }
 
 // APIStats returns aggregate API counts.

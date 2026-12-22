@@ -70,6 +70,47 @@ func (_u *ApiResponseUpdate) SetNillableType(v *string) *ApiResponseUpdate {
 	return _u
 }
 
+// SetExample sets the "example" field.
+func (_u *ApiResponseUpdate) SetExample(v string) *ApiResponseUpdate {
+	_u.mutation.SetExample(v)
+	return _u
+}
+
+// SetNillableExample sets the "example" field if the given value is not nil.
+func (_u *ApiResponseUpdate) SetNillableExample(v *string) *ApiResponseUpdate {
+	if v != nil {
+		_u.SetExample(*v)
+	}
+	return _u
+}
+
+// ClearExample clears the value of the "example" field.
+func (_u *ApiResponseUpdate) ClearExample() *ApiResponseUpdate {
+	_u.mutation.ClearExample()
+	return _u
+}
+
+// SetPosition sets the "position" field.
+func (_u *ApiResponseUpdate) SetPosition(v int) *ApiResponseUpdate {
+	_u.mutation.ResetPosition()
+	_u.mutation.SetPosition(v)
+	return _u
+}
+
+// SetNillablePosition sets the "position" field if the given value is not nil.
+func (_u *ApiResponseUpdate) SetNillablePosition(v *int) *ApiResponseUpdate {
+	if v != nil {
+		_u.SetPosition(*v)
+	}
+	return _u
+}
+
+// AddPosition adds value to the "position" field.
+func (_u *ApiResponseUpdate) AddPosition(v int) *ApiResponseUpdate {
+	_u.mutation.AddPosition(v)
+	return _u
+}
+
 // SetDescription sets the "description" field.
 func (_u *ApiResponseUpdate) SetDescription(v string) *ApiResponseUpdate {
 	_u.mutation.SetDescription(v)
@@ -158,6 +199,18 @@ func (_u *ApiResponseUpdate) sqlSave(ctx context.Context) (_node int, err error)
 	}
 	if value, ok := _u.mutation.GetType(); ok {
 		_spec.SetField(apiresponse.FieldType, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Example(); ok {
+		_spec.SetField(apiresponse.FieldExample, field.TypeString, value)
+	}
+	if _u.mutation.ExampleCleared() {
+		_spec.ClearField(apiresponse.FieldExample, field.TypeString)
+	}
+	if value, ok := _u.mutation.Position(); ok {
+		_spec.SetField(apiresponse.FieldPosition, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedPosition(); ok {
+		_spec.AddField(apiresponse.FieldPosition, field.TypeInt, value)
 	}
 	if value, ok := _u.mutation.Description(); ok {
 		_spec.SetField(apiresponse.FieldDescription, field.TypeString, value)
@@ -250,6 +303,47 @@ func (_u *ApiResponseUpdateOne) SetNillableType(v *string) *ApiResponseUpdateOne
 	if v != nil {
 		_u.SetType(*v)
 	}
+	return _u
+}
+
+// SetExample sets the "example" field.
+func (_u *ApiResponseUpdateOne) SetExample(v string) *ApiResponseUpdateOne {
+	_u.mutation.SetExample(v)
+	return _u
+}
+
+// SetNillableExample sets the "example" field if the given value is not nil.
+func (_u *ApiResponseUpdateOne) SetNillableExample(v *string) *ApiResponseUpdateOne {
+	if v != nil {
+		_u.SetExample(*v)
+	}
+	return _u
+}
+
+// ClearExample clears the value of the "example" field.
+func (_u *ApiResponseUpdateOne) ClearExample() *ApiResponseUpdateOne {
+	_u.mutation.ClearExample()
+	return _u
+}
+
+// SetPosition sets the "position" field.
+func (_u *ApiResponseUpdateOne) SetPosition(v int) *ApiResponseUpdateOne {
+	_u.mutation.ResetPosition()
+	_u.mutation.SetPosition(v)
+	return _u
+}
+
+// SetNillablePosition sets the "position" field if the given value is not nil.
+func (_u *ApiResponseUpdateOne) SetNillablePosition(v *int) *ApiResponseUpdateOne {
+	if v != nil {
+		_u.SetPosition(*v)
+	}
+	return _u
+}
+
+// AddPosition adds value to the "position" field.
+func (_u *ApiResponseUpdateOne) AddPosition(v int) *ApiResponseUpdateOne {
+	_u.mutation.AddPosition(v)
 	return _u
 }
 
@@ -371,6 +465,18 @@ func (_u *ApiResponseUpdateOne) sqlSave(ctx context.Context) (_node *ApiResponse
 	}
 	if value, ok := _u.mutation.GetType(); ok {
 		_spec.SetField(apiresponse.FieldType, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.Example(); ok {
+		_spec.SetField(apiresponse.FieldExample, field.TypeString, value)
+	}
+	if _u.mutation.ExampleCleared() {
+		_spec.ClearField(apiresponse.FieldExample, field.TypeString)
+	}
+	if value, ok := _u.mutation.Position(); ok {
+		_spec.SetField(apiresponse.FieldPosition, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedPosition(); ok {
+		_spec.AddField(apiresponse.FieldPosition, field.TypeInt, value)
 	}
 	if value, ok := _u.mutation.Description(); ok {
 		_spec.SetField(apiresponse.FieldDescription, field.TypeString, value)

@@ -44,6 +44,48 @@ func (_c *ApiParameterCreate) SetRequired(v bool) *ApiParameterCreate {
 	return _c
 }
 
+// SetLocation sets the "location" field.
+func (_c *ApiParameterCreate) SetLocation(v string) *ApiParameterCreate {
+	_c.mutation.SetLocation(v)
+	return _c
+}
+
+// SetNillableLocation sets the "location" field if the given value is not nil.
+func (_c *ApiParameterCreate) SetNillableLocation(v *string) *ApiParameterCreate {
+	if v != nil {
+		_c.SetLocation(*v)
+	}
+	return _c
+}
+
+// SetExample sets the "example" field.
+func (_c *ApiParameterCreate) SetExample(v string) *ApiParameterCreate {
+	_c.mutation.SetExample(v)
+	return _c
+}
+
+// SetNillableExample sets the "example" field if the given value is not nil.
+func (_c *ApiParameterCreate) SetNillableExample(v *string) *ApiParameterCreate {
+	if v != nil {
+		_c.SetExample(*v)
+	}
+	return _c
+}
+
+// SetPosition sets the "position" field.
+func (_c *ApiParameterCreate) SetPosition(v int) *ApiParameterCreate {
+	_c.mutation.SetPosition(v)
+	return _c
+}
+
+// SetNillablePosition sets the "position" field if the given value is not nil.
+func (_c *ApiParameterCreate) SetNillablePosition(v *int) *ApiParameterCreate {
+	if v != nil {
+		_c.SetPosition(*v)
+	}
+	return _c
+}
+
 // SetDescription sets the "description" field.
 func (_c *ApiParameterCreate) SetDescription(v string) *ApiParameterCreate {
 	_c.mutation.SetDescription(v)
@@ -124,6 +166,14 @@ func (_c *ApiParameterCreate) ExecX(ctx context.Context) {
 
 // defaults sets the default values of the builder before save.
 func (_c *ApiParameterCreate) defaults() {
+	if _, ok := _c.mutation.Location(); !ok {
+		v := apiparameter.DefaultLocation
+		_c.mutation.SetLocation(v)
+	}
+	if _, ok := _c.mutation.Position(); !ok {
+		v := apiparameter.DefaultPosition
+		_c.mutation.SetPosition(v)
+	}
 	if _, ok := _c.mutation.ID(); !ok {
 		v := apiparameter.DefaultID()
 		_c.mutation.SetID(v)
@@ -143,6 +193,12 @@ func (_c *ApiParameterCreate) check() error {
 	}
 	if _, ok := _c.mutation.Required(); !ok {
 		return &ValidationError{Name: "required", err: errors.New(`ent: missing required field "ApiParameter.required"`)}
+	}
+	if _, ok := _c.mutation.Location(); !ok {
+		return &ValidationError{Name: "location", err: errors.New(`ent: missing required field "ApiParameter.location"`)}
+	}
+	if _, ok := _c.mutation.Position(); !ok {
+		return &ValidationError{Name: "position", err: errors.New(`ent: missing required field "ApiParameter.position"`)}
 	}
 	if _, ok := _c.mutation.Description(); !ok {
 		return &ValidationError{Name: "description", err: errors.New(`ent: missing required field "ApiParameter.description"`)}
@@ -196,6 +252,18 @@ func (_c *ApiParameterCreate) createSpec() (*ApiParameter, *sqlgraph.CreateSpec)
 	if value, ok := _c.mutation.Required(); ok {
 		_spec.SetField(apiparameter.FieldRequired, field.TypeBool, value)
 		_node.Required = value
+	}
+	if value, ok := _c.mutation.Location(); ok {
+		_spec.SetField(apiparameter.FieldLocation, field.TypeString, value)
+		_node.Location = value
+	}
+	if value, ok := _c.mutation.Example(); ok {
+		_spec.SetField(apiparameter.FieldExample, field.TypeString, value)
+		_node.Example = value
+	}
+	if value, ok := _c.mutation.Position(); ok {
+		_spec.SetField(apiparameter.FieldPosition, field.TypeInt, value)
+		_node.Position = value
 	}
 	if value, ok := _c.mutation.Description(); ok {
 		_spec.SetField(apiparameter.FieldDescription, field.TypeString, value)

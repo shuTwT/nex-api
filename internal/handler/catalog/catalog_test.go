@@ -82,6 +82,7 @@ func newCatalogMux(t *testing.T) chi.Router {
 	t.Helper()
 	client := enttest.Open(t, "sqlite3", "file:"+t.TempDir()+"/catalog.db?_fk=1")
 	t.Cleanup(func() { _ = client.Close() })
+	client.User.Create().SetID("admin-1").SetUsername("admin").SetEmail("admin@example.org").SetRole("admin").SetPassword("test").SaveX(t.Context())
 	apis, err := servicecatalog.NewAPIService(client)
 	if err != nil {
 		t.Fatal(err)

@@ -140,7 +140,7 @@ func (h *Handler) usageTrend(w http.ResponseWriter, r *http.Request) {
 // @Tags usage
 // @Produce json
 // @Security SessionCookie
-// @Success 200 {object} main.SwaggerEnvelope{data=map[string]any}
+// @Success 200 {object} main.SwaggerEnvelope{data=model.UsageResp}
 // @Failure 400 {object} main.SwaggerEnvelope
 // @Failure 401 {object} main.SwaggerEnvelope
 // @Failure 500 {object} main.SwaggerEnvelope

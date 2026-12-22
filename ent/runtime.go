@@ -68,23 +68,23 @@ func init() {
 	apiFields := schema.Api{}.Fields()
 	_ = apiFields
 	// apiDescPricing is the schema descriptor for pricing field.
-	apiDescPricing := apiFields[7].Descriptor()
+	apiDescPricing := apiFields[10].Descriptor()
 	// api.DefaultPricing holds the default value on creation for the pricing field.
 	api.DefaultPricing = apiDescPricing.Default.(int)
 	// apiDescIsActive is the schema descriptor for isActive field.
-	apiDescIsActive := apiFields[11].Descriptor()
+	apiDescIsActive := apiFields[14].Descriptor()
 	// api.DefaultIsActive holds the default value on creation for the isActive field.
 	api.DefaultIsActive = apiDescIsActive.Default.(bool)
 	// apiDescCallCount is the schema descriptor for callCount field.
-	apiDescCallCount := apiFields[12].Descriptor()
+	apiDescCallCount := apiFields[15].Descriptor()
 	// api.DefaultCallCount holds the default value on creation for the callCount field.
 	api.DefaultCallCount = apiDescCallCount.Default.(int)
 	// apiDescCreatedAt is the schema descriptor for createdAt field.
-	apiDescCreatedAt := apiFields[13].Descriptor()
+	apiDescCreatedAt := apiFields[16].Descriptor()
 	// api.DefaultCreatedAt holds the default value on creation for the createdAt field.
 	api.DefaultCreatedAt = apiDescCreatedAt.Default.(func() time.Time)
 	// apiDescUpdatedAt is the schema descriptor for updatedAt field.
-	apiDescUpdatedAt := apiFields[14].Descriptor()
+	apiDescUpdatedAt := apiFields[17].Descriptor()
 	// api.DefaultUpdatedAt holds the default value on creation for the updatedAt field.
 	api.DefaultUpdatedAt = apiDescUpdatedAt.Default.(func() time.Time)
 	// api.UpdateDefaultUpdatedAt holds the default value on update for the updatedAt field.
@@ -101,12 +101,24 @@ func init() {
 	apicategory.DefaultID = apicategoryDescID.Default.(func() string)
 	apiparameterFields := schema.ApiParameter{}.Fields()
 	_ = apiparameterFields
+	// apiparameterDescLocation is the schema descriptor for location field.
+	apiparameterDescLocation := apiparameterFields[5].Descriptor()
+	// apiparameter.DefaultLocation holds the default value on creation for the location field.
+	apiparameter.DefaultLocation = apiparameterDescLocation.Default.(string)
+	// apiparameterDescPosition is the schema descriptor for position field.
+	apiparameterDescPosition := apiparameterFields[7].Descriptor()
+	// apiparameter.DefaultPosition holds the default value on creation for the position field.
+	apiparameter.DefaultPosition = apiparameterDescPosition.Default.(int)
 	// apiparameterDescID is the schema descriptor for id field.
 	apiparameterDescID := apiparameterFields[0].Descriptor()
 	// apiparameter.DefaultID holds the default value on creation for the id field.
 	apiparameter.DefaultID = apiparameterDescID.Default.(func() string)
 	apiresponseFields := schema.ApiResponse{}.Fields()
 	_ = apiresponseFields
+	// apiresponseDescPosition is the schema descriptor for position field.
+	apiresponseDescPosition := apiresponseFields[5].Descriptor()
+	// apiresponse.DefaultPosition holds the default value on creation for the position field.
+	apiresponse.DefaultPosition = apiresponseDescPosition.Default.(int)
 	// apiresponseDescID is the schema descriptor for id field.
 	apiresponseDescID := apiresponseFields[0].Descriptor()
 	// apiresponse.DefaultID holds the default value on creation for the id field.

@@ -92,6 +92,9 @@ var (
 		{Name: "id", Type: field.TypeString},
 		{Name: "name", Type: field.TypeString},
 		{Name: "alias", Type: field.TypeString},
+		{Name: "details", Type: field.TypeString, Nullable: true},
+		{Name: "requestExample", Type: field.TypeString, Nullable: true},
+		{Name: "responseExample", Type: field.TypeString, Nullable: true},
 		{Name: "description", Type: field.TypeString},
 		{Name: "endpoint", Type: field.TypeString},
 		{Name: "method", Type: field.TypeString},
@@ -113,7 +116,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "Api_categoryId_fkey",
-				Columns:    []*schema.Column{APIColumns[14]},
+				Columns:    []*schema.Column{APIColumns[17]},
 				RefColumns: []*schema.Column{ApiCategoryColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
@@ -127,7 +130,7 @@ var (
 			{
 				Name:    "Api_endpoint_key",
 				Unique:  true,
-				Columns: []*schema.Column{APIColumns[4]},
+				Columns: []*schema.Column{APIColumns[7]},
 			},
 		},
 	}
@@ -157,6 +160,9 @@ var (
 		{Name: "name", Type: field.TypeString},
 		{Name: "type", Type: field.TypeString},
 		{Name: "required", Type: field.TypeBool},
+		{Name: "location", Type: field.TypeString, Default: "query"},
+		{Name: "example", Type: field.TypeString, Nullable: true},
+		{Name: "position", Type: field.TypeInt, Default: 0},
 		{Name: "description", Type: field.TypeString},
 		{Name: "defaultValue", Type: field.TypeString, Nullable: true},
 		{Name: "apiId", Type: field.TypeString},
@@ -169,7 +175,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "ApiParameter_apiId_fkey",
-				Columns:    []*schema.Column{ApiParameterColumns[6]},
+				Columns:    []*schema.Column{ApiParameterColumns[9]},
 				RefColumns: []*schema.Column{APIColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
@@ -180,6 +186,8 @@ var (
 		{Name: "id", Type: field.TypeString},
 		{Name: "name", Type: field.TypeString},
 		{Name: "type", Type: field.TypeString},
+		{Name: "example", Type: field.TypeString, Nullable: true},
+		{Name: "position", Type: field.TypeInt, Default: 0},
 		{Name: "description", Type: field.TypeString},
 		{Name: "apiId", Type: field.TypeString},
 	}
@@ -191,7 +199,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "ApiResponse_apiId_fkey",
-				Columns:    []*schema.Column{ApiResponseColumns[4]},
+				Columns:    []*schema.Column{ApiResponseColumns[6]},
 				RefColumns: []*schema.Column{APIColumns[0]},
 				OnDelete:   schema.Restrict,
 			},

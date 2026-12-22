@@ -105,12 +105,12 @@ export default function PersonalPage() {
   const displayName = profile?.name || profile?.username;
   const statsCards = [
     {
-      title: "历史消耗",
+      title: "累计消耗（积分）",
       value: profile?.totalCreditsSpent || 0,
       icon: <Activity size={20} />,
     },
     {
-      title: "请求次数",
+      title: "成功调用次数",
       value: profile?.totalRequests || 0,
       icon: <CreditCard size={20} />,
     },
@@ -261,13 +261,13 @@ export default function PersonalPage() {
                 label: "类型",
                 children: (
                   <Tag color="purple" icon={<Coins size={12} />}>
-                    额度兑换码
+                    积分兑换码
                   </Tag>
                 ),
               },
               {
                 key: "credits",
-                label: "获得额度",
+                label: "获得积分",
                 children: `${(confirmDialog.credits || 0).toLocaleString()} 积分`,
               },
             ]}

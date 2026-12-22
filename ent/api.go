@@ -22,6 +22,12 @@ type Api struct {
 	Name string `json:"name,omitempty"`
 	// Alias holds the value of the "alias" field.
 	Alias string `json:"alias,omitempty"`
+	// Details holds the value of the "details" field.
+	Details string `json:"details,omitempty"`
+	// RequestExample holds the value of the "requestExample" field.
+	RequestExample string `json:"requestExample,omitempty"`
+	// ResponseExample holds the value of the "responseExample" field.
+	ResponseExample string `json:"responseExample,omitempty"`
 	// Description holds the value of the "description" field.
 	Description string `json:"description,omitempty"`
 	// Endpoint holds the value of the "endpoint" field.
@@ -114,7 +120,7 @@ func (*Api) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case api.FieldPricing, api.FieldCallCount:
 			values[i] = new(sql.NullInt64)
-		case api.FieldID, api.FieldName, api.FieldAlias, api.FieldDescription, api.FieldEndpoint, api.FieldMethod, api.FieldCategoryId, api.FieldDocumentation, api.FieldPreScript, api.FieldPostScript:
+		case api.FieldID, api.FieldName, api.FieldAlias, api.FieldDetails, api.FieldRequestExample, api.FieldResponseExample, api.FieldDescription, api.FieldEndpoint, api.FieldMethod, api.FieldCategoryId, api.FieldDocumentation, api.FieldPreScript, api.FieldPostScript:
 			values[i] = new(sql.NullString)
 		case api.FieldCreatedAt, api.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -150,6 +156,24 @@ func (_m *Api) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field alias", values[i])
 			} else if value.Valid {
 				_m.Alias = value.String
+			}
+		case api.FieldDetails:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field details", values[i])
+			} else if value.Valid {
+				_m.Details = value.String
+			}
+		case api.FieldRequestExample:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field requestExample", values[i])
+			} else if value.Valid {
+				_m.RequestExample = value.String
+			}
+		case api.FieldResponseExample:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field responseExample", values[i])
+			} else if value.Valid {
+				_m.ResponseExample = value.String
 			}
 		case api.FieldDescription:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -284,6 +308,15 @@ func (_m *Api) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("alias=")
 	builder.WriteString(_m.Alias)
+	builder.WriteString(", ")
+	builder.WriteString("details=")
+	builder.WriteString(_m.Details)
+	builder.WriteString(", ")
+	builder.WriteString("requestExample=")
+	builder.WriteString(_m.RequestExample)
+	builder.WriteString(", ")
+	builder.WriteString("responseExample=")
+	builder.WriteString(_m.ResponseExample)
 	builder.WriteString(", ")
 	builder.WriteString("description=")
 	builder.WriteString(_m.Description)

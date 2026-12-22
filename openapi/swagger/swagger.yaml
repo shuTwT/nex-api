@@ -227,6 +227,8 @@ definitions:
         type: string
       description:
         type: string
+      details:
+        type: string
       documentation:
         type: string
       endpoint:
@@ -237,12 +239,24 @@ definitions:
         type: string
       name:
         type: string
+      parameters:
+        items:
+          $ref: '#/definitions/model.CatalogParameterDTO'
+        type: array
       postScript:
         type: string
       preScript:
         type: string
       pricing:
         type: integer
+      requestExample:
+        type: string
+      responseExample:
+        type: string
+      responses:
+        items:
+          $ref: '#/definitions/model.CatalogResponseDTO'
+        type: array
     type: object
   model.CatalogAPIDTO:
     properties:
@@ -257,6 +271,8 @@ definitions:
       createdAt:
         type: string
       description:
+        type: string
+      details:
         type: string
       documentation:
         type: string
@@ -280,6 +296,10 @@ definitions:
         type: string
       pricing:
         type: integer
+      requestExample:
+        type: string
+      responseExample:
+        type: string
       responses:
         items:
           $ref: '#/definitions/model.CatalogResponseDTO'
@@ -295,6 +315,8 @@ definitions:
         type: string
       description:
         type: string
+      details:
+        type: string
       documentation:
         type: string
       endpoint:
@@ -305,12 +327,24 @@ definitions:
         type: string
       name:
         type: string
+      parameters:
+        items:
+          $ref: '#/definitions/model.CatalogParameterDTO'
+        type: array
       postScript:
         type: string
       preScript:
         type: string
       pricing:
         type: integer
+      requestExample:
+        type: string
+      responseExample:
+        type: string
+      responses:
+        items:
+          $ref: '#/definitions/model.CatalogResponseDTO'
+        type: array
     type: object
   model.CatalogCategoryCreateReq:
     properties:
@@ -362,7 +396,11 @@ definitions:
         type: string
       description:
         type: string
+      example:
+        type: string
       id:
+        type: string
+      location:
         type: string
       name:
         type: string
@@ -376,6 +414,8 @@ definitions:
       apiId:
         type: string
       description:
+        type: string
+      example:
         type: string
       id:
         type: string
@@ -425,6 +465,8 @@ definitions:
         type: string
       description:
         type: string
+      details:
+        type: string
       endpoint:
         type: string
       id:
@@ -437,8 +479,20 @@ definitions:
         type: string
       name:
         type: string
+      parameters:
+        items:
+          $ref: '#/definitions/model.CatalogParameterDTO'
+        type: array
       pricing:
         type: integer
+      requestExample:
+        type: string
+      responseExample:
+        type: string
+      responses:
+        items:
+          $ref: '#/definitions/model.CatalogResponseDTO'
+        type: array
       todayCallCount:
         type: integer
       totalCallCount:
@@ -1003,6 +1057,33 @@ definitions:
       status:
         type: string
     type: object
+  model.UsageResp:
+    properties:
+      accountBalance:
+        type: integer
+      dailyCredits:
+        items:
+          type: integer
+        type: array
+      dates:
+        items:
+          type: string
+        type: array
+      last7DaysCredits:
+        type: integer
+      last30DaysCredits:
+        type: integer
+      todayCredits:
+        type: integer
+      todayHourlyCredits:
+        items:
+          type: integer
+        type: array
+      totalCreditsSpent:
+        type: integer
+      totalUsage:
+        type: integer
+    type: object
   model.UserCreateReq:
     properties:
       credits:
@@ -1509,6 +1590,29 @@ paths:
     get:
       operationId: apis_route_get
       parameters:
+      - description: name, alias, description or upstream URL
+        in: query
+        name: search
+        type: string
+      - description: HTTP method
+        in: query
+        name: method
+        type: string
+      - description: pricing
+        enum:
+        - free
+        - paid
+        in: query
+        name: billing
+        type: string
+      - description: category ID
+        in: query
+        name: category
+        type: string
+      - description: publication status
+        in: query
+        name: status
+        type: string
       - description: page
         in: query
         name: page
@@ -5203,8 +5307,7 @@ paths:
             - $ref: '#/definitions/main.SwaggerEnvelope'
             - properties:
                 data:
-                  additionalProperties: true
-                  type: object
+                  $ref: '#/definitions/model.UsageResp'
               type: object
         "400":
           description: Bad Request

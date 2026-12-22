@@ -14,6 +14,11 @@ import (
 // @Tags apis
 // @Produce json
 // @Security SessionCookie
+// @Param search query string false "name, alias, description or upstream URL"
+// @Param method query string false "HTTP method"
+// @Param billing query string false "pricing" Enums(free,paid)
+// @Param category query string false "category ID"
+// @Param status query string false "publication status"
 // @Param page query integer false "page"
 // @Param limit query integer false "limit"
 // @Success 200 {object} main.SwaggerEnvelope{data=main.SwaggerPage{list=[]model.CatalogAPIDTO}}
@@ -59,7 +64,7 @@ func (h *Handler) createAPI(w http.ResponseWriter, r *http.Request) {
 		httpkit.WriteError(w, r, err)
 		return
 	}
-	input := servicecatalog.APIInput{Name: request.Name, Alias: request.Alias, Description: request.Description, Endpoint: request.Endpoint, Method: request.Method, CategoryID: request.CategoryID, Documentation: request.Documentation, PreScript: request.PreScript, PostScript: request.PostScript, Pricing: intValue(request.Pricing), IsActive: boolValue(request.IsActive, true)}
+	input := servicecatalog.APIInput{Details: request.Details, RequestExample: request.RequestExample, ResponseExample: request.ResponseExample, Parameters: request.Parameters, Responses: request.Responses, Name: request.Name, Alias: request.Alias, Description: request.Description, Endpoint: request.Endpoint, Method: request.Method, CategoryID: request.CategoryID, Documentation: request.Documentation, PreScript: request.PreScript, PostScript: request.PostScript, Pricing: intValue(request.Pricing), IsActive: boolValue(request.IsActive, true)}
 	item, err := h.apis.Create(r.Context(), input)
 	if err != nil {
 		httpkit.WriteError(w, r, err)
@@ -111,12 +116,12 @@ func (h *Handler) updateAPI(w http.ResponseWriter, r *http.Request) {
 		httpkit.WriteError(w, r, err)
 		return
 	}
-	item, err := h.apis.Update(r.Context(), r.PathValue("id"), servicecatalog.APIUpdateInput{Name: request.Name, Alias: request.Alias, Description: request.Description, Endpoint: request.Endpoint, Method: request.Method, CategoryID: request.CategoryID, Pricing: request.Pricing, Documentation: request.Documentation, PreScript: request.PreScript, PostScript: request.PostScript, IsActive: request.IsActive})
+	item, err := h.apis.Update(r.Context(), r.PathValue("id"), servicecatalog.APIUpdateInput{Details: request.Details, RequestExample: request.RequestExample, ResponseExample: request.ResponseExample, Parameters: request.Parameters, Responses: request.Responses, Name: request.Name, Alias: request.Alias, Description: request.Description, Endpoint: request.Endpoint, Method: request.Method, CategoryID: request.CategoryID, Pricing: request.Pricing, Documentation: request.Documentation, PreScript: request.PreScript, PostScript: request.PostScript, IsActive: request.IsActive})
 	if err != nil {
 		httpkit.WriteError(w, r, err)
 		return
 	}
-	httpkit.WriteData(w, http.StatusOK, toAPIData(item, false))
+	httpkit.WriteData(w, http.StatusOK, toAPIData(item, true))
 }
 
 // deleteAPI handles DELETE /api/apis/{id}.

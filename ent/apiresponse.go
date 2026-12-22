@@ -23,6 +23,10 @@ type ApiResponse struct {
 	Name string `json:"name,omitempty"`
 	// Type holds the value of the "type" field.
 	Type string `json:"type,omitempty"`
+	// Example holds the value of the "example" field.
+	Example string `json:"example,omitempty"`
+	// Position holds the value of the "position" field.
+	Position int `json:"position,omitempty"`
 	// Description holds the value of the "description" field.
 	Description string `json:"description,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
@@ -56,7 +60,9 @@ func (*ApiResponse) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case apiresponse.FieldID, apiresponse.FieldApiId, apiresponse.FieldName, apiresponse.FieldType, apiresponse.FieldDescription:
+		case apiresponse.FieldPosition:
+			values[i] = new(sql.NullInt64)
+		case apiresponse.FieldID, apiresponse.FieldApiId, apiresponse.FieldName, apiresponse.FieldType, apiresponse.FieldExample, apiresponse.FieldDescription:
 			values[i] = new(sql.NullString)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -96,6 +102,18 @@ func (_m *ApiResponse) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field type", values[i])
 			} else if value.Valid {
 				_m.Type = value.String
+			}
+		case apiresponse.FieldExample:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field example", values[i])
+			} else if value.Valid {
+				_m.Example = value.String
+			}
+		case apiresponse.FieldPosition:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field position", values[i])
+			} else if value.Valid {
+				_m.Position = int(value.Int64)
 			}
 		case apiresponse.FieldDescription:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -152,6 +170,12 @@ func (_m *ApiResponse) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("type=")
 	builder.WriteString(_m.Type)
+	builder.WriteString(", ")
+	builder.WriteString("example=")
+	builder.WriteString(_m.Example)
+	builder.WriteString(", ")
+	builder.WriteString("position=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Position))
 	builder.WriteString(", ")
 	builder.WriteString("description=")
 	builder.WriteString(_m.Description)

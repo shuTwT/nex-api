@@ -50,7 +50,7 @@ func parseAPIListOptions(r *http.Request) (servicecatalog.APIListOptions, error)
 	if err != nil {
 		return servicecatalog.APIListOptions{}, err
 	}
-	return servicecatalog.APIListOptions{CategoryID: r.URL.Query().Get("category"), Search: r.URL.Query().Get("search"), Status: r.URL.Query().Get("status"), Page: page, Limit: limit}, nil
+	return servicecatalog.APIListOptions{Method: r.URL.Query().Get("method"), Billing: r.URL.Query().Get("billing"), CategoryID: r.URL.Query().Get("category"), Search: r.URL.Query().Get("search"), Status: r.URL.Query().Get("status"), Page: page, Limit: limit}, nil
 }
 
 func parsePage(r *http.Request) (int, int, error) {

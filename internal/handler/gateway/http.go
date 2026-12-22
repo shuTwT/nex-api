@@ -266,6 +266,12 @@ func (h *Handler) serve(w http.ResponseWriter, r *http.Request, alias string) {
 			return
 		}
 	}
+	// Charge only successful HTTP responses. Preserve the upstream error payload.
+	if response.StatusCode < 200 || response.StatusCode >= 300 {
+		h.refund(ctx, reservation, r, api.Name, principal.UserID, fmt.Sprintf("unbilled HTTP response %d", response.StatusCode))
+		writeResponse(w, response)
+		return
+	}
 	if err := h.accounting.Finalize(ctx, reservation); err != nil {
 		h.refund(ctx, reservation, r, api.Name, principal.UserID, "accounting finalization failed")
 		h.logger.ErrorContext(ctx, "gateway accounting finalize failed", slog.Any("err", err), slog.String("reservation_id", reservation.ID))

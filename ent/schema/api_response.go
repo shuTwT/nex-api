@@ -23,6 +23,8 @@ func (ApiResponse) Fields() []ent.Field {
 		field.String("apiId").StorageKey("apiId"),
 		field.String("name").StorageKey("name"),
 		field.String("type").StorageKey("type"),
+		field.String("example").StorageKey("example").Optional(),
+		field.Int("position").StorageKey("position").Default(0),
 		field.String("description").StorageKey("description"),
 	}
 }
