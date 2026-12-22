@@ -41,21 +41,15 @@ func (s *Service) DashboardStats(ctx context.Context, userID string) (map[string
 	if err != nil {
 		return nil, fmt.Errorf("sum monthly credits: %w", err)
 	}
-	snapshot, err := s.stats.Snapshot(ctx)
+	counts, err := stats.CountsByAPI(ctx, stats.SuccessfulCalls(s.db).Where(apiusage.UserId(userID)))
 	if err != nil {
 		return nil, fmt.Errorf("read dashboard counters: %w", err)
 	}
-	apiCalls := int64(0)
-	active := 0
-	for key, calls := range snapshot.UserAPIs {
-		if key.UserID != userID {
-			continue
-		}
-		apiCalls += calls
-		if calls > 0 {
-			active++
-		}
+	var apiCalls int64
+	for _, row := range counts {
+		apiCalls += row.Count
 	}
+	active := len(counts)
 	account, err := s.db.User.Query().Where(user.ID(userID)).Select(user.FieldCredits).Only(ctx)
 	if err != nil && !ent.IsNotFound(err) {
 		return nil, fmt.Errorf("load account balance: %w", err)
@@ -68,7 +62,7 @@ func (s *Service) DashboardStats(ctx context.Context, userID string) (map[string
 }
 
 func monthlyCreditsUsed(ctx context.Context, db *ent.Client, userID string, firstDay time.Time) (int, error) {
-	return db.ApiUsage.Query().
+	return stats.SuccessfulCalls(db).
 		Where(apiusage.UserId(userID), apiusage.CreatedAtGTE(firstDay)).
 		Aggregate(func(selector *sql.Selector) string {
 			return "COALESCE(" + sql.Sum(selector.C(apiusage.FieldCredits)) + ", 0)"
@@ -95,21 +89,11 @@ func (s *Service) Activity(ctx context.Context, userID string) ([]ActivityView, 
 
 // TopAPIs returns the user's top five APIs by call count.
 func (s *Service) TopAPIs(ctx context.Context, userID string) ([]TopAPIView, error) {
-	snapshot, err := s.stats.Snapshot(ctx)
+	counts, err := stats.CountsByAPI(ctx, stats.SuccessfulCalls(s.db).Where(apiusage.UserId(userID)))
 	if err != nil {
 		return nil, fmt.Errorf("read top API counters: %w", err)
 	}
-	type apiCount struct {
-		alias string
-		calls int64
-	}
-	counts := make([]apiCount, 0)
-	for key, calls := range snapshot.UserAPIs {
-		if key.UserID == userID {
-			counts = append(counts, apiCount{alias: key.Alias, calls: calls})
-		}
-	}
-	sort.Slice(counts, func(i, j int) bool { return counts[i].calls > counts[j].calls })
+	sort.SliceStable(counts, func(i, j int) bool { return counts[i].Count > counts[j].Count })
 	if len(counts) > 5 {
 		counts = counts[:5]
 	}
@@ -118,31 +102,31 @@ func (s *Service) TopAPIs(ctx context.Context, userID string) ([]TopAPIView, err
 	}
 	total := int64(0)
 	for _, item := range counts {
-		total += item.calls
+		total += item.Count
 	}
-	aliases := make([]string, 0, len(counts))
+	ids := make([]string, 0, len(counts))
 	for _, item := range counts {
-		aliases = append(aliases, item.alias)
+		ids = append(ids, item.APIID)
 	}
-	details, err := s.db.Api.Query().Where(api.AliasIn(aliases...)).All(ctx)
+	details, err := s.db.Api.Query().Where(api.IDIn(ids...)).All(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("load top API details: %w", err)
 	}
 	names := make(map[string]string, len(details))
 	for _, detail := range details {
-		names[detail.Alias] = detail.Name
+		names[detail.ID] = detail.Name
 	}
 	result := make([]TopAPIView, 0, len(counts))
 	for _, item := range counts {
-		name := names[item.alias]
+		name := names[item.APIID]
 		if name == "" {
-			name = item.alias
+			name = item.APIID
 		}
 		percentage := 0
 		if total > 0 {
-			percentage = int((item.calls*100 + total/2) / total)
+			percentage = int((item.Count*100 + total/2) / total)
 		}
-		result = append(result, TopAPIView{Name: name, Calls: item.calls, Percentage: percentage})
+		result = append(result, TopAPIView{Name: name, Calls: item.Count, Percentage: percentage})
 	}
 	return result, nil
 }
@@ -175,12 +159,13 @@ func (s *Service) Usage(ctx context.Context, userID string) (map[string]any, err
 	todayStart := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
 	last7 := now.Add(-7 * 24 * time.Hour)
 	last30 := now.Add(-30 * 24 * time.Hour)
-	total, err := s.db.ApiUsage.Query().Count(ctx)
+	usage := func() *ent.ApiUsageQuery { return stats.SuccessfulCalls(s.db).Where(apiusage.UserId(userID)) }
+	total, err := usage().Count(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("count total usage: %w", err)
 	}
 	count := func(start time.Time) (int, error) {
-		return s.db.ApiUsage.Query().Where(apiusage.UserId(userID), apiusage.CreatedAtGTE(start)).Count(ctx)
+		return usage().Where(apiusage.CreatedAtGTE(start)).Count(ctx)
 	}
 	today, err := count(todayStart)
 	if err != nil {
@@ -198,7 +183,7 @@ func (s *Service) Usage(ctx context.Context, userID string) (map[string]any, err
 	for hour := range 24 {
 		start := todayStart.Add(time.Duration(hour) * time.Hour)
 		end := start.Add(time.Hour)
-		hourly[hour], err = s.db.ApiUsage.Query().Where(apiusage.UserId(userID), apiusage.CreatedAtGTE(start), apiusage.CreatedAtLT(end)).Count(ctx)
+		hourly[hour], err = usage().Where(apiusage.CreatedAtGTE(start), apiusage.CreatedAtLT(end)).Count(ctx)
 		if err != nil {
 			return nil, fmt.Errorf("count hourly usage: %w", err)
 		}
@@ -207,7 +192,7 @@ func (s *Service) Usage(ctx context.Context, userID string) (map[string]any, err
 		values := make([]int, days)
 		for day := range values {
 			from := start.Add(time.Duration(day) * 24 * time.Hour)
-			values[day], err = s.db.ApiUsage.Query().Where(apiusage.UserId(userID), apiusage.CreatedAtGTE(from), apiusage.CreatedAtLT(from.Add(24*time.Hour))).Count(ctx)
+			values[day], err = usage().Where(apiusage.CreatedAtGTE(from), apiusage.CreatedAtLT(from.Add(24*time.Hour))).Count(ctx)
 			if err != nil {
 				return nil, err
 			}
@@ -231,33 +216,44 @@ func (s *Service) Usage(ctx context.Context, userID string) (map[string]any, err
 
 // GlobalStats returns global or per-API request counters.
 func (s *Service) GlobalStats(ctx context.Context, statsType string) (any, error) {
-	snapshot, err := s.stats.Snapshot(ctx)
+	if statsType != "global" && statsType != "all" {
+		return map[string]string{"message": "Specify type=global or type=all"}, nil
+	}
+	items, err := s.db.Api.Query().Select(api.FieldAlias, api.FieldCallCount).All(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("read global stats: %w", err)
 	}
-	switch statsType {
-	case "global":
-		return map[string]int64{"totalRequests": snapshot.GlobalRequests}, nil
-	case "all":
-		return snapshot.APIs, nil
-	default:
-		return map[string]string{"message": "Specify type=global or type=all"}, nil
+	counts := make(map[string]int64, len(items))
+	var total int64
+	for _, item := range items {
+		counts[item.Alias] = int64(item.CallCount)
+		total += int64(item.CallCount)
 	}
+	if statsType == "global" {
+		return map[string]int64{"totalRequests": total}, nil
+	}
+	return counts, nil
 }
 
 // APIStats returns the request count for one API alias.
 func (s *Service) APIStats(ctx context.Context, userID, alias string, perUser bool) (map[string]any, error) {
-	var count int64
+	var count int
 	var err error
 	if perUser {
-		count, err = s.stats.UserAPIRequestCount(ctx, userID, alias)
+		count, err = stats.SuccessfulCalls(s.db).Where(apiusage.UserId(userID), apiusage.HasAPIWith(api.Alias(alias))).Count(ctx)
 	} else {
-		count, err = s.stats.APIRequestCount(ctx, alias)
+		var item *ent.Api
+		item, err = s.db.Api.Query().Where(api.Alias(alias)).Select(api.FieldCallCount).Only(ctx)
+		if ent.IsNotFound(err) {
+			err = nil
+		} else if err == nil {
+			count = item.CallCount
+		}
 	}
 	if err != nil {
 		return nil, fmt.Errorf("read API stats: %w", err)
 	}
-	return map[string]any{"apiAlias": alias, "requestCount": count}, nil
+	return map[string]any{"apiAlias": alias, "requestCount": int64(count)}, nil
 }
 
 const timeFormat = "2006-01-02T15:04:05.000Z"

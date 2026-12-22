@@ -66,8 +66,5 @@ func (User) Edges() []ent.Edge {
 		edge.To("payments", Payment.Type).
 			StorageKey(edge.Symbol("Payment_userId_fkey")).
 			Annotations(entsql.OnDelete(entsql.Restrict)),
-		edge.To("mcpUsage", McpUsage.Type).
-			StorageKey(edge.Symbol("McpUsage_userId_fkey")).
-			Annotations(entsql.OnDelete(entsql.Restrict)),
 	}
 }

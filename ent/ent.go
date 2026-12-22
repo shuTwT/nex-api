@@ -21,8 +21,6 @@ import (
 	"github.com/shuTwT/nex-api/ent/apitoken"
 	"github.com/shuTwT/nex-api/ent/apiusage"
 	"github.com/shuTwT/nex-api/ent/auditlog"
-	"github.com/shuTwT/nex-api/ent/mcpservice"
-	"github.com/shuTwT/nex-api/ent/mcpusage"
 	"github.com/shuTwT/nex-api/ent/payment"
 	"github.com/shuTwT/nex-api/ent/redemptioncode"
 	"github.com/shuTwT/nex-api/ent/scheduledjob"
@@ -101,8 +99,6 @@ func checkColumn(t, c string) error {
 			apitoken.Table:          apitoken.ValidColumn,
 			apiusage.Table:          apiusage.ValidColumn,
 			auditlog.Table:          auditlog.ValidColumn,
-			mcpservice.Table:        mcpservice.ValidColumn,
-			mcpusage.Table:          mcpusage.ValidColumn,
 			payment.Table:           payment.ValidColumn,
 			redemptioncode.Table:    redemptioncode.ValidColumn,
 			scheduledjob.Table:      scheduledjob.ValidColumn,

@@ -14,8 +14,6 @@ import (
 	"github.com/shuTwT/nex-api/ent/apitoken"
 	"github.com/shuTwT/nex-api/ent/apiusage"
 	"github.com/shuTwT/nex-api/ent/auditlog"
-	"github.com/shuTwT/nex-api/ent/mcpservice"
-	"github.com/shuTwT/nex-api/ent/mcpusage"
 	"github.com/shuTwT/nex-api/ent/payment"
 	"github.com/shuTwT/nex-api/ent/redemptioncode"
 	"github.com/shuTwT/nex-api/ent/scheduledjob"
@@ -161,44 +159,6 @@ func init() {
 	auditlogDescID := auditlogFields[0].Descriptor()
 	// auditlog.DefaultID holds the default value on creation for the id field.
 	auditlog.DefaultID = auditlogDescID.Default.(func() string)
-	mcpserviceFields := schema.McpService{}.Fields()
-	_ = mcpserviceFields
-	// mcpserviceDescPricing is the schema descriptor for pricing field.
-	mcpserviceDescPricing := mcpserviceFields[10].Descriptor()
-	// mcpservice.DefaultPricing holds the default value on creation for the pricing field.
-	mcpservice.DefaultPricing = mcpserviceDescPricing.Default.(int)
-	// mcpserviceDescIsActive is the schema descriptor for isActive field.
-	mcpserviceDescIsActive := mcpserviceFields[11].Descriptor()
-	// mcpservice.DefaultIsActive holds the default value on creation for the isActive field.
-	mcpservice.DefaultIsActive = mcpserviceDescIsActive.Default.(bool)
-	// mcpserviceDescCallCount is the schema descriptor for callCount field.
-	mcpserviceDescCallCount := mcpserviceFields[12].Descriptor()
-	// mcpservice.DefaultCallCount holds the default value on creation for the callCount field.
-	mcpservice.DefaultCallCount = mcpserviceDescCallCount.Default.(int)
-	// mcpserviceDescCreatedAt is the schema descriptor for createdAt field.
-	mcpserviceDescCreatedAt := mcpserviceFields[13].Descriptor()
-	// mcpservice.DefaultCreatedAt holds the default value on creation for the createdAt field.
-	mcpservice.DefaultCreatedAt = mcpserviceDescCreatedAt.Default.(func() time.Time)
-	// mcpserviceDescUpdatedAt is the schema descriptor for updatedAt field.
-	mcpserviceDescUpdatedAt := mcpserviceFields[14].Descriptor()
-	// mcpservice.DefaultUpdatedAt holds the default value on creation for the updatedAt field.
-	mcpservice.DefaultUpdatedAt = mcpserviceDescUpdatedAt.Default.(func() time.Time)
-	// mcpservice.UpdateDefaultUpdatedAt holds the default value on update for the updatedAt field.
-	mcpservice.UpdateDefaultUpdatedAt = mcpserviceDescUpdatedAt.UpdateDefault.(func() time.Time)
-	// mcpserviceDescID is the schema descriptor for id field.
-	mcpserviceDescID := mcpserviceFields[0].Descriptor()
-	// mcpservice.DefaultID holds the default value on creation for the id field.
-	mcpservice.DefaultID = mcpserviceDescID.Default.(func() string)
-	mcpusageFields := schema.McpUsage{}.Fields()
-	_ = mcpusageFields
-	// mcpusageDescCreatedAt is the schema descriptor for createdAt field.
-	mcpusageDescCreatedAt := mcpusageFields[5].Descriptor()
-	// mcpusage.DefaultCreatedAt holds the default value on creation for the createdAt field.
-	mcpusage.DefaultCreatedAt = mcpusageDescCreatedAt.Default.(func() time.Time)
-	// mcpusageDescID is the schema descriptor for id field.
-	mcpusageDescID := mcpusageFields[0].Descriptor()
-	// mcpusage.DefaultID holds the default value on creation for the id field.
-	mcpusage.DefaultID = mcpusageDescID.Default.(func() string)
 	paymentFields := schema.Payment{}.Fields()
 	_ = paymentFields
 	// paymentDescCurrency is the schema descriptor for currency field.

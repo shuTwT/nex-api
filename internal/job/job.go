@@ -28,7 +28,7 @@ func RegisterAll(manager *schedule.ScheduleManager, deps Dependencies) error {
 	if logger == nil {
 		logger = slog.Default()
 	}
-	if err := manager.RegisterTask(schedule.TaskKeyStatsSync, "将 Redis 中的 API/MCP 调用统计同步到数据库", deps.StatsSync); err != nil {
+	if err := manager.RegisterTask(schedule.TaskKeyStatsSync, "按成功结算记录补齐累计调用次数", deps.StatsSync); err != nil {
 		return err
 	}
 	if err := manager.RegisterTask(schedule.TaskKeyExpirePayments, "关闭并过期超过支付时限的 pending 订单", func(ctx context.Context) error {

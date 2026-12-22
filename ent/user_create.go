@@ -14,7 +14,6 @@ import (
 	"github.com/shuTwT/nex-api/ent/apitoken"
 	"github.com/shuTwT/nex-api/ent/apiusage"
 	"github.com/shuTwT/nex-api/ent/auditlog"
-	"github.com/shuTwT/nex-api/ent/mcpusage"
 	"github.com/shuTwT/nex-api/ent/payment"
 	"github.com/shuTwT/nex-api/ent/session"
 	"github.com/shuTwT/nex-api/ent/subscription"
@@ -261,21 +260,6 @@ func (_c *UserCreate) AddPayments(v ...*Payment) *UserCreate {
 		ids[i] = v[i].ID
 	}
 	return _c.AddPaymentIDs(ids...)
-}
-
-// AddMcpUsageIDs adds the "mcpUsage" edge to the McpUsage entity by IDs.
-func (_c *UserCreate) AddMcpUsageIDs(ids ...string) *UserCreate {
-	_c.mutation.AddMcpUsageIDs(ids...)
-	return _c
-}
-
-// AddMcpUsage adds the "mcpUsage" edges to the McpUsage entity.
-func (_c *UserCreate) AddMcpUsage(v ...*McpUsage) *UserCreate {
-	ids := make([]string, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _c.AddMcpUsageIDs(ids...)
 }
 
 // Mutation returns the UserMutation object of the builder.
@@ -538,22 +522,6 @@ func (_c *UserCreate) createSpec() (*User, *sqlgraph.CreateSpec) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(payment.FieldID, field.TypeString),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges = append(_spec.Edges, edge)
-	}
-	if nodes := _c.mutation.McpUsageIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   user.McpUsageTable,
-			Columns: []string{user.McpUsageColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(mcpusage.FieldID, field.TypeString),
 			},
 		}
 		for _, k := range nodes {

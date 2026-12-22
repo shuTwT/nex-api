@@ -130,5 +130,15 @@ func isHopByHop(key string) bool {
 	return false
 }
 
-// IsHopByHopHeader reports whether a header must not be forwarded.
-func IsHopByHopHeader(key string) bool { return isHopByHop(key) }
+func CopyResponseHeaders(destination, source http.Header) {
+	blocked := connectionHeaders(source)
+	for key, values := range source {
+		lower := strings.ToLower(key)
+		if isHopByHop(lower) || blocked[lower] {
+			continue
+		}
+		for _, value := range values {
+			destination.Add(key, value)
+		}
+	}
+}

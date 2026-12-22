@@ -59,11 +59,9 @@ type UserEdges struct {
 	AuditLogs []*AuditLog `json:"auditLogs,omitempty"`
 	// Payments holds the value of the payments edge.
 	Payments []*Payment `json:"payments,omitempty"`
-	// McpUsage holds the value of the mcpUsage edge.
-	McpUsage []*McpUsage `json:"mcpUsage,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [8]bool
+	loadedTypes [7]bool
 }
 
 // SubscriptionsOrErr returns the Subscriptions value or an error if the edge
@@ -127,15 +125,6 @@ func (e UserEdges) PaymentsOrErr() ([]*Payment, error) {
 		return e.Payments, nil
 	}
 	return nil, &NotLoadedError{edge: "payments"}
-}
-
-// McpUsageOrErr returns the McpUsage value or an error if the edge
-// was not loaded in eager-loading.
-func (e UserEdges) McpUsageOrErr() ([]*McpUsage, error) {
-	if e.loadedTypes[7] {
-		return e.McpUsage, nil
-	}
-	return nil, &NotLoadedError{edge: "mcpUsage"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -276,11 +265,6 @@ func (_m *User) QueryAuditLogs() *AuditLogQuery {
 // QueryPayments queries the "payments" edge of the User entity.
 func (_m *User) QueryPayments() *PaymentQuery {
 	return NewUserClient(_m.config).QueryPayments(_m)
-}
-
-// QueryMcpUsage queries the "mcpUsage" edge of the User entity.
-func (_m *User) QueryMcpUsage() *McpUsageQuery {
-	return NewUserClient(_m.config).QueryMcpUsage(_m)
 }
 
 // Update returns a builder for updating this User.

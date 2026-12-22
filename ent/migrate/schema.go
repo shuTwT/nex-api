@@ -269,6 +269,18 @@ var (
 				OnDelete:   schema.Restrict,
 			},
 		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "ApiUsage_status_apiId_userId_idx",
+				Unique:  false,
+				Columns: []*schema.Column{ApiUsageColumns[2], ApiUsageColumns[4], ApiUsageColumns[5]},
+			},
+			{
+				Name:    "ApiUsage_userId_status_createdAt_idx",
+				Unique:  false,
+				Columns: []*schema.Column{ApiUsageColumns[5], ApiUsageColumns[2], ApiUsageColumns[3]},
+			},
+		},
 	}
 	// AuditLogColumns holds the columns for the "AuditLog" table.
 	AuditLogColumns = []*schema.Column{
@@ -317,101 +329,6 @@ var (
 				Name:    "AuditLog_createdAt_idx",
 				Unique:  false,
 				Columns: []*schema.Column{AuditLogColumns[9]},
-			},
-		},
-	}
-	// McpServiceColumns holds the columns for the "McpService" table.
-	McpServiceColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeString},
-		{Name: "name", Type: field.TypeString},
-		{Name: "identifier", Type: field.TypeString},
-		{Name: "description", Type: field.TypeString, Nullable: true},
-		{Name: "documentation", Type: field.TypeString, Nullable: true},
-		{Name: "type", Type: field.TypeString},
-		{Name: "command", Type: field.TypeString, Nullable: true},
-		{Name: "endpoint", Type: field.TypeString, Nullable: true},
-		{Name: "envVars", Type: field.TypeString, Nullable: true},
-		{Name: "pricing", Type: field.TypeInt, Default: 0},
-		{Name: "isActive", Type: field.TypeBool, Default: true},
-		{Name: "callCount", Type: field.TypeInt, Default: 0},
-		{Name: "createdAt", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
-		{Name: "updatedAt", Type: field.TypeTime},
-		{Name: "categoryId", Type: field.TypeString, Nullable: true},
-	}
-	// McpServiceTable holds the schema information for the "McpService" table.
-	McpServiceTable = &schema.Table{
-		Name:       "McpService",
-		Columns:    McpServiceColumns,
-		PrimaryKey: []*schema.Column{McpServiceColumns[0]},
-		ForeignKeys: []*schema.ForeignKey{
-			{
-				Symbol:     "McpService_categoryId_fkey",
-				Columns:    []*schema.Column{McpServiceColumns[14]},
-				RefColumns: []*schema.Column{ApiCategoryColumns[0]},
-				OnDelete:   schema.Restrict,
-			},
-		},
-		Indexes: []*schema.Index{
-			{
-				Name:    "McpService_identifier_key",
-				Unique:  true,
-				Columns: []*schema.Column{McpServiceColumns[2]},
-			},
-			{
-				Name:    "McpService_categoryId_idx",
-				Unique:  false,
-				Columns: []*schema.Column{McpServiceColumns[14]},
-			},
-			{
-				Name:    "McpService_type_idx",
-				Unique:  false,
-				Columns: []*schema.Column{McpServiceColumns[5]},
-			},
-			{
-				Name:    "McpService_isActive_idx",
-				Unique:  false,
-				Columns: []*schema.Column{McpServiceColumns[10]},
-			},
-		},
-	}
-	// McpUsageColumns holds the columns for the "McpUsage" table.
-	McpUsageColumns = []*schema.Column{
-		{Name: "id", Type: field.TypeString},
-		{Name: "credits", Type: field.TypeInt},
-		{Name: "status", Type: field.TypeString},
-		{Name: "createdAt", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
-		{Name: "mcpId", Type: field.TypeString},
-		{Name: "userId", Type: field.TypeString},
-	}
-	// McpUsageTable holds the schema information for the "McpUsage" table.
-	McpUsageTable = &schema.Table{
-		Name:       "McpUsage",
-		Columns:    McpUsageColumns,
-		PrimaryKey: []*schema.Column{McpUsageColumns[0]},
-		ForeignKeys: []*schema.ForeignKey{
-			{
-				Symbol:     "McpUsage_mcpId_fkey",
-				Columns:    []*schema.Column{McpUsageColumns[4]},
-				RefColumns: []*schema.Column{McpServiceColumns[0]},
-				OnDelete:   schema.Restrict,
-			},
-			{
-				Symbol:     "McpUsage_userId_fkey",
-				Columns:    []*schema.Column{McpUsageColumns[5]},
-				RefColumns: []*schema.Column{UserColumns[0]},
-				OnDelete:   schema.Restrict,
-			},
-		},
-		Indexes: []*schema.Index{
-			{
-				Name:    "McpUsage_userId_idx",
-				Unique:  false,
-				Columns: []*schema.Column{McpUsageColumns[5]},
-			},
-			{
-				Name:    "McpUsage_mcpId_idx",
-				Unique:  false,
-				Columns: []*schema.Column{McpUsageColumns[4]},
 			},
 		},
 	}
@@ -807,8 +724,6 @@ var (
 		ApiTokenTable,
 		ApiUsageTable,
 		AuditLogTable,
-		McpServiceTable,
-		McpUsageTable,
 		PaymentTable,
 		RedemptionCodeTable,
 		ScheduledJobTable,
@@ -856,15 +771,6 @@ func init() {
 	AuditLogTable.ForeignKeys[0].RefTable = UserTable
 	AuditLogTable.Annotation = &entsql.Annotation{
 		Table: "AuditLog",
-	}
-	McpServiceTable.ForeignKeys[0].RefTable = ApiCategoryTable
-	McpServiceTable.Annotation = &entsql.Annotation{
-		Table: "McpService",
-	}
-	McpUsageTable.ForeignKeys[0].RefTable = McpServiceTable
-	McpUsageTable.ForeignKeys[1].RefTable = UserTable
-	McpUsageTable.Annotation = &entsql.Annotation{
-		Table: "McpUsage",
 	}
 	PaymentTable.ForeignKeys[0].RefTable = UserTable
 	PaymentTable.Annotation = &entsql.Annotation{

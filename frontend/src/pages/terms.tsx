@@ -4,7 +4,7 @@ const sections = [
   {
     title: "服务说明",
     content:
-      "NexApi 是一站式 API 聚合管理平台，为开发者提供 HTTP API 接口管理、MCP 服务管理、API 市场、积分充值与订阅等服务。使用本平台即表示您同意遵守本服务条款。",
+      "NexApi 是一站式 API 聚合管理平台，为开发者提供 HTTP API 接口管理、API 市场、积分充值与订阅等服务。使用本平台即表示您同意遵守本服务条款。",
   },
   {
     title: "账号与安全",

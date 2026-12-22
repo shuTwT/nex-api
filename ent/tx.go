@@ -30,10 +30,6 @@ type Tx struct {
 	ApiUsage *ApiUsageClient
 	// AuditLog is the client for interacting with the AuditLog builders.
 	AuditLog *AuditLogClient
-	// McpService is the client for interacting with the McpService builders.
-	McpService *McpServiceClient
-	// McpUsage is the client for interacting with the McpUsage builders.
-	McpUsage *McpUsageClient
 	// Payment is the client for interacting with the Payment builders.
 	Payment *PaymentClient
 	// RedemptionCode is the client for interacting with the RedemptionCode builders.
@@ -192,8 +188,6 @@ func (tx *Tx) init() {
 	tx.ApiToken = NewApiTokenClient(tx.config)
 	tx.ApiUsage = NewApiUsageClient(tx.config)
 	tx.AuditLog = NewAuditLogClient(tx.config)
-	tx.McpService = NewMcpServiceClient(tx.config)
-	tx.McpUsage = NewMcpUsageClient(tx.config)
 	tx.Payment = NewPaymentClient(tx.config)
 	tx.RedemptionCode = NewRedemptionCodeClient(tx.config)
 	tx.ScheduledJob = NewScheduledJobClient(tx.config)

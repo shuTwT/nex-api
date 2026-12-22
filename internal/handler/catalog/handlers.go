@@ -13,14 +13,13 @@ import (
 type Handler struct {
 	apis       *servicecatalog.APIService
 	categories *servicecatalog.CategoryService
-	mcp        *servicecatalog.MCPService
 }
 
-func NewHandler(apis *servicecatalog.APIService, categories *servicecatalog.CategoryService, mcp *servicecatalog.MCPService) (*Handler, error) {
-	if apis == nil || categories == nil || mcp == nil {
+func NewHandler(apis *servicecatalog.APIService, categories *servicecatalog.CategoryService) (*Handler, error) {
+	if apis == nil || categories == nil {
 		return nil, errors.New("catalog: all services are required")
 	}
-	return &Handler{apis: apis, categories: categories, mcp: mcp}, nil
+	return &Handler{apis: apis, categories: categories}, nil
 }
 
 func RegisterRoutes(r chi.Router, handler *Handler) error {
@@ -43,13 +42,6 @@ func RegisterRoutes(r chi.Router, handler *Handler) error {
 	r.Method(http.MethodGet, "/api/categories/{id}", admin(http.HandlerFunc(handler.getCategory)))
 	r.Method(http.MethodPut, "/api/categories/{id}", admin(http.HandlerFunc(handler.updateCategory)))
 	r.Method(http.MethodDelete, "/api/categories/{id}", admin(http.HandlerFunc(handler.deleteCategory)))
-	r.Method(http.MethodGet, "/api/mcp-services", admin(http.HandlerFunc(handler.listMCP)))
-	r.Method(http.MethodPost, "/api/mcp-services", admin(http.HandlerFunc(handler.createMCP)))
-	r.Method(http.MethodGet, "/api/mcp-services/stats", admin(http.HandlerFunc(handler.mcpStats)))
-	r.Method(http.MethodGet, "/api/mcp-services/{id}", admin(http.HandlerFunc(handler.getMCP)))
-	r.Method(http.MethodPut, "/api/mcp-services/{id}", admin(http.HandlerFunc(handler.updateMCP)))
-	r.Method(http.MethodDelete, "/api/mcp-services/{id}", admin(http.HandlerFunc(handler.deleteMCP)))
-	r.Method(http.MethodPut, "/api/mcp-services/{id}/toggle", admin(http.HandlerFunc(handler.toggleMCP)))
 	return nil
 }
 
@@ -59,14 +51,6 @@ func parseAPIListOptions(r *http.Request) (servicecatalog.APIListOptions, error)
 		return servicecatalog.APIListOptions{}, err
 	}
 	return servicecatalog.APIListOptions{CategoryID: r.URL.Query().Get("category"), Search: r.URL.Query().Get("search"), Status: r.URL.Query().Get("status"), Page: page, Limit: limit}, nil
-}
-
-func parseMCPListOptions(r *http.Request) (servicecatalog.MCPListOptions, error) {
-	page, limit, err := parsePage(r)
-	if err != nil {
-		return servicecatalog.MCPListOptions{}, err
-	}
-	return servicecatalog.MCPListOptions{Type: r.URL.Query().Get("type"), CategoryID: r.URL.Query().Get("category"), Search: r.URL.Query().Get("search"), Status: r.URL.Query().Get("status"), Page: page, Limit: limit}, nil
 }
 
 func parsePage(r *http.Request) (int, int, error) {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/shuTwT/nex-api/ent"
 	"github.com/shuTwT/nex-api/ent/apiusage"
@@ -109,6 +110,41 @@ func (a *EntAccountant) Refund(ctx context.Context, reservation CreditReservatio
 		return fmt.Errorf("commit credit refund: %w", err)
 	}
 	return nil
+}
+
+// Reservations outlive a crashed process or a failed refund. Allow plenty of
+// time for both the 30s gateway deadline and the independent refund attempt.
+const reservationLifetime = 5 * time.Minute
+
+func (a *EntAccountant) RecoverExpired(ctx context.Context, now time.Time) (int, error) {
+	const batchSize = 100
+	cutoff := now.Add(-reservationLifetime)
+	recovered := 0
+	var lastID string
+	for {
+		items, err := a.db.ApiUsage.Query().Where(apiusage.StatusEQ(reservationStatus), apiusage.IDGT(lastID)).Order(apiusage.ByID()).Limit(batchSize).All(ctx)
+		if err != nil {
+			return recovered, fmt.Errorf("list pending credit reservations: %w", err)
+		}
+		for _, item := range items {
+			// Compare instants in Go because SQLite timestamps can carry different offsets.
+			if item.CreatedAt.After(cutoff) {
+				continue
+			}
+			err := a.Refund(ctx, CreditReservation{ID: item.ID, UserID: item.UserId, APIID: item.ApiId, Credits: item.Credits})
+			if errors.Is(err, ErrReservationState) {
+				continue // Another worker already settled it.
+			}
+			if err != nil {
+				return recovered, fmt.Errorf("recover reservation %s: %w", item.ID, err)
+			}
+			recovered++
+		}
+		if len(items) < batchSize {
+			return recovered, nil
+		}
+		lastID = items[len(items)-1].ID
+	}
 }
 
 func rollback(tx *ent.Tx, err error) error {

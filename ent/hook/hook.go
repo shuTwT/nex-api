@@ -117,30 +117,6 @@ func (f AuditLogFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, er
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AuditLogMutation", m)
 }
 
-// The McpServiceFunc type is an adapter to allow the use of ordinary
-// function as McpService mutator.
-type McpServiceFunc func(context.Context, *ent.McpServiceMutation) (ent.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f McpServiceFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.McpServiceMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.McpServiceMutation", m)
-}
-
-// The McpUsageFunc type is an adapter to allow the use of ordinary
-// function as McpUsage mutator.
-type McpUsageFunc func(context.Context, *ent.McpUsageMutation) (ent.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f McpUsageFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.McpUsageMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.McpUsageMutation", m)
-}
-
 // The PaymentFunc type is an adapter to allow the use of ordinary
 // function as Payment mutator.
 type PaymentFunc func(context.Context, *ent.PaymentMutation) (ent.Value, error)

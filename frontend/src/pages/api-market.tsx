@@ -51,7 +51,7 @@ export default function ApiMarketPage() {
     stats, isLoading, error, searchQuery, setSearchQuery, submitSearch,
     selectedCategory, setSelectedCategory, sortBy, setSortBy,
     items, total, pagination,
-  } = useMarketplace<MarketplaceApi, MarketplaceStats>("api");
+  } = useMarketplace<MarketplaceApi, MarketplaceStats>();
   const categories = [
     { id: "", name: "全部", icon: Grid3x3, count: stats?.totalApis ?? 0 },
     ...(stats?.categories ?? []).map(c => ({ ...c, icon: Sparkles })),

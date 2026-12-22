@@ -42,7 +42,7 @@ func (s *ProfileService) Get(ctx context.Context, ownerID string) (ProfileView, 
 		return ProfileView{}, fmt.Errorf("get profile: %w", err)
 	}
 	spent := 0
-	usage, err := s.client.ApiUsage.Query().Where(apiusage.UserIdEQ(ownerID)).All(ctx)
+	usage, err := s.client.ApiUsage.Query().Where(apiusage.UserIdEQ(ownerID), apiusage.StatusEQ("success")).All(ctx)
 	if err != nil {
 		return ProfileView{}, fmt.Errorf("sum profile usage: %w", err)
 	}

@@ -16,7 +16,6 @@ import (
 	"github.com/shuTwT/nex-api/ent/apitoken"
 	"github.com/shuTwT/nex-api/ent/apiusage"
 	"github.com/shuTwT/nex-api/ent/auditlog"
-	"github.com/shuTwT/nex-api/ent/mcpusage"
 	"github.com/shuTwT/nex-api/ent/payment"
 	"github.com/shuTwT/nex-api/ent/predicate"
 	"github.com/shuTwT/nex-api/ent/session"
@@ -38,7 +37,6 @@ type UserQuery struct {
 	withApiTokens     *ApiTokenQuery
 	withAuditLogs     *AuditLogQuery
 	withPayments      *PaymentQuery
-	withMcpUsage      *McpUsageQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -222,28 +220,6 @@ func (_q *UserQuery) QueryPayments() *PaymentQuery {
 			sqlgraph.From(user.Table, user.FieldID, selector),
 			sqlgraph.To(payment.Table, payment.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, user.PaymentsTable, user.PaymentsColumn),
-		)
-		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
-		return fromU, nil
-	}
-	return query
-}
-
-// QueryMcpUsage chains the current query on the "mcpUsage" edge.
-func (_q *UserQuery) QueryMcpUsage() *McpUsageQuery {
-	query := (&McpUsageClient{config: _q.config}).Query()
-	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
-		if err := _q.prepareQuery(ctx); err != nil {
-			return nil, err
-		}
-		selector := _q.sqlQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From(user.Table, user.FieldID, selector),
-			sqlgraph.To(mcpusage.Table, mcpusage.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, user.McpUsageTable, user.McpUsageColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -450,7 +426,6 @@ func (_q *UserQuery) Clone() *UserQuery {
 		withApiTokens:     _q.withApiTokens.Clone(),
 		withAuditLogs:     _q.withAuditLogs.Clone(),
 		withPayments:      _q.withPayments.Clone(),
-		withMcpUsage:      _q.withMcpUsage.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
@@ -534,17 +509,6 @@ func (_q *UserQuery) WithPayments(opts ...func(*PaymentQuery)) *UserQuery {
 	return _q
 }
 
-// WithMcpUsage tells the query-builder to eager-load the nodes that are connected to
-// the "mcpUsage" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *UserQuery) WithMcpUsage(opts ...func(*McpUsageQuery)) *UserQuery {
-	query := (&McpUsageClient{config: _q.config}).Query()
-	for _, opt := range opts {
-		opt(query)
-	}
-	_q.withMcpUsage = query
-	return _q
-}
-
 // GroupBy is used to group vertices by one or more fields/columns.
 // It is often used with aggregate functions, like: count, max, mean, min, sum.
 //
@@ -623,7 +587,7 @@ func (_q *UserQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*User, e
 	var (
 		nodes       = []*User{}
 		_spec       = _q.querySpec()
-		loadedTypes = [8]bool{
+		loadedTypes = [7]bool{
 			_q.withSubscriptions != nil,
 			_q.withApiUsage != nil,
 			_q.withAccounts != nil,
@@ -631,7 +595,6 @@ func (_q *UserQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*User, e
 			_q.withApiTokens != nil,
 			_q.withAuditLogs != nil,
 			_q.withPayments != nil,
-			_q.withMcpUsage != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -698,13 +661,6 @@ func (_q *UserQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*User, e
 		if err := _q.loadPayments(ctx, query, nodes,
 			func(n *User) { n.Edges.Payments = []*Payment{} },
 			func(n *User, e *Payment) { n.Edges.Payments = append(n.Edges.Payments, e) }); err != nil {
-			return nil, err
-		}
-	}
-	if query := _q.withMcpUsage; query != nil {
-		if err := _q.loadMcpUsage(ctx, query, nodes,
-			func(n *User) { n.Edges.McpUsage = []*McpUsage{} },
-			func(n *User, e *McpUsage) { n.Edges.McpUsage = append(n.Edges.McpUsage, e) }); err != nil {
 			return nil, err
 		}
 	}
@@ -906,36 +862,6 @@ func (_q *UserQuery) loadPayments(ctx context.Context, query *PaymentQuery, node
 	}
 	query.Where(predicate.Payment(func(s *sql.Selector) {
 		s.Where(sql.InValues(s.C(user.PaymentsColumn), fks...))
-	}))
-	neighbors, err := query.All(ctx)
-	if err != nil {
-		return err
-	}
-	for _, n := range neighbors {
-		fk := n.UserId
-		node, ok := nodeids[fk]
-		if !ok {
-			return fmt.Errorf(`unexpected referenced foreign-key "userId" returned %v for node %v`, fk, n.ID)
-		}
-		assign(node, n)
-	}
-	return nil
-}
-func (_q *UserQuery) loadMcpUsage(ctx context.Context, query *McpUsageQuery, nodes []*User, init func(*User), assign func(*User, *McpUsage)) error {
-	fks := make([]driver.Value, 0, len(nodes))
-	nodeids := make(map[string]*User)
-	for i := range nodes {
-		fks = append(fks, nodes[i].ID)
-		nodeids[nodes[i].ID] = nodes[i]
-		if init != nil {
-			init(nodes[i])
-		}
-	}
-	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(mcpusage.FieldUserId)
-	}
-	query.Where(predicate.McpUsage(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(user.McpUsageColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {

@@ -338,30 +338,6 @@
       "id": "marketplace/apis"
     },
     {
-      "path": "/api/marketplace/mcp-services",
-      "handlers": [
-        {
-          "method": "GET",
-          "auth": "none",
-          "mediaType": "application/json",
-          "responseClass": "json"
-        }
-      ],
-      "id": "marketplace/mcp-services"
-    },
-    {
-      "path": "/api/marketplace/mcp-stats",
-      "handlers": [
-        {
-          "method": "GET",
-          "auth": "none",
-          "mediaType": "application/json",
-          "responseClass": "json"
-        }
-      ],
-      "id": "marketplace/mcp-stats"
-    },
-    {
       "path": "/api/marketplace/stats",
       "handlers": [
         {
@@ -372,66 +348,6 @@
         }
       ],
       "id": "marketplace/stats"
-    },
-    {
-      "path": "/api/mcp-services/:id",
-      "handlers": [
-        {
-          "method": "PUT",
-          "auth": "admin",
-          "mediaType": "application/json",
-          "responseClass": "json"
-        },
-        {
-          "method": "DELETE",
-          "auth": "admin",
-          "mediaType": "application/json",
-          "responseClass": "json"
-        }
-      ],
-      "id": "mcp-services/[id]"
-    },
-    {
-      "path": "/api/mcp-services/:id/toggle",
-      "handlers": [
-        {
-          "method": "PUT",
-          "auth": "admin",
-          "mediaType": "application/json",
-          "responseClass": "json"
-        }
-      ],
-      "id": "mcp-services/[id]/toggle"
-    },
-    {
-      "path": "/api/mcp-services",
-      "handlers": [
-        {
-          "method": "GET",
-          "auth": "admin",
-          "mediaType": "application/json",
-          "responseClass": "json"
-        },
-        {
-          "method": "POST",
-          "auth": "admin",
-          "mediaType": "application/json",
-          "responseClass": "json"
-        }
-      ],
-      "id": "mcp-services"
-    },
-    {
-      "path": "/api/mcp-services/stats",
-      "handlers": [
-        {
-          "method": "GET",
-          "auth": "admin",
-          "mediaType": "application/json",
-          "responseClass": "json"
-        }
-      ],
-      "id": "mcp-services/stats"
     },
     {
       "path": "/api/membership/current",
@@ -1034,26 +950,6 @@
         }
       ],
       "id": "v1/[alias]"
-    },
-    {
-      "path": "/api/v1/mcp/:identifier",
-      "authScheme": "api-token",
-      "handlers": [
-        {
-          "method": "OPTIONS",
-          "auth": "none",
-          "mediaType": "*/*",
-          "responseClass": "raw"
-        },
-        {
-          "method": "POST",
-          "auth": "user",
-          "mediaType": "application/json; charset=utf-8",
-          "responseClass": "stream",
-          "requestMediaType": "application/json"
-        }
-      ],
-      "id": "v1/mcp/[identifier]"
     }
   ]
 }

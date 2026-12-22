@@ -10,7 +10,6 @@ type CategoryDTO = model.CatalogCategoryDTO
 type ParameterDTO = model.CatalogParameterDTO
 type ResponseDTO = model.CatalogResponseDTO
 type APIDTO = model.CatalogAPIDTO
-type MCPDTO = model.CatalogMCPDTO
 
 func CategoryDTOFromEntity(value any) CategoryDTO {
 	item := value.(*ent.ApiCategory)
@@ -30,15 +29,6 @@ func APIDTOFromEntity(value any, relations bool) APIDTO {
 		for _, r := range item.Edges.Responses {
 			data.Responses = append(data.Responses, ResponseDTO{ID: r.ID, APIID: r.ApiId, Name: r.Name, Type: r.Type, Description: r.Description})
 		}
-	}
-	return data
-}
-func MCPDTOFromEntity(value any) MCPDTO {
-	item := value.(*ent.McpService)
-	data := MCPDTO{ID: item.ID, Name: item.Name, Identifier: item.Identifier, CategoryID: item.CategoryId, Description: optionalDTO(item.Description), Documentation: optionalDTO(item.Documentation), Type: item.Type, Command: optionalDTO(item.Command), Endpoint: optionalDTO(item.Endpoint), EnvVars: optionalDTO(item.EnvVars), Pricing: item.Pricing, IsActive: item.IsActive, CallCount: item.CallCount, CreatedAt: item.CreatedAt.UTC().Format("2006-01-02T15:04:05.000Z"), UpdatedAt: item.UpdatedAt.UTC().Format("2006-01-02T15:04:05.000Z")}
-	if item.Edges.Category != nil {
-		category := CategoryDTOFromEntity(item.Edges.Category)
-		data.Category = &category
 	}
 	return data
 }

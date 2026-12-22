@@ -18,7 +18,6 @@
 
 - `/`首页
 - `/api-market`api市场
-- `/mcp-market`mcp市场
 - `/price`价格
 - 未在*后台部分*列出的页面
 

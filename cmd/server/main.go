@@ -80,7 +80,7 @@ func run(ctx context.Context, cfg config.Config, loggerInstance *slog.Logger) er
 
 	// Redis 未就绪时只告警、不阻止启动;readyz 会持续暴露该状态。
 	if err := deps.Redis.Ping(runCtx).Err(); err != nil {
-		loggerInstance.Warn("redis is unreachable; usage statistics will be unavailable and logins will be rejected until it recovers", slog.Any("err", err))
+		loggerInstance.Warn("redis is unreachable; real-time trends will be unavailable and logins will be rejected until it recovers", slog.Any("err", err))
 	}
 
 	pool, err := newWorkerPool(runCtx, loggerInstance)
@@ -91,7 +91,8 @@ func run(ctx context.Context, cfg config.Config, loggerInstance *slog.Logger) er
 	}
 	deps.WorkerPool = pool
 	deps.Transforms = pool
-	deps.Accountant = servicegateway.NewEntAccountant(deps.Client)
+	accountant := servicegateway.NewEntAccountant(deps.Client)
+	deps.Accountant = accountant
 
 	routerConfig := router.Config{
 		OAuth: oauth.Config{
@@ -116,6 +117,30 @@ func run(ctx context.Context, cfg config.Config, loggerInstance *slog.Logger) er
 	} else {
 		loggerInstance.Warn("scheduled jobs are disabled (CRON_ENABLED=false); statistics sync and payment expiration will not run")
 	}
+
+	// Credit recovery is part of gateway accounting even when CRON_ENABLED is false.
+	recoveryCtx, cancelRecovery := context.WithCancel(runCtx)
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		ticker := time.NewTicker(time.Minute)
+		defer ticker.Stop()
+		for {
+			count, err := accountant.RecoverExpired(recoveryCtx, time.Now())
+			if count > 0 {
+				loggerInstance.Info("refunded stale gateway reservations", slog.Int("count", count))
+			}
+			if err != nil && recoveryCtx.Err() == nil {
+				loggerInstance.Error("gateway reservation recovery failed", slog.Any("err", err))
+			}
+			select {
+			case <-recoveryCtx.Done():
+				return
+			case <-ticker.C:
+			}
+		}
+	}()
+	defer func() { cancelRecovery(); <-done }()
 
 	loggerInstance.Info("server starting",
 		slog.String("addr", server.Addr()),

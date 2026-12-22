@@ -13,7 +13,7 @@ type candidate struct {
 	calls   int64
 }
 
-// Redis counters may be newer than database callCount. Rank lightweight rows
+// Rank lightweight rows
 // first, then fetch full records only for the requested page.
 func rankedPage(ctx context.Context, rows []candidate, opts ListOptions, recent func(context.Context, []string) (map[string]int64, error)) ([]string, map[string]int64) {
 	if len(rows) == 0 || opts.Page < 1 || opts.Limit < 1 || opts.Page-1 > (len(rows)-1)/opts.Limit {

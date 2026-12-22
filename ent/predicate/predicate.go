@@ -33,12 +33,6 @@ type ApiUsage func(*sql.Selector)
 // AuditLog is the predicate function for auditlog builders.
 type AuditLog func(*sql.Selector)
 
-// McpService is the predicate function for mcpservice builders.
-type McpService func(*sql.Selector)
-
-// McpUsage is the predicate function for mcpusage builders.
-type McpUsage func(*sql.Selector)
-
 // Payment is the predicate function for payment builders.
 type Payment func(*sql.Selector)
 

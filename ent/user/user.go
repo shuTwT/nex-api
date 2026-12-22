@@ -48,8 +48,6 @@ const (
 	EdgeAuditLogs = "auditLogs"
 	// EdgePayments holds the string denoting the payments edge name in mutations.
 	EdgePayments = "payments"
-	// EdgeMcpUsage holds the string denoting the mcpusage edge name in mutations.
-	EdgeMcpUsage = "mcpUsage"
 	// Table holds the table name of the user in the database.
 	Table = "User"
 	// SubscriptionsTable is the table that holds the subscriptions relation/edge.
@@ -101,13 +99,6 @@ const (
 	PaymentsInverseTable = "Payment"
 	// PaymentsColumn is the table column denoting the payments relation/edge.
 	PaymentsColumn = "userId"
-	// McpUsageTable is the table that holds the mcpUsage relation/edge.
-	McpUsageTable = "McpUsage"
-	// McpUsageInverseTable is the table name for the McpUsage entity.
-	// It exists in this package in order to avoid circular dependency with the "mcpusage" package.
-	McpUsageInverseTable = "McpUsage"
-	// McpUsageColumn is the table column denoting the mcpUsage relation/edge.
-	McpUsageColumn = "userId"
 )
 
 // Columns holds all SQL columns for user fields.
@@ -305,20 +296,6 @@ func ByPayments(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 		sqlgraph.OrderByNeighborTerms(s, newPaymentsStep(), append([]sql.OrderTerm{term}, terms...)...)
 	}
 }
-
-// ByMcpUsageCount orders the results by mcpUsage count.
-func ByMcpUsageCount(opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborsCount(s, newMcpUsageStep(), opts...)
-	}
-}
-
-// ByMcpUsage orders the results by mcpUsage terms.
-func ByMcpUsage(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newMcpUsageStep(), append([]sql.OrderTerm{term}, terms...)...)
-	}
-}
 func newSubscriptionsStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
@@ -366,12 +343,5 @@ func newPaymentsStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(PaymentsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, PaymentsTable, PaymentsColumn),
-	)
-}
-func newMcpUsageStep() *sqlgraph.Step {
-	return sqlgraph.NewStep(
-		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(McpUsageInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2M, false, McpUsageTable, McpUsageColumn),
 	)
 }

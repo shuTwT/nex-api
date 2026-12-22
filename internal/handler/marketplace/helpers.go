@@ -19,7 +19,6 @@ type pageOptions struct {
 }
 
 type apiView = model.MarketplaceAPIResp
-type mcpView = model.MarketplaceMCPResp
 
 func parsePage(r *http.Request, defaultLimit, maxLimit int) (pageOptions, error) {
 	query := r.URL.Query()

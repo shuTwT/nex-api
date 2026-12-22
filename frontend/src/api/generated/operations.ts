@@ -49,18 +49,7 @@ export const operations = {
   dashboard_usage_trend_route_get: ["get", "/api/dashboard/usage-trend"],
   marketplace_apis_id_route_get: ["get", "/api/marketplace/apis/{id}"],
   marketplace_apis_route_get: ["get", "/api/marketplace/apis"],
-  marketplace_mcp_services_id_route_get: ["get", "/api/marketplace/mcp-services/{id}"],
-  marketplace_mcp_services_id_tools_route_get: ["get", "/api/marketplace/mcp-services/{id}/tools"],
-  marketplace_mcp_services_route_get: ["get", "/api/marketplace/mcp-services"],
-  marketplace_mcp_stats_route_get: ["get", "/api/marketplace/mcp-stats"],
   marketplace_stats_route_get: ["get", "/api/marketplace/stats"],
-  mcp_services_id_route_delete: ["delete", "/api/mcp-services/{id}"],
-  mcp_services_id_route_get: ["get", "/api/mcp-services/{id}"],
-  mcp_services_id_route_put: ["put", "/api/mcp-services/{id}"],
-  mcp_services_id_toggle_route_put: ["put", "/api/mcp-services/{id}/toggle"],
-  mcp_services_route_get: ["get", "/api/mcp-services"],
-  mcp_services_route_post: ["post", "/api/mcp-services"],
-  mcp_services_stats_route_get: ["get", "/api/mcp-services/stats"],
   membership_current_route_get: ["get", "/api/membership/current"],
   membership_plans_route_get: ["get", "/api/membership/plans"],
   membership_subscribe_route_post: ["post", "/api/membership/subscribe"],
@@ -130,8 +119,6 @@ export const operations = {
   v1_alias_route_patch: ["patch", "/api/v1/{alias}"],
   v1_alias_route_post: ["post", "/api/v1/{alias}"],
   v1_alias_route_put: ["put", "/api/v1/{alias}"],
-  v1_mcp_identifier_route_options: ["options", "/api/v1/mcp/{identifier}"],
-  v1_mcp_identifier_route_post: ["post", "/api/v1/mcp/{identifier}"],
 } as const satisfies Record<keyof schemaOperations, readonly [OperationHttpMethod, string]>;
 
 export type OperationName = keyof typeof operations;

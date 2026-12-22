@@ -47,7 +47,7 @@ infra/
 ├── storage/         # 本地文件存储
 ├── httpserver/      # HTTP Server、健康检查和优雅退出
 ├── oauth/           # GitHub 等外部 OAuth 客户端
-├── proxy/           # API/MCP 上游 HTTP、SSE、stdio 适配
+├── proxy/           # API 上游 HTTP 适配
 └── worker/          # 脚本 Worker、进程池和 IPC
 ```
 
@@ -63,7 +63,7 @@ infra/
 
 ```text
 service/{accounts,ads,auth,authz,catalog,dashboard,gateway,
-marketplace,mcpgateway,membership,oauth,payment,schedule,
+marketplace,membership,oauth,payment,schedule,
 settings,stats,system,upload}
 ```
 
@@ -71,7 +71,7 @@ settings,stats,system,upload}
 - 将现有领域包中的业务规则、校验、事务、查询、统计和 DTO 移入对应 Service。
 - 为 `dashboard`、`marketplace`、`settings`、`upload` 补齐 Service，Handler 不再直接执行 Ent 查询或事务。
 - 将支付最低金额、积分换算、所有权判断等规则从 Handler 移入 `service/payment`。
-- `service/gateway` 和 `service/mcpgateway` 负责编排鉴权、计费、统计及审计；HTTP、SSE、stdio 细节分别留在 Handler 或 Infra。
+- `service/gateway` 负责编排鉴权、计费、统计及审计；HTTP 细节留在 Handler 或 Infra。
 - Service 返回业务错误，不再创建 HTTP 状态码或写响应；HTTP 映射由 Handler 完成。
 - `service/auth` 只处理凭证、会话和用户状态；Cookie、Header、CSRF 请求适配迁往 Handler/Middleware。
 - `service/schedule` 负责计划任务配置的数据库 CRUD，调度运行时由 `infra/schedule` 提供。
@@ -107,7 +107,7 @@ handler/router/      # 根路由装配，不创建 Service
 
 `job` 中定义并注册当前两个任务：
 
-- Redis API/MCP 统计同步；
+- 按成功结算记录核对 API 累计调用次数；
 - Pending 支付订单过期。
 
 具体任务调用 `service/stats` 与 `service/payment`，通过 `infra/schedule` 注册。原 `/api/cron/*` HTTP 入口已移除，定时任务总开关为 `CRON_ENABLED`。
@@ -138,7 +138,7 @@ handler/router/      # 根路由装配，不创建 Service
 - 为新抽出的 `dashboard`、`marketplace`、`settings` Service 补充业务及事务测试；Handler 测试只验证 HTTP 映射。
 - 验证登录、CSRF、Session Cookie、API Token、管理员和 Ownership 中间件行为完全兼容。
 - 验证支付创建、回调幂等、取消、过期及会员发放流程。
-- 验证 API/MCP 网关转发、计费、退款、脚本转换、SSE/stdio 行为。
+- 验证 API 网关转发、计费、退款、脚本转换行为。
 - 运行 OpenAPI 生成并确认生成结果可重复，执行 contract fixtures 和 OpenAPI lint。
 - 执行 `go build ./cmd/server ./cmd/script-worker` 与 `go test -race -shuffle=on -count=1 ./...`。
 - 使用 `go list` 检查实际 import 图符合规定方向，并确认 `internal` 顶层恰好只有五个目录；不新增自动化架构测试。

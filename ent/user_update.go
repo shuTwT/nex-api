@@ -15,7 +15,6 @@ import (
 	"github.com/shuTwT/nex-api/ent/apitoken"
 	"github.com/shuTwT/nex-api/ent/apiusage"
 	"github.com/shuTwT/nex-api/ent/auditlog"
-	"github.com/shuTwT/nex-api/ent/mcpusage"
 	"github.com/shuTwT/nex-api/ent/payment"
 	"github.com/shuTwT/nex-api/ent/predicate"
 	"github.com/shuTwT/nex-api/ent/session"
@@ -298,21 +297,6 @@ func (_u *UserUpdate) AddPayments(v ...*Payment) *UserUpdate {
 	return _u.AddPaymentIDs(ids...)
 }
 
-// AddMcpUsageIDs adds the "mcpUsage" edge to the McpUsage entity by IDs.
-func (_u *UserUpdate) AddMcpUsageIDs(ids ...string) *UserUpdate {
-	_u.mutation.AddMcpUsageIDs(ids...)
-	return _u
-}
-
-// AddMcpUsage adds the "mcpUsage" edges to the McpUsage entity.
-func (_u *UserUpdate) AddMcpUsage(v ...*McpUsage) *UserUpdate {
-	ids := make([]string, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddMcpUsageIDs(ids...)
-}
-
 // Mutation returns the UserMutation object of the builder.
 func (_u *UserUpdate) Mutation() *UserMutation {
 	return _u.mutation
@@ -463,27 +447,6 @@ func (_u *UserUpdate) RemovePayments(v ...*Payment) *UserUpdate {
 		ids[i] = v[i].ID
 	}
 	return _u.RemovePaymentIDs(ids...)
-}
-
-// ClearMcpUsage clears all "mcpUsage" edges to the McpUsage entity.
-func (_u *UserUpdate) ClearMcpUsage() *UserUpdate {
-	_u.mutation.ClearMcpUsage()
-	return _u
-}
-
-// RemoveMcpUsageIDs removes the "mcpUsage" edge to McpUsage entities by IDs.
-func (_u *UserUpdate) RemoveMcpUsageIDs(ids ...string) *UserUpdate {
-	_u.mutation.RemoveMcpUsageIDs(ids...)
-	return _u
-}
-
-// RemoveMcpUsage removes "mcpUsage" edges to McpUsage entities.
-func (_u *UserUpdate) RemoveMcpUsage(v ...*McpUsage) *UserUpdate {
-	ids := make([]string, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveMcpUsageIDs(ids...)
 }
 
 // Save executes the query and returns the number of nodes affected by the update operation.
@@ -888,51 +851,6 @@ func (_u *UserUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 		_spec.Edges.Add = append(_spec.Edges.Add, edge)
 	}
-	if _u.mutation.McpUsageCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   user.McpUsageTable,
-			Columns: []string{user.McpUsageColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(mcpusage.FieldID, field.TypeString),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedMcpUsageIDs(); len(nodes) > 0 && !_u.mutation.McpUsageCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   user.McpUsageTable,
-			Columns: []string{user.McpUsageColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(mcpusage.FieldID, field.TypeString),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.McpUsageIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   user.McpUsageTable,
-			Columns: []string{user.McpUsageColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(mcpusage.FieldID, field.TypeString),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
 			err = &NotFoundError{user.Label}
@@ -1215,21 +1133,6 @@ func (_u *UserUpdateOne) AddPayments(v ...*Payment) *UserUpdateOne {
 	return _u.AddPaymentIDs(ids...)
 }
 
-// AddMcpUsageIDs adds the "mcpUsage" edge to the McpUsage entity by IDs.
-func (_u *UserUpdateOne) AddMcpUsageIDs(ids ...string) *UserUpdateOne {
-	_u.mutation.AddMcpUsageIDs(ids...)
-	return _u
-}
-
-// AddMcpUsage adds the "mcpUsage" edges to the McpUsage entity.
-func (_u *UserUpdateOne) AddMcpUsage(v ...*McpUsage) *UserUpdateOne {
-	ids := make([]string, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.AddMcpUsageIDs(ids...)
-}
-
 // Mutation returns the UserMutation object of the builder.
 func (_u *UserUpdateOne) Mutation() *UserMutation {
 	return _u.mutation
@@ -1380,27 +1283,6 @@ func (_u *UserUpdateOne) RemovePayments(v ...*Payment) *UserUpdateOne {
 		ids[i] = v[i].ID
 	}
 	return _u.RemovePaymentIDs(ids...)
-}
-
-// ClearMcpUsage clears all "mcpUsage" edges to the McpUsage entity.
-func (_u *UserUpdateOne) ClearMcpUsage() *UserUpdateOne {
-	_u.mutation.ClearMcpUsage()
-	return _u
-}
-
-// RemoveMcpUsageIDs removes the "mcpUsage" edge to McpUsage entities by IDs.
-func (_u *UserUpdateOne) RemoveMcpUsageIDs(ids ...string) *UserUpdateOne {
-	_u.mutation.RemoveMcpUsageIDs(ids...)
-	return _u
-}
-
-// RemoveMcpUsage removes "mcpUsage" edges to McpUsage entities.
-func (_u *UserUpdateOne) RemoveMcpUsage(v ...*McpUsage) *UserUpdateOne {
-	ids := make([]string, len(v))
-	for i := range v {
-		ids[i] = v[i].ID
-	}
-	return _u.RemoveMcpUsageIDs(ids...)
 }
 
 // Where appends a list predicates to the UserUpdate builder.
@@ -1828,51 +1710,6 @@ func (_u *UserUpdateOne) sqlSave(ctx context.Context) (_node *User, err error) {
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(payment.FieldID, field.TypeString),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Add = append(_spec.Edges.Add, edge)
-	}
-	if _u.mutation.McpUsageCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   user.McpUsageTable,
-			Columns: []string{user.McpUsageColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(mcpusage.FieldID, field.TypeString),
-			},
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.RemovedMcpUsageIDs(); len(nodes) > 0 && !_u.mutation.McpUsageCleared() {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   user.McpUsageTable,
-			Columns: []string{user.McpUsageColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(mcpusage.FieldID, field.TypeString),
-			},
-		}
-		for _, k := range nodes {
-			edge.Target.Nodes = append(edge.Target.Nodes, k)
-		}
-		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
-	}
-	if nodes := _u.mutation.McpUsageIDs(); len(nodes) > 0 {
-		edge := &sqlgraph.EdgeSpec{
-			Rel:     sqlgraph.O2M,
-			Inverse: false,
-			Table:   user.McpUsageTable,
-			Columns: []string{user.McpUsageColumn},
-			Bidi:    false,
-			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(mcpusage.FieldID, field.TypeString),
 			},
 		}
 		for _, k := range nodes {

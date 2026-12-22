@@ -42,14 +42,6 @@ const publicRoutes: RouteObject[] = [
     ...lazyRoute(() => import("@/pages/api-market")),
   },
   {
-    path: "mcp-market",
-    ...lazyRoute(() => import("@/pages/mcp-market")),
-  },
-  {
-    path: "mcp-detail/:id",
-    ...lazyRoute(() => import("@/pages/mcp-detail")),
-  },
-  {
     path: "pricing",
     ...lazyRoute(() => import("@/pages/pricing")),
   },
@@ -123,10 +115,6 @@ const consoleRoutes: RouteObject[] = [
   {
     path: "api-management",
     ...lazyRoute(() => import("@/pages/console/api-management")),
-  },
-  {
-    path: "mcp-services",
-    ...lazyRoute(() => import("@/pages/console/mcp-services")),
   },
   {
     path: "subscription-plans",

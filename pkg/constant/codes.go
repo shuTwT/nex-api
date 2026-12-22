@@ -15,7 +15,6 @@ const (
 	CodeInvalidFile        = 40002
 	CodeFileTooLarge       = 40003
 	CodeInvalidBody        = 40010
-	CodeUnsupportedMCPType = 40011
 	CodeMinimumRecharge    = 40020
 	CodeInvalidCredits     = 40021
 	CodePlanInactive       = 40022
@@ -33,12 +32,10 @@ const (
 	// 402
 	CodeInsufficientCredits = 40200
 	// 403
-	CodeForbidden          = 40300
-	CodeCSRFFailed         = 40301
-	CodeMCPServiceDisabled = 40302
+	CodeForbidden  = 40300
+	CodeCSRFFailed = 40301
 	// 404
-	CodeNotFound           = 40400
-	CodeMCPServiceNotFound = 40401
+	CodeNotFound = 40400
 	// 405
 	CodeMethodNotAllowed = 40500
 	// 409
@@ -53,25 +50,20 @@ const (
 	// 499
 	CodeRequestCanceled = 49900
 	// 500
-	CodeInternal               = 50000
-	CodeUploadFailed           = 50001
-	CodeLoginFailed            = 50002
-	CodeLogoutFailed           = 50003
-	CodeCSRFUnavailable        = 50004
-	CodeAuthUnavailable        = 50005
-	CodeTransformFailed        = 50006
-	CodeAccountingFailed       = 50007
-	CodeCreditReservationFail  = 50008
-	CodeMCPServiceLookupFailed = 50009
-	CodeInvalidMCPService      = 50010
-	CodeMCPGatewayUnavailable  = 50011
-	CodeSystemUnavailable      = 50012
-	CodeInitializationFailed   = 50013
-	CodeInitStatusFailed       = 50014
+	CodeInternal              = 50000
+	CodeUploadFailed          = 50001
+	CodeLoginFailed           = 50002
+	CodeLogoutFailed          = 50003
+	CodeCSRFUnavailable       = 50004
+	CodeAuthUnavailable       = 50005
+	CodeTransformFailed       = 50006
+	CodeAccountingFailed      = 50007
+	CodeCreditReservationFail = 50008
+	CodeSystemUnavailable     = 50012
+	CodeInitializationFailed  = 50013
+	CodeInitStatusFailed      = 50014
 	// 502
-	CodeBadGateway          = 50200
-	CodeMCPUpstreamFailed   = 50201
-	CodeMCPToolsUnavailable = 50202
+	CodeBadGateway = 50200
 	// 503
 	CodeServiceUnavailable = 50300
 	CodeLoginUnavailable   = 50301
@@ -87,7 +79,6 @@ var slugCodes = map[string]int{
 	"invalid_file":                 CodeInvalidFile,
 	"file_too_large":               CodeFileTooLarge,
 	"invalid_body":                 CodeInvalidBody,
-	"unsupported_mcp_service_type": CodeUnsupportedMCPType,
 	"minimum_recharge":             CodeMinimumRecharge,
 	"invalid_credits":              CodeInvalidCredits,
 	"plan_inactive":                CodePlanInactive,
@@ -104,9 +95,7 @@ var slugCodes = map[string]int{
 	"insufficient_credits":         CodeInsufficientCredits,
 	"forbidden":                    CodeForbidden,
 	"csrf_failed":                  CodeCSRFFailed,
-	"mcp_service_disabled":         CodeMCPServiceDisabled,
 	"not_found":                    CodeNotFound,
-	"mcp_service_not_found":        CodeMCPServiceNotFound,
 	"method_not_allowed":           CodeMethodNotAllowed,
 	"conflict":                     CodeConflict,
 	"scheduled_job_exists":         CodeScheduledJobExists,
@@ -125,14 +114,9 @@ var slugCodes = map[string]int{
 	"transform_error":              CodeTransformFailed,
 	"accounting_error":             CodeAccountingFailed,
 	"credit_reservation_failed":    CodeCreditReservationFail,
-	"mcp_service_lookup_failed":    CodeMCPServiceLookupFailed,
-	"invalid_mcp_service":          CodeInvalidMCPService,
-	"mcp_gateway_unavailable":      CodeMCPGatewayUnavailable,
 	"system_unavailable":           CodeSystemUnavailable,
 	"initialization_failed":        CodeInitializationFailed,
 	"initialization_status_failed": CodeInitStatusFailed,
-	"mcp_upstream_failed":          CodeMCPUpstreamFailed,
-	"mcp_tools_unavailable":        CodeMCPToolsUnavailable,
 	"login_unavailable":            CodeLoginUnavailable,
 	"request_timeout":              CodeGatewayTimeout,
 	"upstream_error":               CodeBadGateway,

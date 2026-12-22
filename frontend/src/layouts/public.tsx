@@ -52,14 +52,6 @@ export function PublicLayout() {
               API 市场
             </Link>
             <Link
-              to="/mcp-market"
-              className={`text-sm font-medium transition-colors ${
-                isActive("/mcp-market") ? "text-blue-600" : "hover:text-blue-600"
-              }`}
-            >
-              MCP 市场
-            </Link>
-            <Link
               to="/pricing"
               className={`text-sm font-medium transition-colors ${
                 isActive("/pricing") ? "text-blue-600" : "hover:text-blue-600"

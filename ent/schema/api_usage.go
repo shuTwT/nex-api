@@ -8,6 +8,7 @@ import (
 	"entgo.io/ent/schema"
 	"entgo.io/ent/schema/edge"
 	"entgo.io/ent/schema/field"
+	"entgo.io/ent/schema/index"
 )
 
 // ApiUsage holds the schema definition for the ApiUsage entity.
@@ -42,5 +43,12 @@ func (ApiUsage) Edges() []ent.Edge {
 			Field("apiId").
 			Unique().
 			Required(),
+	}
+}
+
+func (ApiUsage) Indexes() []ent.Index {
+	return []ent.Index{
+		index.Fields("status", "apiId", "userId").StorageKey("ApiUsage_status_apiId_userId_idx"),
+		index.Fields("userId", "status", "createdAt").StorageKey("ApiUsage_userId_status_createdAt_idx"),
 	}
 }

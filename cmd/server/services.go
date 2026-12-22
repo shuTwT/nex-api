@@ -23,7 +23,6 @@ import (
 	servicecatalog "github.com/shuTwT/nex-api/internal/service/catalog"
 	servicedashboard "github.com/shuTwT/nex-api/internal/service/dashboard"
 	servicemarketplace "github.com/shuTwT/nex-api/internal/service/marketplace"
-	servicemcpgateway "github.com/shuTwT/nex-api/internal/service/mcpgateway"
 	servicemembership "github.com/shuTwT/nex-api/internal/service/membership"
 	serviceoauth "github.com/shuTwT/nex-api/internal/service/oauth"
 	servicepayment "github.com/shuTwT/nex-api/internal/service/payment"
@@ -104,21 +103,11 @@ func buildServices(ctx context.Context, cfg config.Config, logger *slog.Logger) 
 		return deps, nil, fmt.Errorf("create api service: %w", err)
 	}
 	deps.APIService = apiService
-	mcpService, err := servicecatalog.NewMCPService(client)
-	if err != nil {
-		return deps, nil, fmt.Errorf("create mcp service: %w", err)
-	}
-	deps.MCPService = mcpService
 	paymentService, err := servicepayment.NewService(client, cfg.AppURL)
 	if err != nil {
 		return deps, nil, fmt.Errorf("create payment service: %w", err)
 	}
 	deps.Payment = paymentService
-	statsSync, err := stats.NewSyncService(statsStore, client)
-	if err != nil {
-		return deps, nil, fmt.Errorf("create stats sync service: %w", err)
-	}
-
 	// --- scheduled jobs ---
 	scheduleManager, err = schedule.NewScheduleManager(logger)
 	if err != nil {
@@ -130,7 +119,7 @@ func buildServices(ctx context.Context, cfg config.Config, logger *slog.Logger) 
 		_ = scheduleManager.Shutdown(shutdownCtx)
 	})
 	if err := job.RegisterAll(scheduleManager, job.Dependencies{
-		StatsSync: statsSync.Sync,
+		StatsSync: func(ctx context.Context) error { return stats.ReconcileCalls(ctx, client) },
 		Payments:  paymentService,
 		Logger:    logger,
 	}); err != nil {
@@ -145,7 +134,7 @@ func buildServices(ctx context.Context, cfg config.Config, logger *slog.Logger) 
 		serviceschedule.DefaultJob{
 			Name: "统计数据同步", TaskKey: schedule.TaskKeyStatsSync, ScheduleType: "duration",
 			Expression: "5m", Enabled: true,
-			Description: "周期性将 Redis 调用计数同步到数据库",
+			Description: "按成功结算记录补齐累计调用次数",
 		},
 		serviceschedule.DefaultJob{
 			Name: "支付订单过期", TaskKey: schedule.TaskKeyExpirePayments, ScheduleType: "duration",
@@ -229,11 +218,6 @@ func buildServices(ctx context.Context, cfg config.Config, logger *slog.Logger) 
 	}
 	deps.OAuthService = oauthService
 	deps.SessionIssuer = auth.NewSessionCookieWriter(authService)
-	mcpLedger, err := servicemcpgateway.NewEntCreditLedger(client)
-	if err != nil {
-		return deps, nil, fmt.Errorf("mcp gateway ledger: %w", err)
-	}
-	deps.McpLedger = mcpLedger
 
 	complete = true
 	return deps, scheduleManager, nil

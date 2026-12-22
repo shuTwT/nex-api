@@ -11,11 +11,8 @@ type apiRequest = model.CatalogAPICreateReq
 type apiUpdateRequest = model.CatalogAPIUpdateReq
 type categoryRequest = model.CatalogCategoryCreateReq
 type categoryUpdateRequest = model.CatalogCategoryUpdateReq
-type mcpRequest = model.CatalogMCPCreateReq
-type mcpUpdateRequest = model.CatalogMCPUpdateReq
 type categoryData = model.CatalogCategoryDTO
 type apiData = model.CatalogAPIDTO
-type mcpData = model.CatalogMCPDTO
 type categoryListData = model.CatalogCategoryListResp
 
 func toCategoryData(item any) categoryData { return servicecatalog.CategoryDTOFromEntity(item) }
@@ -27,7 +24,6 @@ func toCategoryListData(item servicecatalog.CategoryListItem) categoryListData {
 func toAPIData(item any, includeRelations bool) apiData {
 	return servicecatalog.APIDTOFromEntity(item, includeRelations)
 }
-func toMCPData(item any) mcpData { return servicecatalog.MCPDTOFromEntity(item) }
 
 func optionalString(value string) *string {
 	if strings.TrimSpace(value) == "" {

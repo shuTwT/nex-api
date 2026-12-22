@@ -856,29 +856,6 @@ func HasPaymentsWith(preds ...predicate.Payment) predicate.User {
 	})
 }
 
-// HasMcpUsage applies the HasEdge predicate on the "mcpUsage" edge.
-func HasMcpUsage() predicate.User {
-	return predicate.User(func(s *sql.Selector) {
-		step := sqlgraph.NewStep(
-			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, McpUsageTable, McpUsageColumn),
-		)
-		sqlgraph.HasNeighbors(s, step)
-	})
-}
-
-// HasMcpUsageWith applies the HasEdge predicate on the "mcpUsage" edge with a given conditions (other predicates).
-func HasMcpUsageWith(preds ...predicate.McpUsage) predicate.User {
-	return predicate.User(func(s *sql.Selector) {
-		step := newMcpUsageStep()
-		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
-			for _, p := range preds {
-				p(s)
-			}
-		})
-	})
-}
-
 // And groups predicates with the AND operator between them.
 func And(predicates ...predicate.User) predicate.User {
 	return predicate.User(sql.AndPredicates(predicates...))

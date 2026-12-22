@@ -24,8 +24,6 @@ import (
 	"github.com/shuTwT/nex-api/ent/apitoken"
 	"github.com/shuTwT/nex-api/ent/apiusage"
 	"github.com/shuTwT/nex-api/ent/auditlog"
-	"github.com/shuTwT/nex-api/ent/mcpservice"
-	"github.com/shuTwT/nex-api/ent/mcpusage"
 	"github.com/shuTwT/nex-api/ent/payment"
 	"github.com/shuTwT/nex-api/ent/redemptioncode"
 	"github.com/shuTwT/nex-api/ent/scheduledjob"
@@ -60,10 +58,6 @@ type Client struct {
 	ApiUsage *ApiUsageClient
 	// AuditLog is the client for interacting with the AuditLog builders.
 	AuditLog *AuditLogClient
-	// McpService is the client for interacting with the McpService builders.
-	McpService *McpServiceClient
-	// McpUsage is the client for interacting with the McpUsage builders.
-	McpUsage *McpUsageClient
 	// Payment is the client for interacting with the Payment builders.
 	Payment *PaymentClient
 	// RedemptionCode is the client for interacting with the RedemptionCode builders.
@@ -102,8 +96,6 @@ func (c *Client) init() {
 	c.ApiToken = NewApiTokenClient(c.config)
 	c.ApiUsage = NewApiUsageClient(c.config)
 	c.AuditLog = NewAuditLogClient(c.config)
-	c.McpService = NewMcpServiceClient(c.config)
-	c.McpUsage = NewMcpUsageClient(c.config)
 	c.Payment = NewPaymentClient(c.config)
 	c.RedemptionCode = NewRedemptionCodeClient(c.config)
 	c.ScheduledJob = NewScheduledJobClient(c.config)
@@ -214,8 +206,6 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		ApiToken:          NewApiTokenClient(cfg),
 		ApiUsage:          NewApiUsageClient(cfg),
 		AuditLog:          NewAuditLogClient(cfg),
-		McpService:        NewMcpServiceClient(cfg),
-		McpUsage:          NewMcpUsageClient(cfg),
 		Payment:           NewPaymentClient(cfg),
 		RedemptionCode:    NewRedemptionCodeClient(cfg),
 		ScheduledJob:      NewScheduledJobClient(cfg),
@@ -253,8 +243,6 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		ApiToken:          NewApiTokenClient(cfg),
 		ApiUsage:          NewApiUsageClient(cfg),
 		AuditLog:          NewAuditLogClient(cfg),
-		McpService:        NewMcpServiceClient(cfg),
-		McpUsage:          NewMcpUsageClient(cfg),
 		Payment:           NewPaymentClient(cfg),
 		RedemptionCode:    NewRedemptionCodeClient(cfg),
 		ScheduledJob:      NewScheduledJobClient(cfg),
@@ -294,9 +282,9 @@ func (c *Client) Close() error {
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
 		c.Account, c.Advertisement, c.Api, c.ApiCategory, c.ApiParameter, c.ApiResponse,
-		c.ApiToken, c.ApiUsage, c.AuditLog, c.McpService, c.McpUsage, c.Payment,
-		c.RedemptionCode, c.ScheduledJob, c.Session, c.Subscription,
-		c.SubscriptionPlan, c.SystemSetting, c.User, c.VerificationToken,
+		c.ApiToken, c.ApiUsage, c.AuditLog, c.Payment, c.RedemptionCode,
+		c.ScheduledJob, c.Session, c.Subscription, c.SubscriptionPlan, c.SystemSetting,
+		c.User, c.VerificationToken,
 	} {
 		n.Use(hooks...)
 	}
@@ -307,9 +295,9 @@ func (c *Client) Use(hooks ...Hook) {
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
 		c.Account, c.Advertisement, c.Api, c.ApiCategory, c.ApiParameter, c.ApiResponse,
-		c.ApiToken, c.ApiUsage, c.AuditLog, c.McpService, c.McpUsage, c.Payment,
-		c.RedemptionCode, c.ScheduledJob, c.Session, c.Subscription,
-		c.SubscriptionPlan, c.SystemSetting, c.User, c.VerificationToken,
+		c.ApiToken, c.ApiUsage, c.AuditLog, c.Payment, c.RedemptionCode,
+		c.ScheduledJob, c.Session, c.Subscription, c.SubscriptionPlan, c.SystemSetting,
+		c.User, c.VerificationToken,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -336,10 +324,6 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.ApiUsage.mutate(ctx, m)
 	case *AuditLogMutation:
 		return c.AuditLog.mutate(ctx, m)
-	case *McpServiceMutation:
-		return c.McpService.mutate(ctx, m)
-	case *McpUsageMutation:
-		return c.McpUsage.mutate(ctx, m)
 	case *PaymentMutation:
 		return c.Payment.mutate(ctx, m)
 	case *RedemptionCodeMutation:
@@ -959,22 +943,6 @@ func (c *ApiCategoryClient) QueryApis(_m *ApiCategory) *APIQuery {
 			sqlgraph.From(apicategory.Table, apicategory.FieldID, id),
 			sqlgraph.To(api.Table, api.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, apicategory.ApisTable, apicategory.ApisColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryMcpServices queries the mcpServices edge of a ApiCategory.
-func (c *ApiCategoryClient) QueryMcpServices(_m *ApiCategory) *McpServiceQuery {
-	query := (&McpServiceClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(apicategory.Table, apicategory.FieldID, id),
-			sqlgraph.To(mcpservice.Table, mcpservice.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, apicategory.McpServicesTable, apicategory.McpServicesColumn),
 		)
 		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
 		return fromV, nil
@@ -1765,336 +1733,6 @@ func (c *AuditLogClient) mutate(ctx context.Context, m *AuditLogMutation) (Value
 		return (&AuditLogDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown AuditLog mutation op: %q", m.Op())
-	}
-}
-
-// McpServiceClient is a client for the McpService schema.
-type McpServiceClient struct {
-	config
-}
-
-// NewMcpServiceClient returns a client for the McpService from the given config.
-func NewMcpServiceClient(c config) *McpServiceClient {
-	return &McpServiceClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `mcpservice.Hooks(f(g(h())))`.
-func (c *McpServiceClient) Use(hooks ...Hook) {
-	c.hooks.McpService = append(c.hooks.McpService, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `mcpservice.Intercept(f(g(h())))`.
-func (c *McpServiceClient) Intercept(interceptors ...Interceptor) {
-	c.inters.McpService = append(c.inters.McpService, interceptors...)
-}
-
-// Create returns a builder for creating a McpService entity.
-func (c *McpServiceClient) Create() *McpServiceCreate {
-	mutation := newMcpServiceMutation(c.config, OpCreate)
-	return &McpServiceCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of McpService entities.
-func (c *McpServiceClient) CreateBulk(builders ...*McpServiceCreate) *McpServiceCreateBulk {
-	return &McpServiceCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *McpServiceClient) MapCreateBulk(slice any, setFunc func(*McpServiceCreate, int)) *McpServiceCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &McpServiceCreateBulk{err: fmt.Errorf("calling to McpServiceClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*McpServiceCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &McpServiceCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for McpService.
-func (c *McpServiceClient) Update() *McpServiceUpdate {
-	mutation := newMcpServiceMutation(c.config, OpUpdate)
-	return &McpServiceUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *McpServiceClient) UpdateOne(_m *McpService) *McpServiceUpdateOne {
-	mutation := newMcpServiceMutation(c.config, OpUpdateOne, withMcpService(_m))
-	return &McpServiceUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *McpServiceClient) UpdateOneID(id string) *McpServiceUpdateOne {
-	mutation := newMcpServiceMutation(c.config, OpUpdateOne, withMcpServiceID(id))
-	return &McpServiceUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for McpService.
-func (c *McpServiceClient) Delete() *McpServiceDelete {
-	mutation := newMcpServiceMutation(c.config, OpDelete)
-	return &McpServiceDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *McpServiceClient) DeleteOne(_m *McpService) *McpServiceDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *McpServiceClient) DeleteOneID(id string) *McpServiceDeleteOne {
-	builder := c.Delete().Where(mcpservice.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &McpServiceDeleteOne{builder}
-}
-
-// Query returns a query builder for McpService.
-func (c *McpServiceClient) Query() *McpServiceQuery {
-	return &McpServiceQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeMcpService},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a McpService entity by its id.
-func (c *McpServiceClient) Get(ctx context.Context, id string) (*McpService, error) {
-	return c.Query().Where(mcpservice.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *McpServiceClient) GetX(ctx context.Context, id string) *McpService {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// QueryCategory queries the category edge of a McpService.
-func (c *McpServiceClient) QueryCategory(_m *McpService) *ApiCategoryQuery {
-	query := (&ApiCategoryClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(mcpservice.Table, mcpservice.FieldID, id),
-			sqlgraph.To(apicategory.Table, apicategory.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, mcpservice.CategoryTable, mcpservice.CategoryColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryUsageRecords queries the usageRecords edge of a McpService.
-func (c *McpServiceClient) QueryUsageRecords(_m *McpService) *McpUsageQuery {
-	query := (&McpUsageClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(mcpservice.Table, mcpservice.FieldID, id),
-			sqlgraph.To(mcpusage.Table, mcpusage.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, mcpservice.UsageRecordsTable, mcpservice.UsageRecordsColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// Hooks returns the client hooks.
-func (c *McpServiceClient) Hooks() []Hook {
-	return c.hooks.McpService
-}
-
-// Interceptors returns the client interceptors.
-func (c *McpServiceClient) Interceptors() []Interceptor {
-	return c.inters.McpService
-}
-
-func (c *McpServiceClient) mutate(ctx context.Context, m *McpServiceMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&McpServiceCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&McpServiceUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&McpServiceUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&McpServiceDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("ent: unknown McpService mutation op: %q", m.Op())
-	}
-}
-
-// McpUsageClient is a client for the McpUsage schema.
-type McpUsageClient struct {
-	config
-}
-
-// NewMcpUsageClient returns a client for the McpUsage from the given config.
-func NewMcpUsageClient(c config) *McpUsageClient {
-	return &McpUsageClient{config: c}
-}
-
-// Use adds a list of mutation hooks to the hooks stack.
-// A call to `Use(f, g, h)` equals to `mcpusage.Hooks(f(g(h())))`.
-func (c *McpUsageClient) Use(hooks ...Hook) {
-	c.hooks.McpUsage = append(c.hooks.McpUsage, hooks...)
-}
-
-// Intercept adds a list of query interceptors to the interceptors stack.
-// A call to `Intercept(f, g, h)` equals to `mcpusage.Intercept(f(g(h())))`.
-func (c *McpUsageClient) Intercept(interceptors ...Interceptor) {
-	c.inters.McpUsage = append(c.inters.McpUsage, interceptors...)
-}
-
-// Create returns a builder for creating a McpUsage entity.
-func (c *McpUsageClient) Create() *McpUsageCreate {
-	mutation := newMcpUsageMutation(c.config, OpCreate)
-	return &McpUsageCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// CreateBulk returns a builder for creating a bulk of McpUsage entities.
-func (c *McpUsageClient) CreateBulk(builders ...*McpUsageCreate) *McpUsageCreateBulk {
-	return &McpUsageCreateBulk{config: c.config, builders: builders}
-}
-
-// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
-// a builder and applies setFunc on it.
-func (c *McpUsageClient) MapCreateBulk(slice any, setFunc func(*McpUsageCreate, int)) *McpUsageCreateBulk {
-	rv := reflect.ValueOf(slice)
-	if rv.Kind() != reflect.Slice {
-		return &McpUsageCreateBulk{err: fmt.Errorf("calling to McpUsageClient.MapCreateBulk with wrong type %T, need slice", slice)}
-	}
-	builders := make([]*McpUsageCreate, rv.Len())
-	for i := 0; i < rv.Len(); i++ {
-		builders[i] = c.Create()
-		setFunc(builders[i], i)
-	}
-	return &McpUsageCreateBulk{config: c.config, builders: builders}
-}
-
-// Update returns an update builder for McpUsage.
-func (c *McpUsageClient) Update() *McpUsageUpdate {
-	mutation := newMcpUsageMutation(c.config, OpUpdate)
-	return &McpUsageUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOne returns an update builder for the given entity.
-func (c *McpUsageClient) UpdateOne(_m *McpUsage) *McpUsageUpdateOne {
-	mutation := newMcpUsageMutation(c.config, OpUpdateOne, withMcpUsage(_m))
-	return &McpUsageUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// UpdateOneID returns an update builder for the given id.
-func (c *McpUsageClient) UpdateOneID(id string) *McpUsageUpdateOne {
-	mutation := newMcpUsageMutation(c.config, OpUpdateOne, withMcpUsageID(id))
-	return &McpUsageUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// Delete returns a delete builder for McpUsage.
-func (c *McpUsageClient) Delete() *McpUsageDelete {
-	mutation := newMcpUsageMutation(c.config, OpDelete)
-	return &McpUsageDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
-}
-
-// DeleteOne returns a builder for deleting the given entity.
-func (c *McpUsageClient) DeleteOne(_m *McpUsage) *McpUsageDeleteOne {
-	return c.DeleteOneID(_m.ID)
-}
-
-// DeleteOneID returns a builder for deleting the given entity by its id.
-func (c *McpUsageClient) DeleteOneID(id string) *McpUsageDeleteOne {
-	builder := c.Delete().Where(mcpusage.ID(id))
-	builder.mutation.id = &id
-	builder.mutation.op = OpDeleteOne
-	return &McpUsageDeleteOne{builder}
-}
-
-// Query returns a query builder for McpUsage.
-func (c *McpUsageClient) Query() *McpUsageQuery {
-	return &McpUsageQuery{
-		config: c.config,
-		ctx:    &QueryContext{Type: TypeMcpUsage},
-		inters: c.Interceptors(),
-	}
-}
-
-// Get returns a McpUsage entity by its id.
-func (c *McpUsageClient) Get(ctx context.Context, id string) (*McpUsage, error) {
-	return c.Query().Where(mcpusage.ID(id)).Only(ctx)
-}
-
-// GetX is like Get, but panics if an error occurs.
-func (c *McpUsageClient) GetX(ctx context.Context, id string) *McpUsage {
-	obj, err := c.Get(ctx, id)
-	if err != nil {
-		panic(err)
-	}
-	return obj
-}
-
-// QueryUser queries the user edge of a McpUsage.
-func (c *McpUsageClient) QueryUser(_m *McpUsage) *UserQuery {
-	query := (&UserClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(mcpusage.Table, mcpusage.FieldID, id),
-			sqlgraph.To(user.Table, user.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, mcpusage.UserTable, mcpusage.UserColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// QueryMcp queries the mcp edge of a McpUsage.
-func (c *McpUsageClient) QueryMcp(_m *McpUsage) *McpServiceQuery {
-	query := (&McpServiceClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(mcpusage.Table, mcpusage.FieldID, id),
-			sqlgraph.To(mcpservice.Table, mcpservice.FieldID),
-			sqlgraph.Edge(sqlgraph.M2O, true, mcpusage.McpTable, mcpusage.McpColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
-// Hooks returns the client hooks.
-func (c *McpUsageClient) Hooks() []Hook {
-	return c.hooks.McpUsage
-}
-
-// Interceptors returns the client interceptors.
-func (c *McpUsageClient) Interceptors() []Interceptor {
-	return c.inters.McpUsage
-}
-
-func (c *McpUsageClient) mutate(ctx context.Context, m *McpUsageMutation) (Value, error) {
-	switch m.Op() {
-	case OpCreate:
-		return (&McpUsageCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdate:
-		return (&McpUsageUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpUpdateOne:
-		return (&McpUsageUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
-	case OpDelete, OpDeleteOne:
-		return (&McpUsageDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
-	default:
-		return nil, fmt.Errorf("ent: unknown McpUsage mutation op: %q", m.Op())
 	}
 }
 
@@ -3361,22 +2999,6 @@ func (c *UserClient) QueryPayments(_m *User) *PaymentQuery {
 	return query
 }
 
-// QueryMcpUsage queries the mcpUsage edge of a User.
-func (c *UserClient) QueryMcpUsage(_m *User) *McpUsageQuery {
-	query := (&McpUsageClient{config: c.config}).Query()
-	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
-		id := _m.ID
-		step := sqlgraph.NewStep(
-			sqlgraph.From(user.Table, user.FieldID, id),
-			sqlgraph.To(mcpusage.Table, mcpusage.FieldID),
-			sqlgraph.Edge(sqlgraph.O2M, false, user.McpUsageTable, user.McpUsageColumn),
-		)
-		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
-		return fromV, nil
-	}
-	return query
-}
-
 // Hooks returns the client hooks.
 func (c *UserClient) Hooks() []Hook {
 	return c.hooks.User
@@ -3539,14 +3161,14 @@ func (c *VerificationTokenClient) mutate(ctx context.Context, m *VerificationTok
 type (
 	hooks struct {
 		Account, Advertisement, Api, ApiCategory, ApiParameter, ApiResponse, ApiToken,
-		ApiUsage, AuditLog, McpService, McpUsage, Payment, RedemptionCode,
-		ScheduledJob, Session, Subscription, SubscriptionPlan, SystemSetting, User,
+		ApiUsage, AuditLog, Payment, RedemptionCode, ScheduledJob, Session,
+		Subscription, SubscriptionPlan, SystemSetting, User,
 		VerificationToken []ent.Hook
 	}
 	inters struct {
 		Account, Advertisement, Api, ApiCategory, ApiParameter, ApiResponse, ApiToken,
-		ApiUsage, AuditLog, McpService, McpUsage, Payment, RedemptionCode,
-		ScheduledJob, Session, Subscription, SubscriptionPlan, SystemSetting, User,
+		ApiUsage, AuditLog, Payment, RedemptionCode, ScheduledJob, Session,
+		Subscription, SubscriptionPlan, SystemSetting, User,
 		VerificationToken []ent.Interceptor
 	}
 )

@@ -12,15 +12,14 @@ interface Query {
   page: number;
   sort: "popular" | "calls";
   category: string;
-  type: string;
   search: string;
 }
 
-export function useMarketplace<Item, Stats>(market: "api" | "mcp") {
+export function useMarketplace<Item, Stats>() {
   const [params] = useSearchParams();
   const [searchQuery, setSearchQuery] = useState(params.get("q") ?? "");
   const [query, setQuery] = useState<Query>({
-    page: 1, sort: "popular", category: "", type: "", search: searchQuery.trim(),
+    page: 1, sort: "popular", category: "", search: searchQuery.trim(),
   });
   const [stats, setStats] = useState<Stats | null>(null);
   const [result, setResult] = useState<PageData<Item> | null>(null);
@@ -39,22 +38,17 @@ export function useMarketplace<Item, Stats>(market: "api" | "mcp") {
 
   useEffect(() => {
     let active = true;
-    const request = market === "api" ? api.marketplace_stats_route_get() : api.marketplace_mcp_stats_route_get();
-    request.then(res => {
+    api.marketplace_stats_route_get().then(res => {
       if (active) setStats(responseData<Stats>(res));
     }).catch(() => { if (active) setStats(null); });
     return () => { active = false; };
-  }, [market]);
+  }, []);
 
   useEffect(() => {
     let active = true;
     setIsLoading(true);
     setError(false);
-    const { type, ...options } = query;
-    const request = market === "api"
-      ? api.marketplace_apis_route_get({ ...options, limit: 20 })
-      : api.marketplace_mcp_services_route_get({ ...options, type, limit: 20 });
-    request.then(res => {
+    api.marketplace_apis_route_get({ ...query, limit: 20 }).then(res => {
       if (!active) return;
       const data = pageData<Item>(res);
       if (!data) throw new Error(res.msg);
@@ -67,13 +61,12 @@ export function useMarketplace<Item, Stats>(market: "api" | "mcp") {
       if (active) { setResult(null); setError(true); }
     }).finally(() => { if (active) setIsLoading(false); });
     return () => { active = false; };
-  }, [market, query]);
+  }, [query]);
 
   return {
     stats, isLoading, error, searchQuery, setSearchQuery,
     submitSearch: () => filter({ search: searchQuery.trim() }),
     selectedCategory: query.category, setSelectedCategory: (category: string) => filter({ category }),
-    selectedType: query.type, setSelectedType: (type: string) => filter({ type }),
     sortBy: query.sort, setSortBy: (sort: Query["sort"]) => filter({ sort }),
     items: result?.list ?? [], total: result?.total ?? 0,
     pagination: {

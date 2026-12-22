@@ -33,27 +33,21 @@ func marketFixture(t *testing.T) *chi.Mux {
 	}
 	prefix := fmt.Sprintf("market-%d-", time.Now().UnixNano())
 	for i := 1; i <= 24; i++ {
-		cat, kind := first, "stdio"
+		cat := first
 		if i > 20 {
-			cat, kind = last, "sse"
+			cat = last
 		}
 		name := fmt.Sprintf("Item%02d", i)
 		key := prefix + name
 		db.Api.Create().SetName("API " + name).SetAlias(key).SetDescription("test").SetEndpoint("/" + name).SetMethod("GET").SetCategory(cat).SetCallCount(100 - i).SetIsActive(i <= 23).SaveX(ctx)
-		m := db.McpService.Create().SetName("MCP " + name).SetIdentifier(key).SetType(kind).SetCallCount(100 - i).SetIsActive(i <= 23)
-		if i != 23 {
-			m.SetCategory(cat)
-		}
-		m.SaveX(ctx)
 	}
 	matrix := stats.NewKeyMatrix()
 	hour := time.Now().UTC().Truncate(time.Hour)
-	for _, key := range []string{matrix.APIRequestTrend(prefix+"Item22", hour), matrix.MCPRequestTrend(prefix+"Item22", hour)} {
-		if err := redis.Set(ctx, key, 17, time.Minute*10).Err(); err != nil {
-			t.Fatal(err)
-		}
-		t.Cleanup(func() { redis.Del(context.Background(), key) })
+	key := matrix.APIRequestTrend(prefix+"Item22", hour)
+	if err := redis.Set(ctx, key, 17, time.Minute*10).Err(); err != nil {
+		t.Fatal(err)
 	}
+	t.Cleanup(func() { redis.Del(context.Background(), key) })
 	svc, err := service.NewService(db, store)
 	if err != nil {
 		t.Fatal(err)
@@ -78,12 +72,8 @@ func TestMarketplacePages(t *testing.T) {
 	}{
 		{"apis?limit=5", 23, 5, "API Item01"},
 		{"apis?page=2", 23, 3, "API Item21"},
-		{"mcp-services?page=2", 23, 3, "MCP Item21"},
 		{"apis?search=item22&category=extra", 1, 1, "API Item22"},
-		{"mcp-services?type=sse&category=extra&search=item21", 1, 1, "MCP Item21"},
-		{"mcp-services?category=uncategorized", 1, 1, "MCP Item23"},
 		{"apis?sort=calls", 23, 20, "API Item22"},
-		{"mcp-services?sort=calls", 23, 20, "MCP Item22"},
 		{"apis?search=Item24", 0, 0, ""},
 	} {
 		t.Run(tc.path, func(t *testing.T) {
@@ -110,17 +100,17 @@ func TestMarketplacePages(t *testing.T) {
 			}
 		})
 	}
-	for _, path := range []string{"stats", "mcp-stats"} {
+	t.Run("stats", func(t *testing.T) {
 		w := httptest.NewRecorder()
-		mux.ServeHTTP(w, httptest.NewRequest("GET", "/api/marketplace/"+path, nil))
+		mux.ServeHTTP(w, httptest.NewRequest("GET", "/api/marketplace/stats", nil))
 		var res struct {
-			Data struct{ Categories, Types []model.MarketplaceFilter }
+			Data struct{ Categories []model.MarketplaceFilter }
 		}
 		if err := json.Unmarshal(w.Body.Bytes(), &res); err != nil {
 			t.Fatal(err)
 		}
-		if len(res.Data.Categories) < 2 || res.Data.Categories[0].Count != 20 || path == "mcp-stats" && (len(res.Data.Types) != 2 || res.Data.Types[1].Count != 3) {
+		if len(res.Data.Categories) < 2 || res.Data.Categories[0].Count != 20 {
 			t.Fatal(w.Body.String())
 		}
-	}
+	})
 }

@@ -17,6 +17,7 @@ package main
 // @securityDefinitions.apikey ApiTokenAuth
 // @in header
 // @name Authorization
+// @description Send the API token in the Authorization header using the Bearer scheme.
 type SwaggerDocument struct{}
 
 // SwaggerEnvelope is the standard JSON response envelope returned by the API.

@@ -21,13 +21,24 @@ import {
 } from "lucide-react";
 import { useState, useEffect, useCallback } from "react";
 import { api, responseData } from "@/lib/api";
+import { config } from "@/lib/config";
+import { gatewayExamples } from "@/lib/gateway-examples";
+import { toast } from "sonner";
+
+async function copyText(text: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast.success("已复制");
+  } catch {
+    toast.error("复制失败，请手动选择内容复制");
+  }
+}
 
 interface ApiDetail {
   id: string;
   name: string;
   description: string;
   alias: string;
-  endpoint: string;
   method: string;
   pricing: number;
   category: string;
@@ -46,11 +57,6 @@ export default function ApiDetailPage() {
   const [apiDetail, setApiDetail] = useState<ApiDetail | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [activeSection, setActiveSection] = useState("detail");
-  const [baseUrl, setBaseUrl] = useState("");
-
-  useEffect(() => {
-    setBaseUrl(window.location.origin);
-  }, []);
 
   const loadApiDetail = useCallback(async () => {
     if (!apiId) return;
@@ -126,8 +132,7 @@ export default function ApiDetailPage() {
     );
   }
 
-  const apiUrl = `${baseUrl}/api/v1/${apiDetail.alias}`;
-  const hostName = baseUrl.replace(/^https?:\/\//, "") || "[YOUR_DOMAIN]";
+  const { apiUrl, curl, http, examples } = gatewayExamples(config.apiUrl, apiDetail.alias, apiDetail.method);
 
   return (
     <>
@@ -168,7 +173,7 @@ export default function ApiDetailPage() {
                 </div>
               </div>
               <div className="text-center">
-                <div className="text-sm text-slate-500 mb-1">今日调用</div>
+                <div className="text-sm text-slate-500 mb-1">近 24 小时调用</div>
                 <div className="flex items-center justify-center gap-1">
                   <Zap className="h-4 w-4 text-blue-600" />
                   <span className="font-semibold text-slate-700">{apiDetail.todayCallCount.toLocaleString()}</span>
@@ -326,7 +331,7 @@ export default function ApiDetailPage() {
                     <code className="flex-1 block bg-slate-900 text-white p-3 rounded-md text-sm font-mono">
                       {apiUrl}
                     </code>
-                    <Button size="icon" variant="outline" className="shrink-0">
+                    <Button size="icon" variant="outline" className="shrink-0" aria-label="复制接口地址" onClick={() => copyText(apiUrl)}>
                       <Copy className="h-4 w-4" />
                     </Button>
                   </div>
@@ -371,7 +376,7 @@ export default function ApiDetailPage() {
                     </div>
                     <div className="bg-gray-50 p-4 rounded-md text-center">
                       <p className="text-2xl font-bold text-slate-900">{apiDetail.todayCallCount.toLocaleString()}</p>
-                      <p className="text-xs text-slate-500 mt-1">今日调用</p>
+                      <p className="text-xs text-slate-500 mt-1">近 24 小时调用</p>
                     </div>
                     <div className="bg-gray-50 p-4 rounded-md text-center">
                       <p className="text-2xl font-bold text-slate-900">{apiDetail.totalCallCount.toLocaleString()}</p>
@@ -396,7 +401,7 @@ export default function ApiDetailPage() {
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="border-b bg-gray-50">
-                        <th className="text-left p-3 font-medium">参数名</th>
+                        <th className="text-left p-3 font-medium">请求头</th>
                         <th className="text-left p-3 font-medium">类型</th>
                         <th className="text-left p-3 font-medium">必填</th>
                         <th className="text-left p-3 font-medium">说明</th>
@@ -404,10 +409,10 @@ export default function ApiDetailPage() {
                     </thead>
                     <tbody>
                       <tr className="border-b">
-                        <td className="p-3 font-mono text-blue-600">token</td>
+                        <td className="p-3 font-mono text-blue-600">Authorization</td>
                         <td className="p-3">string</td>
                         <td className="p-3"><Badge variant="outline" className="bg-red-50 text-red-700 border-red-200">是</Badge></td>
-                        <td className="p-3">您的 API Token</td>
+                        <td className="p-3">填写 Bearer 和一个空格，再接 API Token。请将示例中的 YOUR_TOKEN 替换为自己的令牌。</td>
                       </tr>
                     </tbody>
                   </table>
@@ -426,19 +431,14 @@ export default function ApiDetailPage() {
                 <div className="space-y-2">
                   <h3 className="font-semibold">cURL</h3>
                   <div className="bg-slate-900 text-white p-4 rounded-md overflow-x-auto">
-                    <pre className="text-sm font-mono">
-{`curl -X ${apiDetail.method} "${apiUrl}?token=YOUR_TOKEN" \
-  -H "Content-Type: application/json"`}</pre>
+                    <pre className="text-sm font-mono">{curl}</pre>
                   </div>
                 </div>
 
                 <div className="space-y-2">
                   <h3 className="font-semibold">HTTP</h3>
                   <div className="bg-slate-900 text-white p-4 rounded-md overflow-x-auto">
-                    <pre className="text-sm font-mono">
-{`${apiDetail.method} ${apiDetail.endpoint}?token=YOUR_TOKEN HTTP/1.1
-Host: ${hostName}
-Content-Type: application/json`}</pre>
+                    <pre className="text-sm font-mono">{http}</pre>
                   </div>
                 </div>
               </div>
@@ -451,39 +451,7 @@ Content-Type: application/json`}</pre>
               </h2>
               <Separator className="mb-6" />
 
-              <div className="space-y-6">
-                <div className="space-y-2">
-                  <h3 className="font-semibold">返回参数</h3>
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
-                      <thead>
-                        <tr className="border-b bg-gray-50">
-                          <th className="text-left p-3 font-medium">字段</th>
-                          <th className="text-left p-3 font-medium">类型</th>
-                          <th className="text-left p-3 font-medium">说明</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <tr className="border-b">
-                          <td className="p-3 font-mono text-blue-600">success</td>
-                          <td className="p-3">boolean</td>
-                          <td className="p-3">请求是否成功</td>
-                        </tr>
-                        <tr className="border-b">
-                          <td className="p-3 font-mono text-blue-600">data</td>
-                          <td className="p-3">object</td>
-                          <td className="p-3">返回数据对象</td>
-                        </tr>
-                        <tr className="border-b">
-                          <td className="p-3 font-mono text-blue-600">error</td>
-                          <td className="p-3">string</td>
-                          <td className="p-3">错误信息（失败时）</td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </div>
+              <p>响应格式由具体接口及其响应转换脚本决定。网关鉴权或计费失败时，会返回包含 code 和 msg 的 JSON 对象。</p>
             </div>
 
             <div id="response-example" className="rounded-lg border bg-white p-6">
@@ -498,7 +466,7 @@ Content-Type: application/json`}</pre>
                   <h3 className="font-semibold">成功响应</h3>
                   <div className="bg-slate-900 text-white p-4 rounded-md overflow-x-auto">
                     <pre className="text-sm font-mono">
-{`// 调用成功时，网关原样返回上游接口的响应（状态码和响应体都不改动），
+{`// 未配置响应转换时，网关透传上游响应。
 // 具体结构由上游接口决定，不会被包装成 { code, msg, data }。`}</pre>
                   </div>
                 </div>
@@ -546,9 +514,14 @@ Content-Type: application/json`}</pre>
                       <td className="p-3">请检查 Token 是否正确</td>
                     </tr>
                     <tr className="border-b">
+                      <td className="p-3 font-mono text-red-600">402</td>
+                      <td className="p-3">积分不足</td>
+                      <td className="p-3">请充值后重试</td>
+                    </tr>
+                    <tr className="border-b">
                       <td className="p-3 font-mono text-red-600">403</td>
                       <td className="p-3">禁止访问</td>
-                      <td className="p-3">检查账户权限或余额是否充足</td>
+                      <td className="p-3">检查接口是否已停用</td>
                     </tr>
                     <tr className="border-b">
                       <td className="p-3 font-mono text-red-600">404</td>
@@ -577,139 +550,22 @@ Content-Type: application/json`}</pre>
               </h2>
               <Separator className="mb-6" />
 
-              <Tabs defaultValue="curl" className="space-y-4">
+              <p className="mb-4 text-sm text-muted-foreground">示例展示网关鉴权方式。请按接口要求补充查询参数和请求体。</p>
+              <Tabs defaultValue="curl" className="flex flex-col gap-4">
                 <TabsList>
-                  <TabsTrigger value="curl">cURL</TabsTrigger>
-                  <TabsTrigger value="javascript">JavaScript</TabsTrigger>
-                  <TabsTrigger value="python">Python</TabsTrigger>
-                  <TabsTrigger value="java">Java</TabsTrigger>
-                  <TabsTrigger value="php">PHP</TabsTrigger>
+                  {examples.map(({ id, label }) => <TabsTrigger key={id} value={id}>{label}</TabsTrigger>)}
                 </TabsList>
-
-                <TabsContent value="curl" className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-semibold">cURL 请求示例</h3>
-                    <Button size="sm" variant="outline">
-                      <Copy className="h-4 w-4 mr-2" />
-                      复制
-                    </Button>
-                  </div>
-                  <div className="bg-slate-900 text-white p-4 rounded-md overflow-x-auto">
-                    <pre className="text-sm font-mono">
-{`curl -X ${apiDetail.method} "${apiUrl}?token=YOUR_TOKEN" \
-  -H "Content-Type: application/json"`}</pre>
-                  </div>
-                </TabsContent>
-
-                <TabsContent value="javascript" className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-semibold">JavaScript (Fetch)</h3>
-                    <Button size="sm" variant="outline">
-                      <Copy className="h-4 w-4 mr-2" />
-                      复制
-                    </Button>
-                  </div>
-                  <div className="bg-slate-900 text-white p-4 rounded-md overflow-x-auto">
-                    <pre className="text-sm font-mono">
-{`const url = '${apiUrl}?token=YOUR_TOKEN';
-
-fetch(url, {
-  method: '${apiDetail.method}',
-  headers: {
-    'Content-Type': 'application/json'
-  }
-})
-.then(response => response.json())
-.then(data => {
-  console.log(data);
-})
-.catch(error => {
-  console.error('Error:', error);
-});`}</pre>
-                  </div>
-                </TabsContent>
-
-                <TabsContent value="python" className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-semibold">Python (requests)</h3>
-                    <Button size="sm" variant="outline">
-                      <Copy className="h-4 w-4 mr-2" />
-                      复制
-                    </Button>
-                  </div>
-                  <div className="bg-slate-900 text-white p-4 rounded-md overflow-x-auto">
-                    <pre className="text-sm font-mono">
-{`import requests
-
-url = '${apiUrl}'
-params = {
-    'token': 'YOUR_TOKEN'
-}
-headers = {
-    'Content-Type': 'application/json'
-}
-
-response = requests.${apiDetail.method.toLowerCase()}(url, params=params, headers=headers)
-data = response.json()
-print(data)`}</pre>
-                  </div>
-                </TabsContent>
-
-                <TabsContent value="java" className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-semibold">Java (OkHttp)</h3>
-                    <Button size="sm" variant="outline">
-                      <Copy className="h-4 w-4 mr-2" />
-                      复制
-                    </Button>
-                  </div>
-                  <div className="bg-slate-900 text-white p-4 rounded-md overflow-x-auto">
-                    <pre className="text-sm font-mono">
-{`OkHttpClient client = new OkHttpClient();
-
-String url = "${apiUrl}?token=YOUR_TOKEN";
-
-Request request = new Request.Builder()
-    .url(url)
-    .${apiDetail.method.toLowerCase()}()
-    .addHeader("Content-Type", "application/json")
-    .build();
-
-try (Response response = client.newCall(request).execute()) {
-    String responseData = response.body().string();
-    System.out.println(responseData);
-}`}</pre>
-                  </div>
-                </TabsContent>
-
-                <TabsContent value="php" className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-semibold">PHP (cURL)</h3>
-                    <Button size="sm" variant="outline">
-                      <Copy className="h-4 w-4 mr-2" />
-                      复制
-                    </Button>
-                  </div>
-                  <div className="bg-slate-900 text-white p-4 rounded-md overflow-x-auto">
-                    <pre className="text-sm font-mono">
-{`<?php
-$url = '${apiUrl}?token=YOUR_TOKEN';
-
-$ch = curl_init();
-curl_setopt($ch, CURLOPT_URL, $url);
-curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-curl_setopt($ch, CURLOPT_HTTPHEADER, [
-    'Content-Type: application/json'
-]);
-
-$response = curl_exec($ch);
-curl_close($ch);
-
-$data = json_decode($response, true);
-print_r($data);
-?>`}</pre>
-                  </div>
-                </TabsContent>
+                {examples.map(({ id, label, code }) => (
+                  <TabsContent key={id} value={id} className="flex flex-col gap-4">
+                    <div className="flex items-center justify-between">
+                      <h3 className="font-semibold">{label} 请求示例</h3>
+                      <Button size="sm" variant="outline" onClick={() => copyText(code)}>
+                        <Copy data-icon="inline-start" />复制
+                      </Button>
+                    </div>
+                    <pre className="overflow-x-auto rounded-md bg-foreground p-4 text-sm text-background">{code}</pre>
+                  </TabsContent>
+                ))}
               </Tabs>
             </div>
           </main>

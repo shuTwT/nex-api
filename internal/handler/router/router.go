@@ -17,7 +17,6 @@ import (
 	"github.com/shuTwT/nex-api/internal/handler/dashboard"
 	"github.com/shuTwT/nex-api/internal/handler/gateway"
 	"github.com/shuTwT/nex-api/internal/handler/marketplace"
-	"github.com/shuTwT/nex-api/internal/handler/mcpgateway"
 	"github.com/shuTwT/nex-api/internal/handler/membership"
 	"github.com/shuTwT/nex-api/internal/handler/oauth"
 	"github.com/shuTwT/nex-api/internal/handler/payment"
@@ -33,7 +32,6 @@ import (
 	servicedashboard "github.com/shuTwT/nex-api/internal/service/dashboard"
 	servicegateway "github.com/shuTwT/nex-api/internal/service/gateway"
 	servicemarketplace "github.com/shuTwT/nex-api/internal/service/marketplace"
-	servicemcpgateway "github.com/shuTwT/nex-api/internal/service/mcpgateway"
 	servicemembership "github.com/shuTwT/nex-api/internal/service/membership"
 	serviceoauth "github.com/shuTwT/nex-api/internal/service/oauth"
 	servicepayment "github.com/shuTwT/nex-api/internal/service/payment"
@@ -52,7 +50,6 @@ type Dependencies struct {
 	APITokens     *serviceauthz.TokenService
 	Audit         *serviceaccounts.AuditService
 	APIService    *servicecatalog.APIService
-	MCPService    *servicecatalog.MCPService
 	Payment       *servicepayment.Service
 	Schedule      *serviceschedule.Service
 	Transforms    servicegateway.Transformer
@@ -71,7 +68,6 @@ type Dependencies struct {
 	Membership  *servicemembership.MembershipService
 	Redemption  *servicemembership.RedemptionService
 	Upload      *serviceupload.Service
-	McpLedger   *servicemcpgateway.EntCreditLedger
 }
 
 type Config struct {
@@ -93,8 +89,8 @@ func BuildRouter(ctx context.Context, cfg Config, deps Dependencies) (chi.Router
 		return nil, fmt.Errorf("router: auth: %w", err)
 	}
 
-	// --- catalog:apis / categories / mcp-services ---
-	catalogHandler, err := catalog.NewHandler(deps.APIService, deps.Categories, deps.MCPService)
+	// --- catalog:apis / categories ---
+	catalogHandler, err := catalog.NewHandler(deps.APIService, deps.Categories)
 	if err != nil {
 		return nil, fmt.Errorf("router: catalog handler: %w", err)
 	}
@@ -156,7 +152,7 @@ func BuildRouter(ctx context.Context, cfg Config, deps Dependencies) (chi.Router
 		return nil, fmt.Errorf("router: oauth: %w", err)
 	}
 
-	// --- API 网关 / MCP 网关 ---
+	// --- API 网关 ---
 	gatewayHandler, err := gateway.New(gateway.Options{
 		APIs:       deps.APIService,
 		Tokens:     deps.APITokens,
@@ -171,15 +167,6 @@ func BuildRouter(ctx context.Context, cfg Config, deps Dependencies) (chi.Router
 	}
 	if err := gatewayHandler.RegisterRoutes(mux); err != nil {
 		return nil, fmt.Errorf("router: gateway routes: %w", err)
-	}
-	if err := mcpgateway.RegisterRoutes(mux, mcpgateway.Services{
-		Authenticator: deps.APITokens,
-		Catalog:       deps.MCPService,
-		Credits:       deps.McpLedger,
-		Audits:        deps.Audit,
-		Stats:         deps.StatsStore,
-	}, mcpgateway.HandlerOptions{Logger: deps.Logger}); err != nil {
-		return nil, fmt.Errorf("router: mcp gateway routes: %w", err)
 	}
 
 	return mux, nil

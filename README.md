@@ -1,6 +1,6 @@
 # Nex API
 
-Nex API 是一个由 Go 后端和 Vite 前端组成的 API 管理与 MCP 服务平台。Go 服务提供认证、API/MCP 网关、支付、用量统计与管理 API；Vite 应用提供公开站点和管理控制台。
+Nex API 是一个由 Go 后端和 Vite 前端组成的 API 管理平台。Go 服务提供认证、API 网关、支付、用量统计与管理 API；Vite 应用提供公开站点和管理控制台。
 
 ## 项目结构
 
@@ -56,6 +56,14 @@ make build-backend PLATFORMS="linux/amd64"    # 自定义后端构建矩阵
 ```
 
 HTTP 文档源位于 `cmd/server/swagger.go` 的 Swaggo 注释。`make generate` 使用 Swaggo 生成 Swagger 2 文档，通过 `swagger2openapi` 转换为 `openapi/openapi.yaml`，再由 `openapi-typescript` 生成 `frontend/src/api/generated/schema.ts`；运行时使用 `openapi-fetch`。`test/contract/manifest.json` 仅用于回归校验已记录的接口覆盖范围。
+
+## 网关鉴权与计费
+
+通过 `/api/v1/{alias}` 调用接口时，将 `Authorization` 请求头设为 `Bearer`、一个空格和 API Token。请勿把令牌放入 URL。
+
+网关先预扣积分，结算时在同一数据库事务中更新调用记录和接口的累计调用次数。收到上游 HTTP 响应并完成处理后会结算，包括上游返回 4xx 或 5xx 的情况。连接失败、超时或脚本处理失败会触发退款。
+
+服务启动时及此后每分钟检查一次预扣记录。仍处于 `reserved` 状态且已满 5 分钟的记录会自动退款并标为 `failed`。该检查独立于 `CRON_ENABLED`。启用定时任务后，`stats_sync` 会按成功结算记录补齐偏低的累计调用次数，保留更高的历史计数。Redis 用于近期趋势，清空 Redis 不会覆盖数据库中的累计调用次数。
 
 ## 配置
 

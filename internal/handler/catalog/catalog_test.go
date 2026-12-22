@@ -27,7 +27,7 @@ func TestHandler_rejectsUnknownJSONFields(t *testing.T) {
 }
 func TestCatalogRoutesRequireAdmin(t *testing.T) {
 	mux := newCatalogMux(t)
-	for _, path := range []string{"/api/apis", "/api/categories", "/api/mcp-services"} {
+	for _, path := range []string{"/api/apis", "/api/categories"} {
 		t.Run(path, func(t *testing.T) {
 			for _, test := range []struct {
 				name, role string
@@ -52,7 +52,7 @@ func TestCatalogRoutesRequireAdmin(t *testing.T) {
 }
 func TestCatalogRoutes_acceptAllFiltersAndEmptyStats(t *testing.T) {
 	mux := newCatalogMux(t)
-	for _, path := range []string{"/api/apis/stats", "/api/apis?category=all&search=&status=all&page=1&limit=10", "/api/mcp-services?type=all&search=&status=all&page=1&limit=10"} {
+	for _, path := range []string{"/api/apis/stats", "/api/apis?category=all&search=&status=all&page=1&limit=10"} {
 		t.Run(path, func(t *testing.T) {
 			response := httptest.NewRecorder()
 			mux.ServeHTTP(response, adminRequest(http.MethodGet, path, ""))
@@ -90,11 +90,7 @@ func newCatalogMux(t *testing.T) chi.Router {
 	if err != nil {
 		t.Fatal(err)
 	}
-	mcp, err := servicecatalog.NewMCPService(client)
-	if err != nil {
-		t.Fatal(err)
-	}
-	handler, err := NewHandler(apis, categories, mcp)
+	handler, err := NewHandler(apis, categories)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -70,7 +70,7 @@ type RequestBody<O extends OperationName> =
     : never;
 
 type OpMethod<O extends OperationName> = (typeof operations)[O][0];
-type ReadsPayload<O extends OperationName> = OpMethod<O> extends "get" | "delete" | "options" ? true : false;
+type ReadsPayload<O extends OperationName> = OpMethod<O> extends "get" | "delete" ? true : false;
 type Payload<O extends OperationName> = ReadsPayload<O> extends true ? QueryParams<O> : RequestBody<O>;
 
 type HasPathParams<O extends OperationName> = PathParams<O> extends Record<string, never> ? false : true;
@@ -102,7 +102,7 @@ async function invoke(operation: OperationName, args: unknown[]): Promise<ApiRes
   const pathParameters = template.includes("{") && isObject(args[0]) ? (args.shift() as JsonObject) : undefined;
   const path = expandPath(template, pathParameters);
   const payload = args[0];
-  const options = method === "get" || method === "delete" || method === "options"
+  const options = method === "get" || method === "delete"
     ? { params: payload === undefined ? undefined : { query: payload } }
     : { body: payload };
   const response = await (typedApi as unknown as Record<string, (route: string, options: unknown) => Promise<{ data?: unknown; error?: unknown }>>)[method.toUpperCase()](path, options);

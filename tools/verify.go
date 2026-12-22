@@ -12,7 +12,7 @@ var coreTables = []string{
 	"User", "Account", "Session", "VerificationToken", "ApiCategory", "Api",
 	"ApiParameter", "ApiResponse", "ApiUsage", "SubscriptionPlan", "Subscription",
 	"ApiToken", "AuditLog", "SystemSetting", "Payment", "RedemptionCode",
-	"Advertisement", "McpService", "McpUsage",
+	"Advertisement",
 }
 
 // ForeignKeyViolation is one row returned by PRAGMA foreign_key_check.
@@ -172,7 +172,6 @@ func domainChecksums(ctx context.Context, db *sql.DB) (map[string]string, error)
 		"credits": {
 			`SELECT id, credits FROM "User" ORDER BY id`,
 			`SELECT id, userId, apiId, credits, status, createdAt FROM "ApiUsage" ORDER BY id`,
-			`SELECT id, userId, mcpId, credits, status, createdAt FROM "McpUsage" ORDER BY id`,
 		},
 		"tokens": {
 			`SELECT id, userId, name, token, permissions, lastUsedAt, expiresAt, isActive, createdAt, updatedAt FROM "ApiToken" ORDER BY id`,
