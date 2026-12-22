@@ -1,45 +1,47 @@
 {
-  "version": 1,
   "skills": {
     "next-best-practices": {
+      "computedHash": "",
       "source": "vercel-labs/next-skills",
-      "sourceType": "github",
-      "computedHash": "515ba75178bd44875812d9a560bdf14651f86709f89cf1d4f209638e879807f3"
+      "sourceType": "github"
     },
     "next-cache-components": {
+      "computedHash": "",
       "source": "vercel-labs/next-skills",
-      "sourceType": "github",
-      "computedHash": "a94b83ddcd2ff1c30722577f693b1bfe32f2e1a83abdd6c08c2d6cc6753b53c8"
+      "sourceType": "github"
     },
     "prisma-cli": {
+      "computedHash": "",
       "source": "prisma/skills",
-      "sourceType": "github",
-      "computedHash": "500f80cfb0bebbaf7ef60645b43eb126e6489d6a1a2a592983c37a3ef8a789b5"
+      "sourceType": "github"
     },
     "prisma-client-api": {
+      "computedHash": "",
       "source": "prisma/skills",
-      "sourceType": "github",
-      "computedHash": "ea94a5efcd3240e45c389bcdadd4613643245d226ffe1318c396e3b3edeb72ee"
+      "sourceType": "github"
     },
     "prisma-database-setup": {
+      "computedHash": "",
       "source": "prisma/skills",
-      "sourceType": "github",
-      "computedHash": "b05e88d284c4a754d3624697c2f749e21f7da3fc1f4319b6658df318e84b0dd9"
+      "sourceType": "github"
     },
     "prisma-driver-adapter-implementation": {
+      "computedHash": "",
       "source": "prisma/skills",
-      "sourceType": "github",
-      "computedHash": "866755316f6d86e743dd4ea08411fd3a9be52d34e9cf58db174d97eca56f4e8e"
+      "sourceType": "github"
     },
     "prisma-upgrade-v7": {
+      "computedHash": "",
       "source": "prisma/skills",
-      "sourceType": "github",
-      "computedHash": "a3944954fcaabe06285ad866ca7ba19de0a8ab73ff988cbccd795a7694ecdcd6"
+      "sourceType": "github"
     },
     "shadcn": {
-      "source": "shadcn/ui",
-      "sourceType": "github",
-      "computedHash": "1ec42c9b918b315d8e5c6c856b78c3c4725fc93dea30b9b7e9975c69848fcce6"
+      "commit": "b37b8de86abf8da35698ac8a0249118959330ed6",
+      "computedHash": "837ecde5b9364a0fd9b8c422c00476e7b3e962d94d6380d6a203d5b6913463ed",
+      "skillPath": "skills/shadcn/SKILL.md",
+      "source": "shadcn-ui/ui",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }
