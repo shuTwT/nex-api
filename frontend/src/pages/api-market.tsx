@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { useState } from "react";
+import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -18,7 +18,8 @@ import {
   Sparkles,
 } from "lucide-react";
 import { InlineAd } from "@/components/ads";
-import { api, responseData } from "@/lib/api";
+import { useMarketplace, type MarketFilter } from "@/hooks/use-marketplace";
+import { MarketPagination } from "@/components/market-pagination";
 import { AdPosition } from "@/types/ad-position";
 
 interface MarketplaceApi {
@@ -37,6 +38,7 @@ interface MarketplaceApi {
 }
 
 interface MarketplaceStats {
+  categories: MarketFilter[];
   totalApis: number;
   freeApis: number;
   paidApis: number;
@@ -44,61 +46,16 @@ interface MarketplaceStats {
 }
 
 export default function ApiMarketPage() {
-  const [searchParams] = useSearchParams();
-  const initialQuery = searchParams.get("q") || "";
-
-  const [apis, setApis] = useState<MarketplaceApi[]>([]);
-  const [stats, setStats] = useState<MarketplaceStats | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [selectedCategory, setSelectedCategory] = useState("全部");
-  const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
-  const [sortBy, setSortBy] = useState("popular");
-
-  async function loadData() {
-    setIsLoading(true);
-    const [apisResult, statsResult] = await Promise.all([
-      api.marketplace_apis_route_get(),
-      api.marketplace_stats_route_get(),
-    ]);
-
-    const apisData = responseData<MarketplaceApi[]>(apisResult);
-    if (apisData) setApis(apisData);
-
-    const statsData = responseData<MarketplaceStats>(statsResult);
-    if (statsData) setStats(statsData);
-
-    setIsLoading(false);
-  }
-
-  useEffect(() => {
-    loadData();
-  }, []);
-
-  const categories = [{ name: "全部", icon: Grid3x3, count: stats?.totalApis || 0 }];
-
-  const uniqueCategories = [...new Set(apis.map((item) => item.category))];
-  uniqueCategories.forEach((cat) => {
-    categories.push({
-      name: cat,
-      icon: Sparkles,
-      count: apis.filter((item) => item.category === cat).length,
-    });
-  });
-
-  const filteredAPIs = apis.filter((item) => {
-    const matchCategory = selectedCategory === "全部" || item.category === selectedCategory;
-    const matchSearch =
-      item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.description.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchCategory && matchSearch;
-  });
-
-  const sortedAPIs = [...filteredAPIs].sort((a, b) => {
-    if (sortBy === "popular") return b.totalCallCount - a.totalCallCount;
-    if (sortBy === "calls") return b.todayCallCount - a.todayCallCount;
-    return 0;
-  });
+  const {
+    stats, isLoading, error, searchQuery, setSearchQuery, submitSearch,
+    selectedCategory, setSelectedCategory, sortBy, setSortBy,
+    items, total, pagination,
+  } = useMarketplace<MarketplaceApi, MarketplaceStats>("api");
+  const categories = [
+    { id: "", name: "全部", icon: Grid3x3, count: stats?.totalApis ?? 0 },
+    ...(stats?.categories ?? []).map(c => ({ ...c, icon: Sparkles })),
+  ];
 
   return (
     <>
@@ -121,21 +78,21 @@ export default function ApiMarketPage() {
             </div>
 
             <div className="w-full max-w-2xl">
-              <div className="flex gap-2">
+              <form className="flex gap-2" onSubmit={event => { event.preventDefault(); submitSearch(); }}>
                 <div className="relative flex-1">
                   <Search className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
                   <Input
                     type="text"
-                    placeholder="搜索 API、分类或标签..."
+                    placeholder="搜索 API 名称、别名或描述..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="pl-10 h-12 bg-white text-slate-900 placeholder:text-slate-400 border border-slate-200 shadow-md focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
                   />
                 </div>
-                <Button size="lg" className="h-12 px-8 bg-blue-600 hover:bg-blue-700">
+                <Button type="submit" size="lg" className="h-12 px-8 bg-blue-600 hover:bg-blue-700">
                   搜索
                 </Button>
-              </div>
+              </form>
             </div>
 
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 w-full max-w-3xl mt-8">
@@ -171,10 +128,10 @@ export default function ApiMarketPage() {
               <div className="space-y-2">
                 {categories.map((category) => (
                   <button
-                    key={category.name}
-                    onClick={() => setSelectedCategory(category.name)}
+                    key={category.id}
+                    onClick={() => setSelectedCategory(category.id)}
                     className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm transition-colors cursor-pointer ${
-                      selectedCategory === category.name
+                      selectedCategory === category.id
                         ? "bg-blue-50 text-blue-600"
                         : "text-gray-600 hover:bg-gray-50"
                     }`}
@@ -199,7 +156,7 @@ export default function ApiMarketPage() {
               <div className="space-y-3 text-sm">
                 <div className="flex items-center gap-2 text-gray-600">
                   <Flame className="h-4 w-4 text-orange-500" />
-                  <span>热门分类：{uniqueCategories[0] || "暂无"}</span>
+                  <span>热门分类：{categories[1]?.name || "暂无"}</span>
                 </div>
                 <div className="flex items-center gap-2 text-gray-600">
                   <CheckCircle className="h-4 w-4 text-green-500" />
@@ -215,11 +172,11 @@ export default function ApiMarketPage() {
             <InlineAd size="lg" position={AdPosition.SIDEBAR_BOTTOM} />
           </aside>
 
-          <main className="space-y-6">
+          <main id="market-results" className="scroll-mt-20 space-y-6">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-4">
                 <div className="text-sm text-gray-500">
-                  找到 <span className="font-semibold text-gray-900">{sortedAPIs.length}</span> 个 API
+                  找到 <span className="font-semibold text-gray-900">{total}</span> 个 API
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="text-sm text-gray-500">排序：</span>
@@ -268,7 +225,12 @@ export default function ApiMarketPage() {
               <div className="flex items-center justify-center py-12">
                 <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />
               </div>
-            ) : sortedAPIs.length === 0 ? (
+            ) : error ? (
+              <div role="alert" className="flex items-center justify-center gap-3 py-12">
+                加载失败，请重试
+                <Button variant="outline" onClick={submitSearch}>重试</Button>
+              </div>
+            ) : items.length === 0 ? (
               <div className="text-center py-12">
                 <Zap className="h-12 w-12 text-slate-300 mx-auto mb-4" />
                 <h3 className="text-lg font-medium text-slate-900 mb-2">暂无 API</h3>
@@ -276,7 +238,7 @@ export default function ApiMarketPage() {
               </div>
             ) : viewMode === "grid" ? (
               <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                {sortedAPIs.map((item) => (
+                {items.map((item) => (
                   <div key={item.id}>
                     <Link to={`/api-detail?id=${item.id}`}>
                       <Card className="group hover:shadow-lg transition-all cursor-pointer border-0 shadow-md h-full">
@@ -327,7 +289,7 @@ export default function ApiMarketPage() {
               </div>
             ) : (
               <div className="space-y-4">
-                {sortedAPIs.map((item) => (
+                {items.map((item) => (
                   <Link key={item.id} to={`/api-detail?id=${item.id}`}>
                     <Card className="group hover:shadow-lg transition-all cursor-pointer border-0 shadow-md">
                       <CardContent className="p-6">
@@ -381,6 +343,7 @@ export default function ApiMarketPage() {
                 ))}
               </div>
             )}
+            {!isLoading && <MarketPagination {...pagination} />}
           </main>
         </div>
       </div>

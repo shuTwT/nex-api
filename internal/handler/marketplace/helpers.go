@@ -13,6 +13,7 @@ import (
 type pageOptions struct {
 	page     int
 	limit    int
+	sort     string
 	search   string
 	category string
 }
@@ -30,5 +31,9 @@ func parsePage(r *http.Request, defaultLimit, maxLimit int) (pageOptions, error)
 	if err != nil || limit > maxLimit {
 		return pageOptions{}, appRuntime.NewValidationError(appRuntime.FieldError{Field: "limit", Reason: fmt.Sprintf("must be between 1 and %d", maxLimit)})
 	}
-	return pageOptions{page: page, limit: limit, search: strings.TrimSpace(query.Get("search")), category: strings.TrimSpace(query.Get("category"))}, nil
+	sort := query.Get("sort")
+	if sort != "" && sort != "popular" && sort != "calls" {
+		return pageOptions{}, appRuntime.NewValidationError(appRuntime.FieldError{Field: "sort", Reason: "must be popular or calls"})
+	}
+	return pageOptions{sort: sort, page: page, limit: limit, search: strings.TrimSpace(query.Get("search")), category: strings.TrimSpace(query.Get("category"))}, nil
 }

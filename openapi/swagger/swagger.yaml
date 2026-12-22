@@ -544,6 +544,30 @@ definitions:
       userCount:
         type: integer
     type: object
+  model.MarketplaceAPIStats:
+    properties:
+      categories:
+        items:
+          $ref: '#/definitions/model.MarketplaceFilter'
+        type: array
+      freeApis:
+        type: integer
+      paidApis:
+        type: integer
+      totalApis:
+        type: integer
+      totalCallCount:
+        type: integer
+    type: object
+  model.MarketplaceFilter:
+    properties:
+      count:
+        type: integer
+      id:
+        type: string
+      name:
+        type: string
+    type: object
   model.MarketplaceMCPResp:
     properties:
       category:
@@ -576,6 +600,25 @@ definitions:
         type: string
       userCount:
         type: integer
+    type: object
+  model.MarketplaceMCPStats:
+    properties:
+      categories:
+        items:
+          $ref: '#/definitions/model.MarketplaceFilter'
+        type: array
+      freeServices:
+        type: integer
+      paidServices:
+        type: integer
+      totalCallCount:
+        type: integer
+      totalServices:
+        type: integer
+      types:
+        items:
+          $ref: '#/definitions/model.MarketplaceFilter'
+        type: array
     type: object
   model.MarketplaceMCPTool:
     properties:
@@ -2893,6 +2936,13 @@ paths:
         in: query
         name: search
         type: string
+      - description: popular (total calls) or calls (last 24 hours)
+        enum:
+        - popular
+        - calls
+        in: query
+        name: sort
+        type: string
       - description: category
         in: query
         name: category
@@ -2979,9 +3029,20 @@ paths:
         in: query
         name: limit
         type: integer
+      - description: popular (total calls) or calls (last 24 hours)
+        enum:
+        - popular
+        - calls
+        in: query
+        name: sort
+        type: string
       - description: category
         in: query
         name: category
+        type: string
+      - description: search
+        in: query
+        name: search
         type: string
       - description: type
         in: query
@@ -3100,10 +3161,7 @@ paths:
             - $ref: '#/definitions/main.SwaggerEnvelope'
             - properties:
                 data:
-                  additionalProperties:
-                    format: int64
-                    type: integer
-                  type: object
+                  $ref: '#/definitions/model.MarketplaceMCPStats'
               type: object
         "400":
           description: Bad Request
@@ -3133,10 +3191,7 @@ paths:
             - $ref: '#/definitions/main.SwaggerEnvelope'
             - properties:
                 data:
-                  additionalProperties:
-                    format: int64
-                    type: integer
-                  type: object
+                  $ref: '#/definitions/model.MarketplaceAPIStats'
               type: object
         "400":
           description: Bad Request

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,7 +18,8 @@ import {
   Sparkles,
 } from "lucide-react";
 import { InlineAd } from "@/components/ads";
-import { api, responseData } from "@/lib/api";
+import { useMarketplace, type MarketFilter } from "@/hooks/use-marketplace";
+import { MarketPagination } from "@/components/market-pagination";
 import { AdPosition } from "@/types/ad-position";
 
 interface MarketplaceMcpService {
@@ -37,6 +38,8 @@ interface MarketplaceMcpService {
 }
 
 interface MarketplaceStats {
+  categories: MarketFilter[];
+  types: MarketFilter[];
   totalServices: number;
   freeServices: number;
   paidServices: number;
@@ -50,64 +53,18 @@ const TYPE_LABELS: Record<string, string> = {
 };
 
 export default function McpMarketPage() {
-  const [services, setServices] = useState<MarketplaceMcpService[]>([]);
-  const [stats, setStats] = useState<MarketplaceStats | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [selectedType, setSelectedType] = useState("全部");
-  const [selectedCategory, setSelectedCategory] = useState("全部");
-  const [searchQuery, setSearchQuery] = useState("");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
-  const [sortBy, setSortBy] = useState("popular");
-
-  async function loadData() {
-    setIsLoading(true);
-    const [servicesResult, statsResult] = await Promise.all([
-      api.marketplace_mcp_services_route_get(),
-      api.marketplace_mcp_stats_route_get(),
-    ]);
-
-    const servicesData = responseData<MarketplaceMcpService[]>(servicesResult);
-    if (servicesData) setServices(servicesData);
-
-    const statsData = responseData<MarketplaceStats>(statsResult);
-    if (statsData) setStats(statsData);
-
-    setIsLoading(false);
-  }
-
-  useEffect(() => {
-    loadData();
-  }, []);
-
-  const types = [{ name: "全部", icon: Grid3x3, count: stats?.totalServices || 0 }];
-
-  const uniqueTypes = [...new Set(services.map((s) => s.type))];
-  uniqueTypes.forEach((t) => {
-    types.push({
-      name: TYPE_LABELS[t] || t,
-      icon: Sparkles,
-      count: services.filter((s) => s.type === t).length,
-    });
-  });
-
-  const categories = ["全部", ...Array.from(new Set(services.map((s) => s.category))).filter(Boolean)];
-
-  const filteredServices = services.filter((s) => {
-    const matchType =
-      selectedType === "全部" || (TYPE_LABELS[s.type] || s.type) === selectedType;
-    const matchCategory = selectedCategory === "全部" || s.category === selectedCategory;
-    const matchSearch =
-      s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      s.identifier.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      s.description.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchType && matchCategory && matchSearch;
-  });
-
-  const sortedServices = [...filteredServices].sort((a, b) => {
-    if (sortBy === "popular") return b.totalCallCount - a.totalCallCount;
-    if (sortBy === "calls") return b.todayCallCount - a.todayCallCount;
-    return 0;
-  });
+  const {
+    stats, isLoading, error, searchQuery, setSearchQuery, submitSearch,
+    selectedCategory, setSelectedCategory, sortBy, setSortBy,
+    selectedType, setSelectedType,
+    items, total, pagination,
+  } = useMarketplace<MarketplaceMcpService, MarketplaceStats>("mcp");
+  const types = [
+    { id: "", name: "全部", icon: Grid3x3, count: stats?.totalServices ?? 0 },
+    ...(stats?.types ?? []).map(t => ({ ...t, name: TYPE_LABELS[t.id] || t.name, icon: Sparkles })),
+  ];
+  const categories = [{ id: "", name: "全部" }, ...(stats?.categories ?? [])];
 
   return (
     <>
@@ -130,7 +87,7 @@ export default function McpMarketPage() {
             </div>
 
             <div className="w-full max-w-2xl">
-              <div className="flex gap-2">
+              <form className="flex gap-2" onSubmit={event => { event.preventDefault(); submitSearch(); }}>
                 <div className="relative flex-1">
                   <Search className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
                   <Input
@@ -141,13 +98,13 @@ export default function McpMarketPage() {
                     className="pl-10 h-12 bg-white text-slate-900 placeholder:text-slate-400 border border-slate-200 shadow-md focus:border-purple-500 focus:ring-2 focus:ring-purple-200"
                   />
                 </div>
-                <Button
+                <Button type="submit"
                   size="lg"
                   className="h-12 px-8 bg-purple-600 hover:bg-purple-700"
                 >
                   搜索
                 </Button>
-              </div>
+              </form>
             </div>
 
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 w-full max-w-3xl mt-8">
@@ -189,10 +146,10 @@ export default function McpMarketPage() {
               <div className="space-y-2">
                 {types.map((type) => (
                   <button
-                    key={type.name}
-                    onClick={() => setSelectedType(type.name)}
+                    key={type.id}
+                    onClick={() => setSelectedType(type.id)}
                     className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm transition-colors cursor-pointer ${
-                      selectedType === type.name
+                      selectedType === type.id
                         ? "bg-purple-50 text-purple-600"
                         : "text-gray-600 hover:bg-gray-50"
                     }`}
@@ -217,15 +174,15 @@ export default function McpMarketPage() {
               <div className="space-y-2">
                 {categories.map((category) => (
                   <button
-                    key={category}
-                    onClick={() => setSelectedCategory(category)}
+                    key={category.id}
+                    onClick={() => setSelectedCategory(category.id)}
                     className={`w-full text-left px-3 py-2 rounded-md text-sm transition-colors cursor-pointer ${
-                      selectedCategory === category
+                      selectedCategory === category.id
                         ? "bg-purple-50 text-purple-600"
                         : "text-gray-600 hover:bg-gray-50"
                     }`}
                   >
-                    {category}
+                    {category.name}
                   </button>
                 ))}
               </div>
@@ -241,7 +198,7 @@ export default function McpMarketPage() {
                   <Flame className="h-4 w-4 text-orange-500" />
                   <span>
                     热门类型：
-                    {TYPE_LABELS[uniqueTypes[0] || ""] || uniqueTypes[0] || "暂无"}
+                    {types[1]?.name || "暂无"}
                   </span>
                 </div>
                 <div className="flex items-center gap-2 text-gray-600">
@@ -258,13 +215,13 @@ export default function McpMarketPage() {
             <InlineAd size="lg" position={AdPosition.SIDEBAR_BOTTOM} />
           </aside>
 
-          <main className="space-y-6">
+          <main id="market-results" className="scroll-mt-20 space-y-6">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-4">
                 <div className="text-sm text-gray-500">
                   找到{" "}
                   <span className="font-semibold text-gray-900">
-                    {sortedServices.length}
+                    {total}
                   </span>{" "}
                   个 MCP 服务
                 </div>
@@ -315,7 +272,12 @@ export default function McpMarketPage() {
               <div className="flex items-center justify-center py-12">
                 <div className="h-8 w-8 animate-spin rounded-full border-4 border-purple-600 border-t-transparent" />
               </div>
-            ) : sortedServices.length === 0 ? (
+            ) : error ? (
+              <div role="alert" className="flex items-center justify-center gap-3 py-12">
+                加载失败，请重试
+                <Button variant="outline" onClick={submitSearch}>重试</Button>
+              </div>
+            ) : items.length === 0 ? (
               <div className="text-center py-12">
                 <Plug className="h-12 w-12 text-slate-300 mx-auto mb-4" />
                 <h3 className="text-lg font-medium text-slate-900 mb-2">
@@ -325,7 +287,7 @@ export default function McpMarketPage() {
               </div>
             ) : viewMode === "grid" ? (
               <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                {sortedServices.map((svc) => (
+                {items.map((svc) => (
                   <Link key={svc.id} to={`/mcp-detail/${encodeURIComponent(svc.id)}`}>
                     <Card className="group hover:shadow-lg transition-all cursor-pointer border-0 shadow-md h-full">
                       <CardContent className="p-6 space-y-4">
@@ -384,7 +346,7 @@ export default function McpMarketPage() {
               </div>
             ) : (
               <div className="space-y-4">
-                {sortedServices.map((svc) => (
+                {items.map((svc) => (
                   <Link key={svc.id} to={`/mcp-detail/${encodeURIComponent(svc.id)}`}>
                   <Card
                     key={svc.id}
@@ -451,6 +413,7 @@ export default function McpMarketPage() {
                 ))}
               </div>
             )}
+            {!isLoading && <MarketPagination {...pagination} />}
           </main>
         </div>
       </div>

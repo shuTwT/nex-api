@@ -1812,6 +1812,18 @@ export interface components {
             updatedAt?: string;
             userCount?: number;
         };
+        "model.MarketplaceAPIStats": {
+            categories?: components["schemas"]["model.MarketplaceFilter"][];
+            freeApis?: number;
+            paidApis?: number;
+            totalApis?: number;
+            totalCallCount?: number;
+        };
+        "model.MarketplaceFilter": {
+            count?: number;
+            id?: string;
+            name?: string;
+        };
         "model.MarketplaceMCPResp": {
             category?: string;
             createdAt?: string;
@@ -1828,6 +1840,14 @@ export interface components {
             type?: string;
             updatedAt?: string;
             userCount?: number;
+        };
+        "model.MarketplaceMCPStats": {
+            categories?: components["schemas"]["model.MarketplaceFilter"][];
+            freeServices?: number;
+            paidServices?: number;
+            totalCallCount?: number;
+            totalServices?: number;
+            types?: components["schemas"]["model.MarketplaceFilter"][];
         };
         "model.MarketplaceMCPTool": {
             description?: string;
@@ -4483,6 +4503,8 @@ export interface operations {
                 limit?: number;
                 /** @description search */
                 search?: string;
+                /** @description popular (total calls) or calls (last 24 hours) */
+                sort?: "popular" | "calls";
                 /** @description category */
                 category?: string;
             };
@@ -4593,8 +4615,12 @@ export interface operations {
                 page?: number;
                 /** @description limit */
                 limit?: number;
+                /** @description popular (total calls) or calls (last 24 hours) */
+                sort?: "popular" | "calls";
                 /** @description category */
                 category?: string;
+                /** @description search */
+                search?: string;
                 /** @description type */
                 type?: string;
             };
@@ -4748,9 +4774,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["main.SwaggerEnvelope"] & {
-                        data?: {
-                            [key: string]: number;
-                        };
+                        data?: components["schemas"]["model.MarketplaceMCPStats"];
                     };
                 };
             };
@@ -4799,9 +4823,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["main.SwaggerEnvelope"] & {
-                        data?: {
-                            [key: string]: number;
-                        };
+                        data?: components["schemas"]["model.MarketplaceAPIStats"];
                     };
                 };
             };

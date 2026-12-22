@@ -1926,6 +1926,14 @@ paths:
           name: search
           schema:
             type: string
+        - description: popular (total calls) or calls (last 24 hours)
+          in: query
+          name: sort
+          schema:
+            type: string
+            enum:
+              - popular
+              - calls
         - description: category
           in: query
           name: category
@@ -2028,9 +2036,22 @@ paths:
           name: limit
           schema:
             type: integer
+        - description: popular (total calls) or calls (last 24 hours)
+          in: query
+          name: sort
+          schema:
+            type: string
+            enum:
+              - popular
+              - calls
         - description: category
           in: query
           name: category
+          schema:
+            type: string
+        - description: search
+          in: query
+          name: search
           schema:
             type: string
         - description: type
@@ -2167,10 +2188,7 @@ paths:
                   - $ref: "#/components/schemas/main.SwaggerEnvelope"
                   - properties:
                       data:
-                        additionalProperties:
-                          format: int64
-                          type: integer
-                        type: object
+                        $ref: "#/components/schemas/model.MarketplaceMCPStats"
                     type: object
         "400":
           description: Bad Request
@@ -2206,10 +2224,7 @@ paths:
                   - $ref: "#/components/schemas/main.SwaggerEnvelope"
                   - properties:
                       data:
-                        additionalProperties:
-                          format: int64
-                          type: integer
-                        type: object
+                        $ref: "#/components/schemas/model.MarketplaceAPIStats"
                     type: object
         "400":
           description: Bad Request
@@ -6530,6 +6545,30 @@ components:
         userCount:
           type: integer
       type: object
+    model.MarketplaceAPIStats:
+      properties:
+        categories:
+          items:
+            $ref: "#/components/schemas/model.MarketplaceFilter"
+          type: array
+        freeApis:
+          type: integer
+        paidApis:
+          type: integer
+        totalApis:
+          type: integer
+        totalCallCount:
+          type: integer
+      type: object
+    model.MarketplaceFilter:
+      properties:
+        count:
+          type: integer
+        id:
+          type: string
+        name:
+          type: string
+      type: object
     model.MarketplaceMCPResp:
       properties:
         category:
@@ -6562,6 +6601,25 @@ components:
           type: string
         userCount:
           type: integer
+      type: object
+    model.MarketplaceMCPStats:
+      properties:
+        categories:
+          items:
+            $ref: "#/components/schemas/model.MarketplaceFilter"
+          type: array
+        freeServices:
+          type: integer
+        paidServices:
+          type: integer
+        totalCallCount:
+          type: integer
+        totalServices:
+          type: integer
+        types:
+          items:
+            $ref: "#/components/schemas/model.MarketplaceFilter"
+          type: array
       type: object
     model.MarketplaceMCPTool:
       properties:

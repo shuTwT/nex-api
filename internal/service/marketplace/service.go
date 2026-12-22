@@ -5,8 +5,6 @@ import (
 	"context"
 	"fmt"
 
-	"entgo.io/ent/dialect/sql"
-
 	"github.com/shuTwT/nex-api/ent"
 	"github.com/shuTwT/nex-api/ent/api"
 	"github.com/shuTwT/nex-api/ent/mcpservice"
@@ -25,6 +23,7 @@ type ListOptions struct {
 	Search   string
 	Category string
 	Type     string
+	Sort     string
 }
 
 // Service owns marketplace queries; the handler only adapts HTTP.
@@ -65,20 +64,34 @@ func (s *Service) ListAPIs(ctx context.Context, options ListOptions) ([]APIView,
 	if options.Category != "" && options.Category != "all" {
 		query = query.Where(api.CategoryId(options.Category))
 	}
-	total, err := query.Count(ctx)
+	matches, err := query.Clone().Select(api.FieldID, api.FieldAlias, api.FieldCallCount).All(ctx)
 	if err != nil {
-		return nil, 0, fmt.Errorf("count marketplace APIs: %w", err)
+		return nil, 0, fmt.Errorf("rank marketplace APIs: %w", err)
 	}
-	items, err := query.WithCategory().Order(api.ByCallCount(sql.OrderDesc())).Offset((options.Page - 1) * options.Limit).Limit(options.Limit).All(ctx)
+	snapshot := s.snapshot(ctx)
+	rows := make([]candidate, len(matches))
+	for i, item := range matches {
+		rows[i] = candidate{id: item.ID, key: item.Alias, calls: canonicalOrDatabase(snapshot.APIs, item.Alias, int64(item.CallCount))}
+	}
+	ids, recent := rankedPage(ctx, rows, options, s.stats.RecentAPICalls)
+	views := make([]APIView, 0, len(ids))
+	if len(ids) == 0 {
+		return views, len(rows), nil
+	}
+	items, err := query.Where(api.IDIn(ids...)).WithCategory().All(ctx)
 	if err != nil {
 		return nil, 0, fmt.Errorf("list marketplace APIs: %w", err)
 	}
-	snapshot := s.snapshot(ctx)
-	views := make([]APIView, 0, len(items))
+	byID := make(map[string]*ent.Api, len(items))
 	for _, item := range items {
-		views = append(views, s.toAPIView(ctx, item, snapshot, false))
+		byID[item.ID] = item
 	}
-	return views, total, nil
+	for _, id := range ids {
+		if item := byID[id]; item != nil {
+			views = append(views, s.toAPIView(item, snapshot, false, recent[item.Alias]))
+		}
+	}
+	return views, len(rows), nil
 }
 
 // GetAPI returns one active API by ID.
@@ -87,30 +100,34 @@ func (s *Service) GetAPI(ctx context.Context, id string) (APIView, error) {
 	if err != nil {
 		return APIView{}, err
 	}
-	return s.toAPIView(ctx, item, s.snapshot(ctx), true), nil
+	trend, _ := s.stats.APIRequestTrend(ctx, item.Alias, 24)
+	return s.toAPIView(item, s.snapshot(ctx), true, sumInt64(trend)), nil
 }
 
 // APIStats returns aggregate API counts.
-func (s *Service) APIStats(ctx context.Context) (map[string]int64, error) {
-	base := s.db.Api.Query().Where(api.IsActive(true))
-	total, err := base.Count(ctx)
+func (s *Service) APIStats(ctx context.Context) (model.MarketplaceAPIStats, error) {
+	var result model.MarketplaceAPIStats
+	items, err := s.db.Api.Query().Where(api.IsActive(true)).Select(api.FieldPricing, api.FieldAlias, api.FieldCategoryId, api.FieldCallCount).WithCategory().All(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("count marketplace APIs: %w", err)
-	}
-	free, err := s.db.Api.Query().Where(api.IsActive(true), api.Pricing(0)).Count(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("count free marketplace APIs: %w", err)
-	}
-	items, err := base.All(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("sum marketplace API calls: %w", err)
+		return result, fmt.Errorf("marketplace API stats: %w", err)
 	}
 	snapshot := s.snapshot(ctx)
-	var calls int64
+	categories := filters{}
+
 	for _, item := range items {
-		calls += canonicalOrDatabase(snapshot.APIs, item.Alias, int64(item.CallCount))
+		if item.Pricing == 0 {
+			result.FreeAPIs++
+		}
+		result.TotalCallCount += canonicalOrDatabase(snapshot.APIs, item.Alias, int64(item.CallCount))
+		if c := item.Edges.Category; c != nil {
+			categories.add(c.ID, c.Name)
+		}
 	}
-	return map[string]int64{"totalApis": int64(total), "freeApis": int64(free), "paidApis": int64(total - free), "totalCallCount": calls}, nil
+	result.TotalAPIs = len(items)
+	result.PaidAPIs = len(items) - result.FreeAPIs
+	result.Categories = categories.sorted()
+
+	return result, nil
 }
 
 // ListMCP returns a page of active marketplace MCP services.
@@ -119,26 +136,42 @@ func (s *Service) ListMCP(ctx context.Context, options ListOptions) ([]MCPView, 
 	if options.Search != "" {
 		query = query.Where(mcpservice.Or(mcpservice.NameContainsFold(options.Search), mcpservice.IdentifierContainsFold(options.Search), mcpservice.DescriptionContainsFold(options.Search)))
 	}
-	if options.Category != "" && options.Category != "all" {
+	if options.Category == "uncategorized" {
+		query = query.Where(mcpservice.CategoryIdIsNil())
+	} else if options.Category != "" && options.Category != "all" {
 		query = query.Where(mcpservice.CategoryId(options.Category))
 	}
 	if options.Type != "" && options.Type != "all" {
 		query = query.Where(mcpservice.Type(options.Type))
 	}
-	total, err := query.Count(ctx)
+	matches, err := query.Clone().Select(mcpservice.FieldID, mcpservice.FieldIdentifier, mcpservice.FieldCallCount).All(ctx)
 	if err != nil {
-		return nil, 0, fmt.Errorf("count marketplace MCP services: %w", err)
-	}
-	items, err := query.WithCategory().Order(mcpservice.ByCallCount(sql.OrderDesc())).Offset((options.Page - 1) * options.Limit).Limit(options.Limit).All(ctx)
-	if err != nil {
-		return nil, 0, fmt.Errorf("list marketplace MCP services: %w", err)
+		return nil, 0, fmt.Errorf("rank marketplace MCPs: %w", err)
 	}
 	snapshot := s.snapshot(ctx)
-	views := make([]MCPView, 0, len(items))
-	for _, item := range items {
-		views = append(views, s.toMCPView(ctx, item, snapshot, false))
+	rows := make([]candidate, len(matches))
+	for i, item := range matches {
+		rows[i] = candidate{id: item.ID, key: item.Identifier, calls: canonicalOrDatabase(snapshot.MCPs, item.Identifier, int64(item.CallCount))}
 	}
-	return views, total, nil
+	ids, recent := rankedPage(ctx, rows, options, s.stats.RecentMCPCalls)
+	views := make([]MCPView, 0, len(ids))
+	if len(ids) == 0 {
+		return views, len(rows), nil
+	}
+	items, err := query.Where(mcpservice.IDIn(ids...)).WithCategory().All(ctx)
+	if err != nil {
+		return nil, 0, fmt.Errorf("list marketplace MCPs: %w", err)
+	}
+	byID := make(map[string]*ent.McpService, len(items))
+	for _, item := range items {
+		byID[item.ID] = item
+	}
+	for _, id := range ids {
+		if item := byID[id]; item != nil {
+			views = append(views, s.toMCPView(item, snapshot, false, recent[item.Identifier]))
+		}
+	}
+	return views, len(rows), nil
 }
 
 // GetMCP returns one active MCP service by ID.
@@ -147,42 +180,49 @@ func (s *Service) GetMCP(ctx context.Context, id string) (MCPView, error) {
 	if err != nil {
 		return MCPView{}, err
 	}
-	return s.toMCPView(ctx, item, s.snapshot(ctx), true), nil
+	trend, _ := s.stats.MCPRequestTrend(ctx, item.Identifier, 24)
+	return s.toMCPView(item, s.snapshot(ctx), true, sumInt64(trend)), nil
 }
 
 // MCPStats returns aggregate MCP service counts.
-func (s *Service) MCPStats(ctx context.Context) (map[string]int64, error) {
-	items, err := s.db.McpService.Query().Where(mcpservice.IsActive(true)).All(ctx)
+func (s *Service) MCPStats(ctx context.Context) (model.MarketplaceMCPStats, error) {
+	var result model.MarketplaceMCPStats
+	items, err := s.db.McpService.Query().Where(mcpservice.IsActive(true)).Select(mcpservice.FieldPricing, mcpservice.FieldIdentifier, mcpservice.FieldCategoryId, mcpservice.FieldCallCount, mcpservice.FieldType).WithCategory().All(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("list marketplace MCP services: %w", err)
-	}
-	free := 0
-	for _, item := range items {
-		if item.Pricing == 0 {
-			free++
-		}
+		return result, fmt.Errorf("marketplace MCP stats: %w", err)
 	}
 	snapshot := s.snapshot(ctx)
-	var calls int64
+	categories := filters{}
+	types := filters{}
 	for _, item := range items {
-		calls += canonicalOrDatabase(snapshot.MCPs, item.Identifier, int64(item.CallCount))
+		if item.Pricing == 0 {
+			result.FreeServices++
+		}
+		result.TotalCallCount += canonicalOrDatabase(snapshot.MCPs, item.Identifier, int64(item.CallCount))
+		if c := item.Edges.Category; c != nil {
+			categories.add(c.ID, c.Name)
+		} else {
+			categories.add("uncategorized", "未分类")
+		}
+		types.add(item.Type, item.Type)
 	}
-	total := len(items)
-	return map[string]int64{"totalServices": int64(total), "freeServices": int64(free), "paidServices": int64(total - free), "totalCallCount": calls}, nil
+	result.TotalServices = len(items)
+	result.PaidServices = len(items) - result.FreeServices
+	result.Categories = categories.sorted()
+	result.Types = types.sorted()
+	return result, nil
 }
 
-func (s *Service) toAPIView(ctx context.Context, item *ent.Api, snapshot stats.Snapshot, detail bool) APIView {
-	trend, _ := s.stats.APIRequestTrend(ctx, item.Alias, 24)
-	return APIView{ID: item.ID, Name: item.Name, Description: item.Description, Alias: item.Alias, Endpoint: item.Endpoint, Method: item.Method, Pricing: item.Pricing, Category: item.Edges.Category.Name, IsFree: item.Pricing == 0, IsActive: detail && item.IsActive, TodayCallCount: sumInt64(trend), UserCount: countAPIUsers(snapshot.UserAPIs, item.Alias), TotalCallCount: canonicalOrDatabase(snapshot.APIs, item.Alias, int64(item.CallCount)), CreatedAt: item.CreatedAt.UTC().Format(timeFormat), UpdatedAt: item.UpdatedAt.UTC().Format(timeFormat)}
+func (s *Service) toAPIView(item *ent.Api, snapshot stats.Snapshot, detail bool, recent int64) APIView {
+	return APIView{ID: item.ID, Name: item.Name, Description: item.Description, Alias: item.Alias, Endpoint: item.Endpoint, Method: item.Method, Pricing: item.Pricing, Category: item.Edges.Category.Name, IsFree: item.Pricing == 0, IsActive: detail && item.IsActive, TodayCallCount: recent, UserCount: countAPIUsers(snapshot.UserAPIs, item.Alias), TotalCallCount: canonicalOrDatabase(snapshot.APIs, item.Alias, int64(item.CallCount)), CreatedAt: item.CreatedAt.UTC().Format(timeFormat), UpdatedAt: item.UpdatedAt.UTC().Format(timeFormat)}
 }
 
-func (s *Service) toMCPView(ctx context.Context, item *ent.McpService, snapshot stats.Snapshot, detail bool) MCPView {
-	trend, _ := s.stats.MCPRequestTrend(ctx, item.Identifier, 24)
+func (s *Service) toMCPView(item *ent.McpService, snapshot stats.Snapshot, detail bool, recent int64) MCPView {
 	category := "未分类"
 	if item.Edges.Category != nil {
 		category = item.Edges.Category.Name
 	}
-	return MCPView{ID: item.ID, Name: item.Name, Identifier: item.Identifier, Category: category, Description: item.Description, Documentation: item.Documentation, Type: item.Type, Pricing: item.Pricing, IsFree: item.Pricing == 0, IsActive: detail && item.IsActive, TodayCallCount: sumInt64(trend), UserCount: countMCPUsers(snapshot.UserMCPs, item.Identifier), TotalCallCount: canonicalOrDatabase(snapshot.MCPs, item.Identifier, int64(item.CallCount)), CreatedAt: item.CreatedAt.UTC().Format(timeFormat), UpdatedAt: item.UpdatedAt.UTC().Format(timeFormat)}
+	return MCPView{ID: item.ID, Name: item.Name, Identifier: item.Identifier, Category: category, Description: item.Description, Documentation: item.Documentation, Type: item.Type, Pricing: item.Pricing, IsFree: item.Pricing == 0, IsActive: detail && item.IsActive, TodayCallCount: recent, UserCount: countMCPUsers(snapshot.UserMCPs, item.Identifier), TotalCallCount: canonicalOrDatabase(snapshot.MCPs, item.Identifier, int64(item.CallCount)), CreatedAt: item.CreatedAt.UTC().Format(timeFormat), UpdatedAt: item.UpdatedAt.UTC().Format(timeFormat)}
 }
 
 const timeFormat = "2006-01-02T15:04:05.000Z"

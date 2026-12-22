@@ -41,3 +41,26 @@ type MarketplaceMCPTool struct {
 	Description string         `json:"description,omitempty"`
 	InputSchema map[string]any `json:"inputSchema,omitempty"`
 }
+
+type MarketplaceFilter struct {
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	Count int    `json:"count"`
+}
+
+type MarketplaceAPIStats struct {
+	TotalAPIs      int                 `json:"totalApis"`
+	FreeAPIs       int                 `json:"freeApis"`
+	PaidAPIs       int                 `json:"paidApis"`
+	TotalCallCount int64               `json:"totalCallCount"`
+	Categories     []MarketplaceFilter `json:"categories"`
+}
+
+type MarketplaceMCPStats struct {
+	TotalServices  int                 `json:"totalServices"`
+	FreeServices   int                 `json:"freeServices"`
+	PaidServices   int                 `json:"paidServices"`
+	TotalCallCount int64               `json:"totalCallCount"`
+	Categories     []MarketplaceFilter `json:"categories"`
+	Types          []MarketplaceFilter `json:"types"`
+}

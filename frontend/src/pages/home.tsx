@@ -12,7 +12,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { api, responseData } from "@/lib/api";
+import { api, pageData, responseData } from "@/lib/api";
 
 interface MarketplaceApi {
   id: string;
@@ -69,13 +69,13 @@ export default function HomePage() {
   async function loadData() {
     setIsLoading(true);
     const [apisResult, statsResult, announcementResult] = await Promise.all([
-      api.marketplace_apis_route_get(),
+      api.marketplace_apis_route_get({ limit: 5, sort: "popular" }),
       api.marketplace_stats_route_get(),
       api.system_settings_announcement_route_get(),
     ]);
 
-    const apisData = responseData<MarketplaceApi[]>(apisResult);
-    if (apisData) setApis(apisData);
+    const apisData = pageData<MarketplaceApi>(apisResult);
+    if (apisData) setApis(apisData.list);
 
     const statsData = responseData<MarketplaceStats>(statsResult);
     if (statsData) setStats(statsData);
@@ -216,7 +216,7 @@ export default function HomePage() {
           </div>
         ) : (
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {apis.slice(0, 5).map((apiItem) => (
+            {apis.map((apiItem) => (
               <div key={apiItem.id}>
                 <Link to={`/api-detail?id=${apiItem.id}`}>
                   <Card className="group hover:shadow-lg transition-all cursor-pointer border-0 shadow-md h-full">

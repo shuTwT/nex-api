@@ -43,6 +43,7 @@ func RegisterRoutes(mux chi.Router, handler *Handler) error {
 // @Param page query integer false "page"
 // @Param limit query integer false "limit"
 // @Param search query string false "search"
+// @Param sort query string false "popular (total calls) or calls (last 24 hours)" Enums(popular,calls)
 // @Param category query string false "category"
 // @Failure 400 {object} main.SwaggerEnvelope
 // @Failure 401 {object} main.SwaggerEnvelope
@@ -55,7 +56,7 @@ func (h *Handler) listAPIs(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	views, total, err := h.service.ListAPIs(r.Context(), servicemarketplace.ListOptions{
-		Page: options.page, Limit: options.limit,
+		Page: options.page, Limit: options.limit, Sort: options.sort,
 		Search: options.search, Category: options.category,
 	})
 	if err != nil {
@@ -92,7 +93,7 @@ func (h *Handler) getAPI(w http.ResponseWriter, r *http.Request) {
 // @ID marketplace_stats_route_get
 // @Tags marketplace
 // @Produce json
-// @Success 200 {object} main.SwaggerEnvelope{data=map[string]int64}
+// @Success 200 {object} main.SwaggerEnvelope{data=model.MarketplaceAPIStats}
 // @Failure 400 {object} main.SwaggerEnvelope
 // @Failure 401 {object} main.SwaggerEnvelope
 // @Failure 500 {object} main.SwaggerEnvelope
@@ -115,7 +116,9 @@ func (h *Handler) apiStats(w http.ResponseWriter, r *http.Request) {
 // @Success 200 {object} main.SwaggerEnvelope{data=main.SwaggerPage{list=[]model.MarketplaceMCPResp}}
 // @Param page query integer false "page"
 // @Param limit query integer false "limit"
+// @Param sort query string false "popular (total calls) or calls (last 24 hours)" Enums(popular,calls)
 // @Param category query string false "category"
+// @Param search query string false "search"
 // @Param type query string false "type"
 // @Failure 400 {object} main.SwaggerEnvelope
 // @Failure 401 {object} main.SwaggerEnvelope
@@ -128,8 +131,8 @@ func (h *Handler) listMCP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	views, total, err := h.service.ListMCP(r.Context(), servicemarketplace.ListOptions{
-		Page: options.page, Limit: options.limit,
-		Search: options.search, Category: strings.TrimSpace(r.URL.Query().Get("category")), Type: strings.TrimSpace(r.URL.Query().Get("type")),
+		Page: options.page, Limit: options.limit, Sort: options.sort,
+		Search: options.search, Category: options.category, Type: strings.TrimSpace(r.URL.Query().Get("type")),
 	})
 	if err != nil {
 		appRuntime.WriteError(w, r, err)
@@ -184,7 +187,7 @@ func (h *Handler) listMCPTools(w http.ResponseWriter, r *http.Request) {
 // @ID marketplace_mcp_stats_route_get
 // @Tags marketplace
 // @Produce json
-// @Success 200 {object} main.SwaggerEnvelope{data=map[string]int64}
+// @Success 200 {object} main.SwaggerEnvelope{data=model.MarketplaceMCPStats}
 // @Failure 400 {object} main.SwaggerEnvelope
 // @Failure 401 {object} main.SwaggerEnvelope
 // @Failure 500 {object} main.SwaggerEnvelope
