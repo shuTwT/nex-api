@@ -67,7 +67,7 @@ export function RedemptionCodeForm({
       disabled={isLoading}
       initialValues={{ type: "subscription", count: 1 }}
     >
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-x-4 md:grid-cols-2">
         <Form.Item
           name="type"
           label="兑换码类型"

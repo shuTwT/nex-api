@@ -5,17 +5,19 @@ import { Zap, LogOut } from "lucide-react";
 import { AuthModal } from "@/components/auth-modal";
 import { useAuth } from "@/hooks/use-auth";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { Footer } from "@/components/footer";
 
 export function PublicLayout() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const location = useLocation();
   const pathname = location.pathname;
+  const isConsole = pathname === "/console" || pathname.startsWith("/console/");
   const isReference = pathname === "/api-detail";
   const { user, isAuthenticated, logout } = useAuth();
 
   const isActive = (path: string) => {
     if (path === "/console") {
-      return pathname.startsWith("/console");
+      return isConsole;
     }
     return pathname === path || (isReference && path === "/api-market");
   };
@@ -25,9 +27,9 @@ export function PublicLayout() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className={isConsole ? "flex h-dvh flex-col" : "flex min-h-screen flex-col"}>
       {/* Header */}
-      <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur">
+      <header className="sticky top-0 z-50 w-full shrink-0 border-b bg-background/95 backdrop-blur">
         <div className="container relative flex h-14 items-center px-4 md:px-6 mx-auto">
           <Link to="/" aria-label="NexApi 首页" className="absolute left-2 flex items-center gap-2 sm:left-4">
             <div className="h-8 w-8 rounded-lg bg-blue-600 flex items-center justify-center">
@@ -105,24 +107,10 @@ export function PublicLayout() {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1">
+      <main className="min-h-0 flex-1">
         <Outlet />
+        {!isConsole && <Footer />}
       </main>
-
-      {/* Footer */}
-      <footer className="border-t bg-background">
-        <div className="container px-4 py-8 md:px-6 mx-auto">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-2">
-              <div className="h-6 w-6 rounded bg-blue-600 flex items-center justify-center">
-                <Zap className="h-4 w-4 text-white" />
-              </div>
-              <span className="text-sm font-semibold">NexApi 聚合管理系统</span>
-            </div>
-            <p className="text-sm text-gray-500">© 2026 NexApi. All rights reserved.</p>
-          </div>
-        </div>
-      </footer>
 
       {/* Auth Modal */}
       <AuthModal open={authModalOpen} onOpenChange={setAuthModalOpen} />

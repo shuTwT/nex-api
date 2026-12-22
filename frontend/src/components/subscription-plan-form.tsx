@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, Card, Checkbox, Form, Input, InputNumber, Select } from "antd";
+import { Alert, Checkbox, Form, Input, InputNumber, Select } from "antd";
 import { api, isOk } from "@/lib/api";
 
 interface SubscriptionPlan {
@@ -71,68 +71,66 @@ export function SubscriptionPlanForm({
         isActive: plan?.isActive ?? true,
       }}
     >
-      <Card styles={{ body: { padding: 24 } }}>
-        <div className="grid gap-4 md:grid-cols-2">
-          <Form.Item
-            name="title"
-            label="套餐标题"
-            rules={[{ required: true, message: "请输入套餐标题" }]}
-          >
-            <Input placeholder="例如：基础版、专业版" />
-          </Form.Item>
-          <Form.Item
-            name="price"
-            label="价格"
-            rules={[{ required: true, message: "请输入价格" }]}
-          >
-            <InputNumber
-              min={0}
-              step={0.01}
-              className="w-full"
-              placeholder="例如：99.99"
-            />
-          </Form.Item>
-          <Form.Item
-            name="totalCredits"
-            label="开通时发放的积分"
-            rules={[{ required: true, message: "请输入总积分" }]}
-          >
-            <InputNumber min={0} className="w-full" placeholder="例如：1000" />
-          </Form.Item>
-          <Form.Item name="sortOrder" label="排序">
-            <InputNumber
-              min={0}
-              className="w-full"
-              placeholder="数字越小越靠前"
-            />
-          </Form.Item>
-          <Form.Item
-            name="validityDuration"
-            label="有效期时长"
-            rules={[{ required: true, message: "请输入有效期时长" }]}
-          >
-            <InputNumber min={1} className="w-full" placeholder="例如：30" />
-          </Form.Item>
-          <Form.Item
-            name="validityUnit"
-            label="有效期单位"
-            rules={[{ required: true, message: "请选择有效期单位" }]}
-          >
-            <Select
-              options={[
-                { value: "day", label: "天" },
-                { value: "week", label: "周" },
-                { value: "month", label: "月" },
-                { value: "year", label: "年" },
-              ]}
-            />
-          </Form.Item>
-        </div>
-        <Form.Item name="isActive" valuePropName="checked">
-          <Checkbox>启用</Checkbox>
+      <div className="grid gap-x-4 md:grid-cols-2">
+        <Form.Item
+          name="title"
+          label="套餐标题"
+          rules={[{ required: true, message: "请输入套餐标题" }]}
+        >
+          <Input placeholder="例如：基础版、专业版" />
         </Form.Item>
-        {error && <Alert type="error" message={error} showIcon />}
-      </Card>
+        <Form.Item
+          name="price"
+          label="价格"
+          rules={[{ required: true, message: "请输入价格" }]}
+        >
+          <InputNumber
+            min={0}
+            step={0.01}
+            className="w-full"
+            placeholder="例如：99.99"
+          />
+        </Form.Item>
+        <Form.Item
+          name="totalCredits"
+          label="开通时发放的积分"
+          rules={[{ required: true, message: "请输入总积分" }]}
+        >
+          <InputNumber min={0} className="w-full" placeholder="例如：1000" />
+        </Form.Item>
+        <Form.Item name="sortOrder" label="排序">
+          <InputNumber
+            min={0}
+            className="w-full"
+            placeholder="数字越小越靠前"
+          />
+        </Form.Item>
+        <Form.Item
+          name="validityDuration"
+          label="有效期时长"
+          rules={[{ required: true, message: "请输入有效期时长" }]}
+        >
+          <InputNumber min={1} className="w-full" placeholder="例如：30" />
+        </Form.Item>
+        <Form.Item
+          name="validityUnit"
+          label="有效期单位"
+          rules={[{ required: true, message: "请选择有效期单位" }]}
+        >
+          <Select
+            options={[
+              { value: "day", label: "天" },
+              { value: "week", label: "周" },
+              { value: "month", label: "月" },
+              { value: "year", label: "年" },
+            ]}
+          />
+        </Form.Item>
+      </div>
+      <Form.Item name="isActive" valuePropName="checked">
+        <Checkbox>启用</Checkbox>
+      </Form.Item>
+      {error && <Alert type="error" message={error} showIcon />}
     </Form>
   );
 }

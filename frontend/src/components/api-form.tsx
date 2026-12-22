@@ -133,7 +133,7 @@ export function ApiForm({ apiItem, categories, onClose, onSuccess, formId }: Api
             key: "basic",
             label: "基本信息",
             children: (
-              <div className="mt-4 space-y-4">
+              <div className="mt-4">
                 <Form.Item
                   name="name"
                   label="接口名称"
@@ -184,7 +184,7 @@ export function ApiForm({ apiItem, categories, onClose, onSuccess, formId }: Api
                 >
                   <Input placeholder="如：https://api.openai.com/v1/chat/completions" />
                 </Form.Item>
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div className="grid grid-cols-1 gap-x-4 md:grid-cols-2">
                   <Form.Item
                     name="method"
                     label="请求方法"
@@ -237,7 +237,7 @@ export function ApiForm({ apiItem, categories, onClose, onSuccess, formId }: Api
             key: "pre-script",
             label: "预处理脚本",
             children: (
-              <div className="mt-4 space-y-4">
+              <div className="mt-4">
                 <Form.Item
                   name="preScript"
                   label="预处理脚本"
@@ -267,7 +267,7 @@ export function ApiForm({ apiItem, categories, onClose, onSuccess, formId }: Api
             key: "post-script",
             label: "后处理脚本",
             children: (
-              <div className="mt-4 space-y-4">
+              <div className="mt-4">
                 <Form.Item
                   name="postScript"
                   label="后处理脚本"

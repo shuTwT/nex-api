@@ -13,6 +13,9 @@ export const config = {
   apiUrl: getEnv("VITE_API_BASE_URL"),
   /** Public application URL. */
   appUrl: getEnv("VITE_APP_URL", "http://localhost:3000"),
+  /** Public regulatory registration numbers displayed in the footer. */
+  icpNumber: getEnv("VITE_ICP_NUMBER"),
+  publicSecurityNumber: getEnv("VITE_PUBLIC_SECURITY_NUMBER"),
 } as const;
 
 export type AppConfig = typeof config;
