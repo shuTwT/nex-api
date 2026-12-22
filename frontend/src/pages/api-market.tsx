@@ -243,7 +243,7 @@ export default function ApiMarketPage() {
                   <div key={item.id}>
                     <Link to={`/api-detail?id=${item.id}`}>
                       <Card className="group hover:shadow-lg transition-all cursor-pointer border-0 shadow-md h-full">
-                        <CardContent className="p-6 space-y-4">
+                        <CardContent className="space-y-4">
                           <div className="flex items-start justify-between">
                             <div className="flex items-center gap-2">
                               <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
@@ -289,11 +289,11 @@ export default function ApiMarketPage() {
                 ))}
               </div>
             ) : (
-              <div className="space-y-4">
+              <div className="flex flex-col gap-4">
                 {items.map((item) => (
                   <Link key={item.id} to={`/api-detail?id=${item.id}`}>
                     <Card className="group hover:shadow-lg transition-all cursor-pointer border-0 shadow-md">
-                      <CardContent className="p-6">
+                      <CardContent>
                         <div className="flex items-start justify-between gap-4">
                           <div className="min-w-0 flex-1 space-y-3">
                             <div className="flex items-center gap-2">

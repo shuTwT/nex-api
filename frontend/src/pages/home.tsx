@@ -221,7 +221,7 @@ export default function HomePage() {
               <div key={apiItem.id}>
                 <Link to={`/api-detail?id=${apiItem.id}`}>
                   <Card className="group hover:shadow-lg transition-all cursor-pointer border-0 shadow-md h-full">
-                    <CardContent className="p-6 space-y-4">
+                    <CardContent className="space-y-4">
                       <div className="flex items-start justify-between">
                         <div className="flex items-center gap-2">
                           <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">

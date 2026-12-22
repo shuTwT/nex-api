@@ -48,7 +48,7 @@ export function useMarketplace<Item, Stats>() {
     let active = true;
     setIsLoading(true);
     setError(false);
-    api.marketplace_apis_route_get({ ...query, limit: 20 }).then(res => {
+    api.marketplace_apis_route_get({ ...query, limit: 12 }).then(res => {
       if (!active) return;
       const data = pageData<Item>(res);
       if (!data) throw new Error(res.msg);

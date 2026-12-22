@@ -60,7 +60,7 @@ export default function PaymentResultPage() {
   return (
     <div className="container px-4 py-16 md:px-6 mx-auto">
       <Card className="max-w-md mx-auto">
-        <CardContent className="p-8 text-center space-y-6">
+        <CardContent className="text-center space-y-6">
           <div className="flex justify-center">
             {isSuccess ? (
               <CheckCircle2 className="h-20 w-20 text-green-500" />

@@ -51,7 +51,7 @@ export default function TermsPage() {
         <div className="max-w-3xl mx-auto space-y-6">
           {sections.map((section, index) => (
             <Card key={section.title} className="border border-slate-200 shadow-sm">
-              <CardContent className="p-6">
+              <CardContent>
                 <div className="flex items-start gap-3">
                   <div className="flex-shrink-0 w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-sm font-semibold text-blue-600">
                     {index + 1}

@@ -128,7 +128,7 @@ export default function PaymentPage() {
     return (
       <div className="container px-4 py-16 md:px-6 mx-auto">
         <Card className="max-w-md mx-auto">
-          <CardContent className="p-8 text-center">
+          <CardContent className="text-center">
             <XCircle className="h-16 w-16 text-red-500 mx-auto mb-4" />
             <h2 className="text-xl font-bold mb-2">出错了</h2>
             <p className="text-slate-600 mb-4">{error}</p>
