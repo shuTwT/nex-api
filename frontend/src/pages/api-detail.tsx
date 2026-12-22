@@ -1,611 +1,497 @@
+import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
 import {
-  Book,
-  Code,
   ArrowLeft,
-  Link as LinkIcon,
-  Tag,
-  Info,
-  Send,
-  RotateCcw,
-  AlertTriangle,
-  CheckCircle,
-  Copy,
-  Users,
-  Zap,
+  BookOpen,
+  ChevronRight,
+  CircleAlert,
+  CodeXml,
+  ListTree,
+  LockKeyhole,
+  Search,
+  X,
 } from "lucide-react";
-import { useState, useEffect } from "react";
-import { api, responseData } from "@/lib/api";
+import { ApiDebugger, CopyButton } from "@/components/api-debugger";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { api, unwrap, type PageData } from "@/lib/api";
+import {
+  formatExample,
+  formatPrice,
+  locations,
+  type ResponseField,
+  type RequestField,
+} from "@/lib/api-description";
 import { config } from "@/lib/config";
-import { formatExample, formatPrice, locations, type ApiDocumentation, type ResponseField, type RequestField } from "@/lib/api-description";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { gatewayExamples } from "@/lib/gateway-examples";
-import { toast } from "sonner";
+import { gatewayExamples, gatewayRequest, initialDraft, type GatewayApi } from "@/lib/gateway-examples";
+import { cn } from "@/lib/utils";
 
-async function copyText(text: string) {
-  try {
-    await navigator.clipboard.writeText(text);
-    toast.success("已复制");
-  } catch {
-    toast.error("复制失败，请手动选择内容复制");
-  }
-}
-
-interface ApiDetail extends ApiDocumentation {
+interface Entry {
   id: string;
   name: string;
-  description: string;
-  alias: string;
-  method: string;
-  pricing: number;
   category: string;
-  isFree: boolean;
-  isActive: boolean;
+  method: string;
+  alias: string;
+}
+interface Detail extends Entry, GatewayApi {
+  description: string;
   todayCallCount: number;
-  userCount: number;
   totalCallCount: number;
-  createdAt: Date;
-  updatedAt: Date;
+  userCount: number;
 }
 
-function FieldTable({ rows, request = false }: { rows: (RequestField | ResponseField)[]; request?: boolean }) {
+function Method({ value }: { value: string }) {
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>{request ? "参数名" : "字段名"}</TableHead>
-          <TableHead>类型</TableHead>
-          {request && <TableHead>必填</TableHead>}
-          {request && <TableHead>默认值</TableHead>}
-          <TableHead>示例值</TableHead>
-          <TableHead>说明</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {rows.map(row => (
-          <TableRow key={row.name}>
-            <TableCell className="max-w-60 whitespace-normal [overflow-wrap:anywhere]"><code>{row.name}</code></TableCell>
-            <TableCell>{row.type}</TableCell>
-            {"required" in row && <TableCell><Badge variant={row.required ? "default" : "outline"}>{row.required ? "必填" : "可选"}</Badge></TableCell>}
-            {"required" in row && <TableCell>{row.defaultValue || "—"}</TableCell>}
-            <TableCell className="max-w-48 whitespace-pre-wrap [overflow-wrap:anywhere]"><code>{row.example || "—"}</code></TableCell>
-            <TableCell className="min-w-32 whitespace-pre-wrap leading-6 [overflow-wrap:anywhere]">{row.description || "—"}</TableCell>
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+    <span
+      className={cn(
+        "shrink-0 font-mono text-[11px] font-bold tracking-wide",
+        value === "GET" ? "text-[var(--http-read)]" : "text-[var(--http-write)]",
+      )}
+    >
+      {value}
+    </span>
   );
 }
 
-export default function ApiDetailPage() {
-  const [searchParams] = useSearchParams();
-  const apiId = searchParams.get("id");
-  const [apiDetail, setApiDetail] = useState<ApiDetail | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [expanded, setExpanded] = useState(false);
-  const [activeSection, setActiveSection] = useState("detail");
-
+function Directory({ current }: { current: string }) {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [entries, setEntries] = useState<Entry[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const [retry, setRetry] = useState(0);
   useEffect(() => {
-    let current = true;
-    setExpanded(false);
-    setApiDetail(null);
-    setIsLoading(Boolean(apiId));
-    if (!apiId) return;
-    api.marketplace_apis_id_route_get({ id: apiId })
-      .then(result => { if (current) setApiDetail(responseData<ApiDetail>(result)); })
-      .catch(() => { if (current) toast.error("接口文档加载失败，请稍后重试"); })
-      .finally(() => { if (current) setIsLoading(false); });
-    return () => { current = false; };
-  }, [apiId]);
-
-  useEffect(() => {
-    const handleScroll = () => {
-      const sections = ["detail", "request", "request-example", "response", "response-example", "error-codes", "examples"];
-      const scrollPosition = window.scrollY + 100;
-
-      for (const section of sections) {
-        const element = document.getElementById(section);
-        if (element) {
-          const offsetTop = element.offsetTop;
-          const offsetHeight = element.offsetHeight;
-
-          if (scrollPosition >= offsetTop && scrollPosition < offsetTop + offsetHeight) {
-            setActiveSection(section);
-            break;
-          }
-        }
+    let active = true;
+    async function load() {
+      setLoading(true);
+      setError(false);
+      const items = new Map<string, Entry>();
+      for (let page = 1; active; page++) {
+        const result = unwrap<PageData<Entry>>(
+          await api.marketplace_apis_route_get({ page, limit: 20, sort: "popular" }),
+        );
+        if (!active) return;
+        for (const item of result.list) items.set(item.id, item);
+        setEntries(Array.from(items.values()));
+        if (page >= result.totalPages || !result.list.length) break;
       }
-    };
-
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
-
-  const scrollToSection = (sectionId: string) => {
-    const element = document.getElementById(sectionId);
-    if (element) {
-      const offsetTop = element.offsetTop - 80;
-      window.scrollTo({
-        top: offsetTop,
-        behavior: "smooth",
-      });
     }
-  };
-
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center py-12">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />
-      </div>
-    );
+    load()
+      .catch(() => {
+        if (active) setError(true);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [retry]);
+  useEffect(() => {
+    if (loading || search) return;
+    const frame = requestAnimationFrame(() => {
+      const link = document.querySelector(
+        open
+          ? '[data-slot="sheet-content"] a[aria-current="page"]'
+          : '.api-reference nav a[aria-current="page"]',
+      );
+      link?.scrollIntoView({ block: "nearest" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [current, open, loading, search]);
+  const groups = new Map<string, Entry[]>();
+  const term = search.trim().toLowerCase();
+  for (const item of entries) {
+    if (![item.name, item.category, item.alias, item.method].some((s) => s.toLowerCase().includes(term)))
+      continue;
+    if (!groups.has(item.category)) groups.set(item.category, []);
+    groups.get(item.category)!.push(item);
   }
-
-  if (!apiDetail) {
-    return (
-      <div className="flex flex-col items-center justify-center py-12">
-        <AlertTriangle className="h-12 w-12 text-slate-300 mb-4" />
-        <h3 className="text-lg font-medium text-slate-900 mb-2">API 不存在</h3>
-        <p className="text-slate-500 mb-4">请检查 API ID 是否正确</p>
-        <Link to="/api-market">
-          <Button>
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            返回 API 市场
+  const content = (
+    <div className="flex h-full min-h-0 flex-col gap-5">
+      <div className="relative">
+        <Search className="absolute top-2 left-2.5 size-4 text-muted-foreground" />
+        <Input
+          className="px-8"
+          aria-label="搜索接口"
+          placeholder="搜索接口或分类"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+        />
+        {search && (
+          <Button
+            size="icon-xs"
+            variant="ghost"
+            aria-label="清空搜索"
+            className="absolute top-1 right-1"
+            onClick={() => setSearch("")}
+          >
+            <X />
           </Button>
-        </Link>
+        )}
       </div>
-    );
-  }
-
-  const summary = apiDetail.description;
-  const { apiUrl, curl, http, examples } = gatewayExamples(config.apiUrl, apiDetail.alias, apiDetail.method);
-
+      <nav aria-label="接口目录" className="flex min-h-0 flex-col gap-5 overflow-y-auto pb-6">
+        {Array.from(groups, ([group, items]) => (
+          <div key={group} className="flex flex-col gap-1">
+            <h3 className="mb-1 flex items-center justify-between px-2 text-xs font-medium text-muted-foreground">
+              {group}
+              <span className="font-mono">{items.length}</span>
+            </h3>
+            {items.map((item) => (
+              <Link
+                key={item.id}
+                to={"/api-detail?id=" + encodeURIComponent(item.id)}
+                aria-current={current === item.id ? "page" : undefined}
+                onClick={() => setOpen(false)}
+                className={cn(
+                  "flex items-center justify-between gap-2 rounded-md px-2.5 py-2 text-sm transition-colors hover:bg-muted",
+                  current === item.id && "bg-accent font-semibold text-primary",
+                )}
+              >
+                <span className="truncate" title={item.name}>
+                  {item.name}
+                </span>
+                <Method value={item.method} />
+              </Link>
+            ))}
+          </div>
+        ))}
+        {loading && <Skeleton className="h-16" />}
+        {error ? (
+          <Button variant="outline" onClick={() => setRetry((n) => n + 1)}>
+            目录加载失败，重试
+          </Button>
+        ) : (
+          !loading && !groups.size && <p className="text-sm text-muted-foreground">没有匹配的接口</p>
+        )}
+      </nav>
+    </div>
+  );
   return (
     <>
-      <section className="relative bg-gradient-to-br from-blue-50 via-white to-blue-50">
-        <div className="absolute inset-0 overflow-hidden">
-          <div className="absolute -top-40 -left-40 w-80 h-80 bg-blue-100/50 rounded-full blur-3xl"></div>
-          <div className="absolute top-40 right-20 w-96 h-96 bg-blue-50/50 rounded-full blur-3xl"></div>
-        </div>
-        <div className="container relative px-4 py-8 md:px-6 mx-auto">
-          <div className="flex flex-col items-center text-center space-y-6">
-            <div>
-              <h1 className="text-4xl md:text-5xl font-bold mb-3 text-slate-900">
-                {apiDetail.name}
-              </h1>
-              <p className="mx-auto max-w-3xl text-base leading-7 text-muted-foreground [overflow-wrap:anywhere]">
-                {summary.length > 120 && !expanded ? summary.slice(0, 120) + "…" : summary}
-                {summary.length > 120 && (
-                  <Button variant="link" size="sm" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-                    {expanded ? "收起" : "展开简介"}
-                  </Button>
-                )}
-              </p>
-            </div>
-
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-              <div className="text-center">
-                <div className="text-sm text-slate-500 mb-1">接口状态</div>
-                <div className="flex items-center justify-center gap-1">
-                  <CheckCircle className="h-4 w-4 text-green-600" />
-                  <span className="font-semibold text-slate-700">{apiDetail.isActive ? "正常" : "停用"}</span>
-                </div>
-              </div>
-              <div className="text-center">
-                <div className="text-sm text-slate-500 mb-1">请求方式</div>
-                <Badge className="bg-blue-100 text-blue-700 border-blue-200">{apiDetail.method}</Badge>
-              </div>
-              <div className="text-center">
-                <div className="text-sm text-slate-500 mb-1">计费方式</div>
-                <div className="flex items-center justify-center gap-1">
-                  <span className="font-semibold text-slate-700">
-                    {formatPrice(apiDetail.pricing)}
-                  </span>
-                </div>
-              </div>
-              <div className="text-center">
-                <div className="text-sm text-slate-500 mb-1">近 24 小时调用</div>
-                <div className="flex items-center justify-center gap-1">
-                  <Zap className="h-4 w-4 text-blue-600" />
-                  <span className="font-semibold text-slate-700">{apiDetail.todayCallCount.toLocaleString()}</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap justify-center gap-2">
-              <Button variant="outline" size="sm" onClick={() => scrollToSection("detail")}>
-                接口详情
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => scrollToSection("request-example")}>
-                请求示例
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => scrollToSection("response-example")}>
-                响应示例
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => scrollToSection("error-codes")}>
-                错误代码
-              </Button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <div className="flex-1 container px-4 py-8 md:px-6 mx-auto">
-        <div className="grid grid-cols-1 md:grid-cols-[220px_minmax(0,1fr)] gap-6">
-          <aside className="hidden md:block">
-            <div className="sticky top-20 space-y-4">
-              <div className="rounded-lg border bg-white dark:bg-black p-4">
-                <div className="flex items-center gap-2 mb-4">
-                  <Book className="h-5 w-5 text-blue-600" />
-                  <h3 className="font-semibold">文档目录</h3>
-                </div>
-                <ScrollArea className="h-[600px]">
-                  <nav className="space-y-1">
-                    <div className="space-y-2">
-                      <div className="text-sm font-medium text-gray-700 px-3 py-1">接口信息</div>
-                      <button
-                        onClick={() => scrollToSection("detail")}
-                        className={`flex items-center gap-2 text-sm w-full text-left px-3 py-2 rounded-md transition-colors ${
-                          activeSection === "detail"
-                            ? "text-blue-600 bg-blue-50"
-                            : "text-gray-600 hover:bg-gray-50"
-                        }`}
-                      >
-                        <Info className="h-4 w-4" />
-                        接口详情
-                      </button>
-                      <button
-                        onClick={() => scrollToSection("request")}
-                        className={`flex items-center gap-2 text-sm w-full text-left px-3 py-2 rounded-md transition-colors ${
-                          activeSection === "request"
-                            ? "text-blue-600 bg-blue-50"
-                            : "text-gray-600 hover:bg-gray-50"
-                        }`}
-                      >
-                        <Send className="h-4 w-4" />
-                        请求参数
-                      </button>
-                      <button
-                        onClick={() => scrollToSection("request-example")}
-                        className={`flex items-center gap-2 text-sm w-full text-left px-3 py-2 rounded-md transition-colors ${
-                          activeSection === "request-example"
-                            ? "text-blue-600 bg-blue-50"
-                            : "text-gray-600 hover:bg-gray-50"
-                        }`}
-                      >
-                        <Send className="h-4 w-4" />
-                        请求示例
-                      </button>
-                    </div>
-                    <Separator className="my-2" />
-                    <div className="space-y-2">
-                      <div className="text-sm font-medium text-gray-700 px-3 py-1">返回信息</div>
-                      <button
-                        onClick={() => scrollToSection("response")}
-                        className={`flex items-center gap-2 text-sm w-full text-left px-3 py-2 rounded-md transition-colors ${
-                          activeSection === "response"
-                            ? "text-blue-600 bg-blue-50"
-                            : "text-gray-600 hover:bg-gray-50"
-                        }`}
-                      >
-                        <RotateCcw className="h-4 w-4" />
-                        响应参数
-                      </button>
-                      <button
-                        onClick={() => scrollToSection("response-example")}
-                        className={`flex items-center gap-2 text-sm w-full text-left px-3 py-2 rounded-md transition-colors ${
-                          activeSection === "response-example"
-                            ? "text-blue-600 bg-blue-50"
-                            : "text-gray-600 hover:bg-gray-50"
-                        }`}
-                      >
-                        <RotateCcw className="h-4 w-4" />
-                        响应示例
-                      </button>
-                      <button
-                        onClick={() => scrollToSection("error-codes")}
-                        className={`flex items-center gap-2 text-sm w-full text-left px-3 py-2 rounded-md transition-colors ${
-                          activeSection === "error-codes"
-                            ? "text-blue-600 bg-blue-50"
-                            : "text-gray-600 hover:bg-gray-50"
-                        }`}
-                      >
-                        <AlertTriangle className="h-4 w-4" />
-                        错误代码
-                      </button>
-                    </div>
-                    <Separator className="my-2" />
-                    <div className="space-y-2">
-                      <div className="text-sm font-medium text-gray-700 px-3 py-1">代码示例</div>
-                      <button
-                        onClick={() => scrollToSection("examples")}
-                        className={`flex items-center gap-2 text-sm w-full text-left px-3 py-2 rounded-md transition-colors ${
-                          activeSection === "examples"
-                            ? "text-blue-600 bg-blue-50"
-                            : "text-gray-600 hover:bg-gray-50"
-                        }`}
-                      >
-                        <Code className="h-4 w-4" />
-                        代码示例
-                      </button>
-                    </div>
-                  </nav>
-                </ScrollArea>
-              </div>
-
-              <Link to="/api-market" className="block">
-                <Button className="w-full gap-2" variant="outline">
-                  <ArrowLeft className="h-4 w-4" />
-                  返回 API 市场
-                </Button>
-              </Link>
-            </div>
-          </aside>
-
-          <main className="min-w-0 space-y-6 [overflow-wrap:anywhere]">
-            <div id="detail" className="rounded-lg border bg-white">
-              <div className="p-6 space-y-6">
-                <div>
-                  <h2 className="text-2xl font-bold flex items-center gap-2 mb-4">
-                    <Info className="h-5 w-5 text-blue-600" />
-                    接口详情
-                  </h2>
-                  <Separator />
-                </div>
-
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2 text-sm font-medium">
-                    <LinkIcon className="h-4 w-4 text-gray-500" />
-                    接口地址
-                  </div>
-                  <div className="flex gap-2">
-                    <code className="flex-1 block bg-slate-900 text-white p-3 rounded-md text-sm font-mono">
-                      {apiUrl}
-                    </code>
-                    <Button size="icon" variant="outline" className="shrink-0" aria-label="复制接口地址" onClick={() => copyText(apiUrl)}>
-                      <Copy className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2 text-sm font-medium">
-                    <Tag className="h-4 w-4 text-purple-600" />
-                    接口标签
-                  </div>
-                  <div className="flex gap-2 flex-wrap">
-                    <Badge className="bg-blue-50 text-blue-700 border-blue-200">{apiDetail.method}</Badge>
-                    <Badge className="bg-green-50 text-green-700 border-green-200">{apiDetail.category}</Badge>
-                    <Badge className={apiDetail.isActive ? "bg-green-50 text-green-700 border-green-200" : "bg-red-50 text-red-700 border-red-200"}>
-                      {apiDetail.isActive ? "正常" : "停用"}
-                    </Badge>
-                    <Badge className={apiDetail.isFree ? "bg-orange-50 text-orange-700 border-orange-200" : "bg-purple-50 text-purple-700 border-purple-200"}>
-                      {formatPrice(apiDetail.pricing)}
-                    </Badge>
-                  </div>
-                </div>
-
-                <p className="text-sm text-muted-foreground">{apiDetail.pricing > 0
-                  ? "调用前预扣积分，仅 HTTP 2xx 结算。其他状态、超时或网关处理失败将退回预扣积分。"
-                  : "此接口不消耗积分，调用时仍需提供 API 令牌。"}</p>
-                {apiDetail.details && (
-                  <div className="flex flex-col gap-2">
-                    <h3 className="text-sm font-medium">补充说明</h3>
-                    <p className="whitespace-pre-wrap text-sm leading-7 text-muted-foreground">{apiDetail.details}</p>
-                  </div>
-                )}
-
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2 text-sm font-medium">
-                    <Users className="h-4 w-4 text-gray-500" />
-                    使用统计
-                  </div>
-                  <div className="grid grid-cols-3 gap-4">
-                    <div className="bg-gray-50 p-4 rounded-md text-center">
-                      <p className="text-2xl font-bold text-slate-900">{apiDetail.userCount}</p>
-                      <p className="text-xs text-slate-500 mt-1">使用人数</p>
-                    </div>
-                    <div className="bg-gray-50 p-4 rounded-md text-center">
-                      <p className="text-2xl font-bold text-slate-900">{apiDetail.todayCallCount.toLocaleString()}</p>
-                      <p className="text-xs text-slate-500 mt-1">近 24 小时调用</p>
-                    </div>
-                    <div className="bg-gray-50 p-4 rounded-md text-center">
-                      <p className="text-2xl font-bold text-slate-900">{apiDetail.totalCallCount.toLocaleString()}</p>
-                      <p className="text-xs text-slate-500 mt-1">累计调用</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div id="request" className="rounded-lg border bg-white">
-              <div className="p-6 space-y-4">
-                <div>
-                  <h2 className="text-2xl font-bold flex items-center gap-2 mb-4">
-                    <Send className="h-5 w-5 text-blue-600" />
-                    请求参数
-                  </h2>
-                  <Separator />
-                </div>
-
-                <div className="flex flex-col gap-6">
-                  <div className="flex flex-col gap-2">
-                    <h3 className="font-semibold">身份验证</h3>
-                    <p className="text-sm text-muted-foreground">在 Authorization 请求头中使用 Bearer 认证，将 YOUR_TOKEN 替换为你的 API 令牌。</p>
-                  </div>
-                  {Object.entries(locations).map(([location, title]) => {
-                    const rows = apiDetail.parameters?.filter(p => p.location === location);
-                    return rows?.length ? (
-                      <section key={location} className="flex min-w-0 flex-col gap-3">
-                        <h3 className="font-semibold">{title}</h3>
-                        <FieldTable rows={rows} request />
-                      </section>
-                    ) : null;
-                  })}
-                  {apiDetail.requestExample && (
-                    <section className="flex min-w-0 flex-col gap-3">
-                      <h3 className="font-semibold">请求体示例</h3>
-                      <pre className="overflow-x-auto rounded-md bg-muted p-4 text-sm">{formatExample(apiDetail.requestExample)}</pre>
-                    </section>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <div id="request-example" className="rounded-lg border bg-white p-6">
-              <h2 className="text-2xl font-bold flex items-center gap-2 mb-4">
-                <Send className="h-5 w-5 text-blue-600" />
-                请求示例
-              </h2>
-              <Separator className="mb-6" />
-
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <h3 className="font-semibold">cURL</h3>
-                  <div className="bg-slate-900 text-white p-4 rounded-md overflow-x-auto">
-                    <pre className="text-sm font-mono">{curl}</pre>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <h3 className="font-semibold">HTTP</h3>
-                  <div className="bg-slate-900 text-white p-4 rounded-md overflow-x-auto">
-                    <pre className="text-sm font-mono">{http}</pre>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div id="response" className="rounded-lg border bg-white p-6">
-              <h2 className="text-2xl font-bold flex items-center gap-2 mb-4">
-                <RotateCcw className="h-5 w-5 text-blue-600" />
-                响应参数说明
-              </h2>
-              <Separator className="mb-6" />
-
-              {apiDetail.responses?.length ? <FieldTable rows={apiDetail.responses} /> : <p className="text-sm text-muted-foreground">未提供响应字段说明。</p>}
-              <p className="text-sm text-muted-foreground">网关鉴权或计费失败时，返回包含 code 和 msg 的 JSON 对象。</p>
-            </div>
-
-            <div id="response-example" className="rounded-lg border bg-white p-6">
-              <h2 className="text-2xl font-bold flex items-center gap-2 mb-4">
-                <RotateCcw className="h-5 w-5 text-blue-600" />
-                响应示例
-              </h2>
-              <Separator className="mb-6" />
-
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <h3 className="font-semibold">成功响应</h3>
-                  <div className="bg-slate-900 text-white p-4 rounded-md overflow-x-auto">
-                    <pre className="text-sm font-mono">{apiDetail.responseExample ? formatExample(apiDetail.responseExample) : "未提供成功响应示例，实际格式由接口及响应转换脚本决定。"}</pre>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <h3 className="font-semibold">失败响应</h3>
-                  <div className="bg-slate-900 text-white p-4 rounded-md overflow-x-auto">
-                    <pre className="text-sm font-mono">
-{`// HTTP 状态码保持真实，code 前三位与状态码一致（如 40100 对应 401）
-{
-  "code": 40100,
-  "msg": "错误信息描述",
-  "data": null
-}`}</pre>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div id="error-codes" className="rounded-lg border bg-white p-6">
-              <h2 className="text-2xl font-bold flex items-center gap-2 mb-4">
-                <AlertTriangle className="h-5 w-5 text-orange-600" />
-                错误代码
-              </h2>
-              <Separator className="mb-6" />
-
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b bg-gray-50">
-                      <th className="text-left p-3 font-medium">错误代码</th>
-                      <th className="text-left p-3 font-medium">说明</th>
-                      <th className="text-left p-3 font-medium">解决方案</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr className="border-b">
-                      <td className="p-3 font-mono text-red-600">400</td>
-                      <td className="p-3">请求参数错误</td>
-                      <td className="p-3">检查请求参数是否正确</td>
-                    </tr>
-                    <tr className="border-b">
-                      <td className="p-3 font-mono text-red-600">401</td>
-                      <td className="p-3">未授权访问</td>
-                      <td className="p-3">请检查 Token 是否正确</td>
-                    </tr>
-                    <tr className="border-b">
-                      <td className="p-3 font-mono text-red-600">402</td>
-                      <td className="p-3">积分不足</td>
-                      <td className="p-3">请充值后重试</td>
-                    </tr>
-                    <tr className="border-b">
-                      <td className="p-3 font-mono text-red-600">403</td>
-                      <td className="p-3">禁止访问</td>
-                      <td className="p-3">检查接口是否已停用</td>
-                    </tr>
-                    <tr className="border-b">
-                      <td className="p-3 font-mono text-red-600">404</td>
-                      <td className="p-3">接口不存在</td>
-                      <td className="p-3">检查请求的接口地址是否正确</td>
-                    </tr>
-                    <tr className="border-b">
-                      <td className="p-3 font-mono text-red-600">429</td>
-                      <td className="p-3">请求过于频繁</td>
-                      <td className="p-3">降低请求频率后重试</td>
-                    </tr>
-                    <tr className="border-b">
-                      <td className="p-3 font-mono text-red-600">500</td>
-                      <td className="p-3">服务器内部错误</td>
-                      <td className="p-3">联系技术支持或稍后重试</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            <div id="examples" className="rounded-lg border bg-white p-6">
-              <h2 className="text-2xl font-bold flex items-center gap-2 mb-4">
-                <Code className="h-5 w-5 text-blue-600" />
-                代码示例
-              </h2>
-              <Separator className="mb-6" />
-
-              <p className="mb-4 text-sm text-muted-foreground">示例展示网关鉴权方式。请按接口要求补充查询参数和请求体。</p>
-              <Tabs defaultValue="curl" className="flex flex-col gap-4">
-                <TabsList>
-                  {examples.map(({ id, label }) => <TabsTrigger key={id} value={id}>{label}</TabsTrigger>)}
-                </TabsList>
-                {examples.map(({ id, label, code }) => (
-                  <TabsContent key={id} value={id} className="flex flex-col gap-4">
-                    <div className="flex items-center justify-between">
-                      <h3 className="font-semibold">{label} 请求示例</h3>
-                      <Button size="sm" variant="outline" onClick={() => copyText(code)}>
-                        <Copy data-icon="inline-start" />复制
-                      </Button>
-                    </div>
-                    <pre className="overflow-x-auto rounded-md bg-foreground p-4 text-sm text-background">{code}</pre>
-                  </TabsContent>
-                ))}
-              </Tabs>
-            </div>
-          </main>
-        </div>
+      <aside className="sticky top-20 hidden h-[calc(100dvh-7rem)] flex-col gap-5 rounded-xl border bg-card p-4 shadow-sm lg:flex">
+        <Link to="/api-market" className="flex items-center gap-2 text-sm font-medium hover:text-primary">
+          <ArrowLeft className="size-4" />
+          API 市场
+        </Link>
+        {content}
+      </aside>
+      <div className="flex items-center justify-between gap-2 lg:hidden">
+        <Sheet open={open} onOpenChange={setOpen}>
+          <SheetTrigger asChild>
+            <Button variant="outline" size="sm">
+              <ListTree data-icon="inline-start" />
+              接口目录
+            </Button>
+          </SheetTrigger>
+          <SheetContent side="left" className="api-reference" aria-describedby={undefined}>
+            <SheetHeader>
+              <SheetTitle>接口目录</SheetTitle>
+            </SheetHeader>
+            <div className="min-h-0 flex-1 px-4">{content}</div>
+          </SheetContent>
+        </Sheet>
+        <Button asChild size="sm" variant="ghost">
+          <Link to="/api-market">
+            <ArrowLeft data-icon="inline-start" />
+            API 市场
+          </Link>
+        </Button>
       </div>
     </>
+  );
+}
+
+function Fields({ rows }: { rows: (RequestField | ResponseField)[] }) {
+  return (
+    <dl className="divide-y rounded-xl border px-4">
+      {rows.map((row) => (
+        <div key={row.name} className="flex flex-col gap-1.5 py-3.5 text-sm [overflow-wrap:anywhere]">
+          <dt className="flex flex-wrap items-center gap-2">
+            <code className="font-semibold">{row.name}</code>
+            <span className="font-mono text-xs text-muted-foreground">{row.type}</span>
+            {"required" in row && (
+              <span
+                className={cn("ml-auto text-xs", row.required ? "text-destructive" : "text-muted-foreground")}
+              >
+                {row.required ? "必填" : "可选"}
+              </span>
+            )}
+          </dt>
+          {row.description && (
+            <dd className="whitespace-pre-wrap text-muted-foreground">{row.description}</dd>
+          )}
+          {(row.example || ("defaultValue" in row && row.defaultValue)) && (
+            <dd className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+              {"defaultValue" in row && row.defaultValue && (
+                <span>
+                  默认值 <code className="text-foreground">{row.defaultValue}</code>
+                </span>
+              )}
+              {row.example && (
+                <span>
+                  示例 <code className="text-foreground">{row.example}</code>
+                </span>
+              )}
+            </dd>
+          )}
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function CodeBlock({ title, text }: { title: string; text: string }) {
+  return (
+    <div className="min-w-0 overflow-hidden rounded-xl bg-[var(--code-surface)] text-[var(--code-ink)]">
+      <div className="flex items-center justify-between border-b border-current/15 px-4 py-1.5 text-xs">
+        <span>{title}</span>
+        <CopyButton text={text} label={"复制" + title} />
+      </div>
+      <pre className="max-h-96 overflow-auto p-4 font-mono text-xs leading-6 whitespace-pre-wrap [overflow-wrap:anywhere]">
+        <code>{text}</code>
+      </pre>
+    </div>
+  );
+}
+
+const errors = [
+  [400, "请求参数错误，请检查必填项与 JSON 格式。"],
+  [401, "令牌无效或已过期，请检查 API 令牌。"],
+  [402, "积分不足，请充值或兑换积分。"],
+  [403, "无权访问，请确认接口已启用。"],
+  [404, "接口不存在，请检查网关地址。"],
+  [405, "请求方法不匹配，请核对 HTTP 方法。"],
+  [429, "请求过于频繁，请降低调用频率。"],
+  [500, "服务处理失败，请稍后重试。"],
+  [502, "无法连接上游服务。"],
+  [504, "上游响应超时。"],
+] as const;
+
+function Reference({ item, request }: { item: Detail; request: ReturnType<typeof gatewayRequest> }) {
+  const [language, setLanguage] = useState<keyof ReturnType<typeof gatewayExamples>>("cURL");
+  const examples = gatewayExamples(request);
+  return (
+    <Tabs defaultValue="request" className="min-w-0 gap-5">
+      <div className="border-b">
+        <TabsList variant="line">
+          <TabsTrigger value="request">请求参数</TabsTrigger>
+          <TabsTrigger value="response">响应参数</TabsTrigger>
+          <TabsTrigger value="errors">错误码</TabsTrigger>
+        </TabsList>
+      </div>
+      <TabsContent value="request" className="flex min-w-0 flex-col gap-6">
+        <div className="flex flex-col gap-2 text-sm">
+          <h2 className="flex items-center gap-2 font-semibold">
+            <LockKeyhole className="size-4" />
+            身份验证
+          </h2>
+          <p className="text-muted-foreground">
+            在请求头中使用 Bearer 令牌。将 <code>YOUR_TOKEN</code> 替换为你的 API 令牌。
+          </p>
+          <code className="rounded-lg bg-muted px-3 py-2 text-xs [overflow-wrap:anywhere]">
+            Authorization: Bearer YOUR_TOKEN
+          </code>
+        </div>
+        {Object.entries(locations).map(([loc, label]) => {
+          const rows = item.parameters?.filter((field) => field.location === loc);
+          return rows?.length ? (
+            <section key={loc} className="flex flex-col gap-3">
+              <h2 className="font-semibold">
+                {label} <span className="ml-1 text-sm font-normal text-muted-foreground">{rows.length}</span>
+              </h2>
+              <Fields rows={rows} />
+            </section>
+          ) : null;
+        })}
+        {!item.parameters?.length && (
+          <p className="text-sm text-muted-foreground">文档未列出额外请求参数。</p>
+        )}
+        {item.requestExample && <CodeBlock title="请求体示例" text={formatExample(item.requestExample)} />}
+        <section className="flex min-w-0 flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="flex items-center gap-2 font-semibold">
+              <CodeXml className="size-4" />
+              调用示例
+            </h2>
+            <Select value={language} onValueChange={(value) => setLanguage(value as keyof typeof examples)}>
+              <SelectTrigger aria-label="示例语言">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  {Object.keys(examples).map((name) => (
+                    <SelectItem key={name} value={name}>
+                      {name}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </div>
+          <p className="text-xs text-muted-foreground">示例随调试参数更新，复制前请核对参数。</p>
+          <CodeBlock title={language} text={examples[language]} />
+        </section>
+      </TabsContent>
+      <TabsContent value="response" className="flex min-w-0 flex-col gap-5">
+        {item.responseExample && (
+          <CodeBlock title="成功响应示例" text={formatExample(item.responseExample)} />
+        )}
+        {item.responses?.length ? (
+          <Fields rows={item.responses} />
+        ) : (
+          <p className="text-sm text-muted-foreground">暂无响应字段说明。</p>
+        )}
+      </TabsContent>
+      <TabsContent value="errors" className="flex flex-col gap-4">
+        <p className="text-sm text-muted-foreground">
+          网关错误包含 code 和 msg。上游返回的错误格式可能不同。
+        </p>
+        <CodeBlock
+          title="网关错误示例"
+          text={JSON.stringify({ code: 40100, msg: "invalid API token", data: null }, null, 2)}
+        />
+        <dl className="divide-y">
+          {errors.map(([status, message]) => (
+            <div className="flex gap-4 py-3 text-sm" key={status}>
+              <dt className="font-mono font-semibold">{status}</dt>
+              <dd>{message}</dd>
+            </div>
+          ))}
+        </dl>
+      </TabsContent>
+    </Tabs>
+  );
+}
+
+function Workspace({ item }: { item: Detail }) {
+  const [draft, setDraft] = useState(() => initialDraft(item));
+  const request = gatewayRequest(new URL(config.apiUrl || "/", window.location.origin).href, item, draft);
+  return (
+    <article className="min-w-0 rounded-xl border bg-card shadow-sm">
+      <div className="flex flex-col gap-6 p-4 md:p-8">
+        <header className="flex flex-col gap-3">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <BookOpen className="size-3.5" />
+            接口文档
+            <ChevronRight className="size-3" />
+            <span className="min-w-0 truncate">{item.category}</span>
+            <ApiDebugger api={item} request={request} draft={draft} setDraft={setDraft} />
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-3xl font-bold tracking-tight [overflow-wrap:anywhere]">{item.name}</h1>
+            <Badge variant="secondary">{formatPrice(item.pricing)}</Badge>
+          </div>
+          <p className="text-sm leading-6 text-muted-foreground [overflow-wrap:anywhere]">
+            {item.description}
+          </p>
+          <div className="flex items-center gap-3 rounded-lg border bg-muted/40 py-2 pr-2 pl-3">
+            <Method value={item.method} />
+            <code className="min-w-0 flex-1 text-sm [overflow-wrap:anywhere]">{request.endpoint}</code>
+            <CopyButton label="复制接口地址" text={request.endpoint} />
+          </div>
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+            <span>近 24 小时 {item.todayCallCount.toLocaleString()} 次</span>
+            <span>累计 {item.totalCallCount.toLocaleString()} 次</span>
+            <span>{item.userCount.toLocaleString()} 人使用</span>
+          </div>
+          {item.details && (
+            <details className="text-sm text-muted-foreground">
+              <summary className="cursor-pointer">补充说明</summary>
+              <p className="mt-2 leading-6 whitespace-pre-wrap [overflow-wrap:anywhere]">{item.details}</p>
+            </details>
+          )}
+          {item.pricing > 0 && (
+            <p className="text-xs text-muted-foreground">
+              调用前预扣积分，仅 HTTP 2xx 结算，其他状态退回预扣积分。
+            </p>
+          )}
+        </header>
+        <Reference item={item} request={request} />
+      </div>
+    </article>
+  );
+}
+
+function DetailPane({ id }: { id: string }) {
+  const [item, setItem] = useState<Detail>();
+  const [error, setError] = useState("");
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    if (!id) return;
+    let active = true;
+    setError("");
+    api
+      .marketplace_apis_id_route_get({ id })
+      .then((result) => {
+        if (!active) return;
+        if (result.code === 40400) setError("接口不存在或已停用");
+        else setItem(unwrap<Detail>(result));
+      })
+      .catch(() => {
+        if (active) setError("接口文档加载失败，请检查网络后重试。");
+      });
+    return () => {
+      active = false;
+    };
+  }, [id, retry]);
+  if (!id || error)
+    return (
+      <div className="mx-auto mt-12 w-full max-w-md p-4">
+        <Alert>
+          <CircleAlert />
+          <AlertTitle>{error || "请选择要查看的接口"}</AlertTitle>
+          <AlertDescription>
+            <div className="mt-3 flex gap-2">
+              {id && (
+                <Button variant="outline" onClick={() => setRetry((n) => n + 1)}>
+                  重试
+                </Button>
+              )}
+              <Button asChild>
+                <Link to="/api-market">返回 API 市场</Link>
+              </Button>
+            </div>
+          </AlertDescription>
+        </Alert>
+      </div>
+    );
+  if (!item)
+    return (
+      <div className="flex flex-col gap-6 p-8">
+        <Skeleton className="h-9 w-48" />
+        <Skeleton className="h-24" />
+        <Skeleton className="h-48" />
+      </div>
+    );
+  return <Workspace item={item} />;
+}
+
+export default function ApiDetailPage() {
+  const [params] = useSearchParams();
+  const id = params.get("id") ?? "";
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [id]);
+  return (
+    <div className="api-reference min-h-[calc(100dvh-3.5rem)] bg-gradient-to-br from-blue-50 via-white to-blue-50 dark:from-blue-950/30 dark:via-background dark:to-background">
+      <div className="container mx-auto grid grid-cols-1 items-start gap-4 px-4 py-4 md:gap-6 md:px-6 md:py-8 lg:grid-cols-[240px_minmax(0,1fr)]">
+        <Directory current={id} />
+        <DetailPane key={id} id={id} />
+      </div>
+    </div>
   );
 }

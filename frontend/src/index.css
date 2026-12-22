@@ -147,3 +147,22 @@ body {
   width: 100vw;
   overflow: hidden;
 }
+.api-reference {
+  --primary: var(--chart-4);
+  --primary-foreground: white;
+  --accent: color-mix(in oklch, var(--chart-3) 10%, var(--background));
+  --http-read: oklch(0.48 0.11 165);
+  --http-write: oklch(0.52 0.14 55);
+  --code-surface: oklch(0.235 0.035 260);
+  --code-ink: oklch(0.945 0.018 250);
+}
+.dark .api-reference {
+  --primary: var(--chart-2);
+  --http-read: oklch(0.8 0.13 165);
+  --http-write: oklch(0.82 0.12 65);
+}
+
+/* 让长文档滚动时的导航和接口目录相对视口吸顶。 */
+body:has(main > .api-reference) {
+  overflow: clip;
+}
