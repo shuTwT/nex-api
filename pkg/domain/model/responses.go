@@ -77,13 +77,36 @@ type DashboardTopAPIResp struct {
 
 // UsageResp separates successful call counts from settled credit totals.
 type UsageResp struct {
-	AccountBalance     int      `json:"accountBalance"`
-	TotalUsage         int      `json:"totalUsage"`
-	TotalCreditsSpent  int      `json:"totalCreditsSpent"`
-	TodayCredits       int      `json:"todayCredits"`
-	Last7DaysCredits   int      `json:"last7DaysCredits"`
-	Last30DaysCredits  int      `json:"last30DaysCredits"`
-	TodayHourlyCredits []int    `json:"todayHourlyCredits"`
-	DailyCredits       []int    `json:"dailyCredits"`
-	Dates              []string `json:"dates"`
+	AccountBalance     int                    `json:"accountBalance"`
+	TotalUsage         int                    `json:"totalUsage"`
+	TotalCreditsSpent  int                    `json:"totalCreditsSpent"`
+	TodayCredits       int                    `json:"todayCredits"`
+	Last7DaysCredits   int                    `json:"last7DaysCredits"`
+	Last30DaysCredits  int                    `json:"last30DaysCredits"`
+	TodayHourlyCredits []int                  `json:"todayHourlyCredits"`
+	DailyCredits       []int                  `json:"dailyCredits"`
+	Dates              []string               `json:"dates"`
+	Subscription       *UsageSubscriptionResp `json:"subscription,omitempty"`
+	APIs               UsageRankings          `json:"apis"`
+	Tokens             UsageRankings          `json:"tokens"`
+}
+
+type UsageSubscriptionResp struct {
+	PlanName  string    `json:"planName"`
+	Credits   int       `json:"credits"`
+	StartDate time.Time `json:"startDate"`
+	EndDate   time.Time `json:"endDate"`
+	Spent     int       `json:"spent"`
+}
+
+type UsageRankings struct {
+	Last7Days  []UsageRankingResp `json:"last7Days"`
+	Last30Days []UsageRankingResp `json:"last30Days"`
+}
+
+type UsageRankingResp struct {
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	Credits int    `json:"credits"`
+	Calls   int    `json:"calls"`
 }

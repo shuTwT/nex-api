@@ -75,6 +75,11 @@ func ApiId(v string) predicate.ApiUsage {
 	return predicate.ApiUsage(sql.FieldEQ(FieldApiId, v))
 }
 
+// TokenId applies equality check predicate on the "tokenId" field. It's identical to TokenIdEQ.
+func TokenId(v string) predicate.ApiUsage {
+	return predicate.ApiUsage(sql.FieldEQ(FieldTokenId, v))
+}
+
 // Credits applies equality check predicate on the "credits" field. It's identical to CreditsEQ.
 func Credits(v int) predicate.ApiUsage {
 	return predicate.ApiUsage(sql.FieldEQ(FieldCredits, v))
@@ -218,6 +223,81 @@ func ApiIdEqualFold(v string) predicate.ApiUsage {
 // ApiIdContainsFold applies the ContainsFold predicate on the "apiId" field.
 func ApiIdContainsFold(v string) predicate.ApiUsage {
 	return predicate.ApiUsage(sql.FieldContainsFold(FieldApiId, v))
+}
+
+// TokenIdEQ applies the EQ predicate on the "tokenId" field.
+func TokenIdEQ(v string) predicate.ApiUsage {
+	return predicate.ApiUsage(sql.FieldEQ(FieldTokenId, v))
+}
+
+// TokenIdNEQ applies the NEQ predicate on the "tokenId" field.
+func TokenIdNEQ(v string) predicate.ApiUsage {
+	return predicate.ApiUsage(sql.FieldNEQ(FieldTokenId, v))
+}
+
+// TokenIdIn applies the In predicate on the "tokenId" field.
+func TokenIdIn(vs ...string) predicate.ApiUsage {
+	return predicate.ApiUsage(sql.FieldIn(FieldTokenId, vs...))
+}
+
+// TokenIdNotIn applies the NotIn predicate on the "tokenId" field.
+func TokenIdNotIn(vs ...string) predicate.ApiUsage {
+	return predicate.ApiUsage(sql.FieldNotIn(FieldTokenId, vs...))
+}
+
+// TokenIdGT applies the GT predicate on the "tokenId" field.
+func TokenIdGT(v string) predicate.ApiUsage {
+	return predicate.ApiUsage(sql.FieldGT(FieldTokenId, v))
+}
+
+// TokenIdGTE applies the GTE predicate on the "tokenId" field.
+func TokenIdGTE(v string) predicate.ApiUsage {
+	return predicate.ApiUsage(sql.FieldGTE(FieldTokenId, v))
+}
+
+// TokenIdLT applies the LT predicate on the "tokenId" field.
+func TokenIdLT(v string) predicate.ApiUsage {
+	return predicate.ApiUsage(sql.FieldLT(FieldTokenId, v))
+}
+
+// TokenIdLTE applies the LTE predicate on the "tokenId" field.
+func TokenIdLTE(v string) predicate.ApiUsage {
+	return predicate.ApiUsage(sql.FieldLTE(FieldTokenId, v))
+}
+
+// TokenIdContains applies the Contains predicate on the "tokenId" field.
+func TokenIdContains(v string) predicate.ApiUsage {
+	return predicate.ApiUsage(sql.FieldContains(FieldTokenId, v))
+}
+
+// TokenIdHasPrefix applies the HasPrefix predicate on the "tokenId" field.
+func TokenIdHasPrefix(v string) predicate.ApiUsage {
+	return predicate.ApiUsage(sql.FieldHasPrefix(FieldTokenId, v))
+}
+
+// TokenIdHasSuffix applies the HasSuffix predicate on the "tokenId" field.
+func TokenIdHasSuffix(v string) predicate.ApiUsage {
+	return predicate.ApiUsage(sql.FieldHasSuffix(FieldTokenId, v))
+}
+
+// TokenIdIsNil applies the IsNil predicate on the "tokenId" field.
+func TokenIdIsNil() predicate.ApiUsage {
+	return predicate.ApiUsage(sql.FieldIsNull(FieldTokenId))
+}
+
+// TokenIdNotNil applies the NotNil predicate on the "tokenId" field.
+func TokenIdNotNil() predicate.ApiUsage {
+	return predicate.ApiUsage(sql.FieldNotNull(FieldTokenId))
+}
+
+// TokenIdEqualFold applies the EqualFold predicate on the "tokenId" field.
+func TokenIdEqualFold(v string) predicate.ApiUsage {
+	return predicate.ApiUsage(sql.FieldEqualFold(FieldTokenId, v))
+}
+
+// TokenIdContainsFold applies the ContainsFold predicate on the "tokenId" field.
+func TokenIdContainsFold(v string) predicate.ApiUsage {
+	return predicate.ApiUsage(sql.FieldContainsFold(FieldTokenId, v))
 }
 
 // CreditsEQ applies the EQ predicate on the "credits" field.

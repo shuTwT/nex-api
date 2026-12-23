@@ -25,6 +25,7 @@ func (ApiUsage) Fields() []ent.Field {
 		field.String("id").StorageKey("id").DefaultFunc(NewCUID),
 		field.String("userId").StorageKey("userId"),
 		field.String("apiId").StorageKey("apiId"),
+		field.String("tokenId").StorageKey("tokenId").Optional(),
 		field.Int("credits").StorageKey("credits"),
 		field.String("status").StorageKey("status"),
 		field.Time("createdAt").StorageKey("createdAt").Default(time.Now).Annotations(entsql.Default("CURRENT_TIMESTAMP")),

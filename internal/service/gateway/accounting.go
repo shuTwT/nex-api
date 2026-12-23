@@ -25,6 +25,7 @@ const (
 type CreditRequest struct {
 	UserID  string
 	APIID   string
+	TokenID string
 	Credits int
 }
 
@@ -60,7 +61,11 @@ func (a *EntAccountant) Reserve(ctx context.Context, request CreditRequest) (Cre
 	if updated != 1 {
 		return CreditReservation{}, rollback(tx, ErrInsufficientCredits)
 	}
-	usage, err := tx.ApiUsage.Create().SetUserId(request.UserID).SetApiId(request.APIID).SetCredits(request.Credits).SetStatus(reservationStatus).Save(ctx)
+	creator := tx.ApiUsage.Create().SetUserId(request.UserID).SetApiId(request.APIID).SetCredits(request.Credits).SetStatus(reservationStatus)
+	if request.TokenID != "" {
+		creator.SetTokenId(request.TokenID)
+	}
+	usage, err := creator.Save(ctx)
 	if err != nil {
 		return CreditReservation{}, rollback(tx, fmt.Errorf("create reservation: %w", err))
 	}

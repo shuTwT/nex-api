@@ -31,7 +31,7 @@ func TestGatewayAccountingAfterRestart(t *testing.T) {
 	ledger := gateway.NewEntAccountant(db)
 	reserve := func(user string) gateway.CreditReservation {
 		t.Helper()
-		r, e := ledger.Reserve(ctx, gateway.CreditRequest{UserID: user, APIID: item.ID, Credits: 7})
+		r, e := ledger.Reserve(ctx, gateway.CreditRequest{UserID: user, APIID: item.ID, TokenID: user + "-key", Credits: 7})
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -101,6 +101,9 @@ func TestGatewayAccountingAfterRestart(t *testing.T) {
 	usage, err := d.Usage(ctx, "alice")
 	if err != nil || usage.TotalUsage != 2 || usage.TotalCreditsSpent != 14 || usage.AccountBalance != 79 || usage.Last30DaysCredits != 14 {
 		t.Fatalf("usage %v: %v", usage, err)
+	}
+	if len(usage.Tokens.Last7Days) != 1 || usage.Tokens.Last7Days[0].ID != "alice-key" || usage.Tokens.Last7Days[0].Credits != 14 {
+		t.Fatalf("settled key usage: %+v", usage.Tokens)
 	}
 	top, err := d.TopAPIs(ctx, "alice")
 	if err != nil || len(top) != 1 || top[0].Calls != 2 || top[0].Name != "Weather" {

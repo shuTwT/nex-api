@@ -229,7 +229,7 @@ func (h *Handler) serve(w http.ResponseWriter, r *http.Request, alias string) {
 		h.fail(w, r, api.Name, principal.UserID, http.StatusBadRequest, "invalid_body", "request body could not be read")
 		return
 	}
-	reservation, err := h.accounting.Reserve(ctx, servicegateway.CreditRequest{UserID: principal.UserID, APIID: api.ID, Credits: api.Pricing})
+	reservation, err := h.accounting.Reserve(ctx, servicegateway.CreditRequest{UserID: principal.UserID, APIID: api.ID, TokenID: principal.TokenID, Credits: api.Pricing})
 	if err != nil {
 		status, code, message := http.StatusInternalServerError, "internal_error", "credit reservation failed"
 		if errors.Is(err, servicegateway.ErrInsufficientCredits) {

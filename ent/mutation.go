@@ -6832,6 +6832,7 @@ type ApiUsageMutation struct {
 	op            Op
 	typ           string
 	id            *string
+	tokenId       *string
 	credits       *int
 	addcredits    *int
 	status        *string
@@ -7020,6 +7021,55 @@ func (m *ApiUsageMutation) OldApiId(ctx context.Context) (v string, err error) {
 // ResetApiId resets all changes to the "apiId" field.
 func (m *ApiUsageMutation) ResetApiId() {
 	m.api = nil
+}
+
+// SetTokenId sets the "tokenId" field.
+func (m *ApiUsageMutation) SetTokenId(s string) {
+	m.tokenId = &s
+}
+
+// TokenId returns the value of the "tokenId" field in the mutation.
+func (m *ApiUsageMutation) TokenId() (r string, exists bool) {
+	v := m.tokenId
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldTokenId returns the old "tokenId" field's value of the ApiUsage entity.
+// If the ApiUsage object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ApiUsageMutation) OldTokenId(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldTokenId is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldTokenId requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTokenId: %w", err)
+	}
+	return oldValue.TokenId, nil
+}
+
+// ClearTokenId clears the value of the "tokenId" field.
+func (m *ApiUsageMutation) ClearTokenId() {
+	m.tokenId = nil
+	m.clearedFields[apiusage.FieldTokenId] = struct{}{}
+}
+
+// TokenIdCleared returns if the "tokenId" field was cleared in this mutation.
+func (m *ApiUsageMutation) TokenIdCleared() bool {
+	_, ok := m.clearedFields[apiusage.FieldTokenId]
+	return ok
+}
+
+// ResetTokenId resets all changes to the "tokenId" field.
+func (m *ApiUsageMutation) ResetTokenId() {
+	m.tokenId = nil
+	delete(m.clearedFields, apiusage.FieldTokenId)
 }
 
 // SetCredits sets the "credits" field.
@@ -7264,12 +7314,15 @@ func (m *ApiUsageMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ApiUsageMutation) Fields() []string {
-	fields := make([]string, 0, 5)
+	fields := make([]string, 0, 6)
 	if m.user != nil {
 		fields = append(fields, apiusage.FieldUserId)
 	}
 	if m.api != nil {
 		fields = append(fields, apiusage.FieldApiId)
+	}
+	if m.tokenId != nil {
+		fields = append(fields, apiusage.FieldTokenId)
 	}
 	if m.credits != nil {
 		fields = append(fields, apiusage.FieldCredits)
@@ -7292,6 +7345,8 @@ func (m *ApiUsageMutation) Field(name string) (ent.Value, bool) {
 		return m.UserId()
 	case apiusage.FieldApiId:
 		return m.ApiId()
+	case apiusage.FieldTokenId:
+		return m.TokenId()
 	case apiusage.FieldCredits:
 		return m.Credits()
 	case apiusage.FieldStatus:
@@ -7311,6 +7366,8 @@ func (m *ApiUsageMutation) OldField(ctx context.Context, name string) (ent.Value
 		return m.OldUserId(ctx)
 	case apiusage.FieldApiId:
 		return m.OldApiId(ctx)
+	case apiusage.FieldTokenId:
+		return m.OldTokenId(ctx)
 	case apiusage.FieldCredits:
 		return m.OldCredits(ctx)
 	case apiusage.FieldStatus:
@@ -7339,6 +7396,13 @@ func (m *ApiUsageMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetApiId(v)
+		return nil
+	case apiusage.FieldTokenId:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTokenId(v)
 		return nil
 	case apiusage.FieldCredits:
 		v, ok := value.(int)
@@ -7405,7 +7469,11 @@ func (m *ApiUsageMutation) AddField(name string, value ent.Value) error {
 // ClearedFields returns all nullable fields that were cleared during this
 // mutation.
 func (m *ApiUsageMutation) ClearedFields() []string {
-	return nil
+	var fields []string
+	if m.FieldCleared(apiusage.FieldTokenId) {
+		fields = append(fields, apiusage.FieldTokenId)
+	}
+	return fields
 }
 
 // FieldCleared returns a boolean indicating if a field with the given name was
@@ -7418,6 +7486,11 @@ func (m *ApiUsageMutation) FieldCleared(name string) bool {
 // ClearField clears the value of the field with the given name. It returns an
 // error if the field is not defined in the schema.
 func (m *ApiUsageMutation) ClearField(name string) error {
+	switch name {
+	case apiusage.FieldTokenId:
+		m.ClearTokenId()
+		return nil
+	}
 	return fmt.Errorf("unknown ApiUsage nullable field %s", name)
 }
 
@@ -7430,6 +7503,9 @@ func (m *ApiUsageMutation) ResetField(name string) error {
 		return nil
 	case apiusage.FieldApiId:
 		m.ResetApiId()
+		return nil
+	case apiusage.FieldTokenId:
+		m.ResetTokenId()
 		return nil
 	case apiusage.FieldCredits:
 		m.ResetCredits()

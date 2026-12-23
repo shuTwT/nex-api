@@ -34,6 +34,20 @@ func (_c *ApiUsageCreate) SetApiId(v string) *ApiUsageCreate {
 	return _c
 }
 
+// SetTokenId sets the "tokenId" field.
+func (_c *ApiUsageCreate) SetTokenId(v string) *ApiUsageCreate {
+	_c.mutation.SetTokenId(v)
+	return _c
+}
+
+// SetNillableTokenId sets the "tokenId" field if the given value is not nil.
+func (_c *ApiUsageCreate) SetNillableTokenId(v *string) *ApiUsageCreate {
+	if v != nil {
+		_c.SetTokenId(*v)
+	}
+	return _c
+}
+
 // SetCredits sets the "credits" field.
 func (_c *ApiUsageCreate) SetCredits(v int) *ApiUsageCreate {
 	_c.mutation.SetCredits(v)
@@ -198,6 +212,10 @@ func (_c *ApiUsageCreate) createSpec() (*ApiUsage, *sqlgraph.CreateSpec) {
 	if id, ok := _c.mutation.ID(); ok {
 		_node.ID = id
 		_spec.ID.Value = id
+	}
+	if value, ok := _c.mutation.TokenId(); ok {
+		_spec.SetField(apiusage.FieldTokenId, field.TypeString, value)
+		_node.TokenId = value
 	}
 	if value, ok := _c.mutation.Credits(); ok {
 		_spec.SetField(apiusage.FieldCredits, field.TypeInt, value)

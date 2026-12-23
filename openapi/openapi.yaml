@@ -6612,10 +6612,34 @@ components:
         status:
           type: string
       type: object
+    model.UsageRankingResp:
+      properties:
+        calls:
+          type: integer
+        credits:
+          type: integer
+        id:
+          type: string
+        name:
+          type: string
+      type: object
+    model.UsageRankings:
+      properties:
+        last7Days:
+          items:
+            $ref: "#/components/schemas/model.UsageRankingResp"
+          type: array
+        last30Days:
+          items:
+            $ref: "#/components/schemas/model.UsageRankingResp"
+          type: array
+      type: object
     model.UsageResp:
       properties:
         accountBalance:
           type: integer
+        apis:
+          $ref: "#/components/schemas/model.UsageRankings"
         dailyCredits:
           items:
             type: integer
@@ -6628,16 +6652,33 @@ components:
           type: integer
         last30DaysCredits:
           type: integer
+        subscription:
+          $ref: "#/components/schemas/model.UsageSubscriptionResp"
         todayCredits:
           type: integer
         todayHourlyCredits:
           items:
             type: integer
           type: array
+        tokens:
+          $ref: "#/components/schemas/model.UsageRankings"
         totalCreditsSpent:
           type: integer
         totalUsage:
           type: integer
+      type: object
+    model.UsageSubscriptionResp:
+      properties:
+        credits:
+          type: integer
+        endDate:
+          type: string
+        planName:
+          type: string
+        spent:
+          type: integer
+        startDate:
+          type: string
       type: object
     model.UserCreateReq:
       properties:

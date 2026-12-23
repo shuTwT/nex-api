@@ -1983,16 +1983,36 @@ export interface components {
             id?: string;
             status?: string;
         };
+        "model.UsageRankingResp": {
+            calls?: number;
+            credits?: number;
+            id?: string;
+            name?: string;
+        };
+        "model.UsageRankings": {
+            last7Days?: components["schemas"]["model.UsageRankingResp"][];
+            last30Days?: components["schemas"]["model.UsageRankingResp"][];
+        };
         "model.UsageResp": {
             accountBalance?: number;
+            apis?: components["schemas"]["model.UsageRankings"];
             dailyCredits?: number[];
             dates?: string[];
             last7DaysCredits?: number;
             last30DaysCredits?: number;
+            subscription?: components["schemas"]["model.UsageSubscriptionResp"];
             todayCredits?: number;
             todayHourlyCredits?: number[];
+            tokens?: components["schemas"]["model.UsageRankings"];
             totalCreditsSpent?: number;
             totalUsage?: number;
+        };
+        "model.UsageSubscriptionResp": {
+            credits?: number;
+            endDate?: string;
+            planName?: string;
+            spent?: number;
+            startDate?: string;
         };
         "model.UserCreateReq": {
             credits?: number;

@@ -58,6 +58,26 @@ func (_u *ApiUsageUpdate) SetNillableApiId(v *string) *ApiUsageUpdate {
 	return _u
 }
 
+// SetTokenId sets the "tokenId" field.
+func (_u *ApiUsageUpdate) SetTokenId(v string) *ApiUsageUpdate {
+	_u.mutation.SetTokenId(v)
+	return _u
+}
+
+// SetNillableTokenId sets the "tokenId" field if the given value is not nil.
+func (_u *ApiUsageUpdate) SetNillableTokenId(v *string) *ApiUsageUpdate {
+	if v != nil {
+		_u.SetTokenId(*v)
+	}
+	return _u
+}
+
+// ClearTokenId clears the value of the "tokenId" field.
+func (_u *ApiUsageUpdate) ClearTokenId() *ApiUsageUpdate {
+	_u.mutation.ClearTokenId()
+	return _u
+}
+
 // SetCredits sets the "credits" field.
 func (_u *ApiUsageUpdate) SetCredits(v int) *ApiUsageUpdate {
 	_u.mutation.ResetCredits()
@@ -196,6 +216,12 @@ func (_u *ApiUsageUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 			}
 		}
 	}
+	if value, ok := _u.mutation.TokenId(); ok {
+		_spec.SetField(apiusage.FieldTokenId, field.TypeString, value)
+	}
+	if _u.mutation.TokenIdCleared() {
+		_spec.ClearField(apiusage.FieldTokenId, field.TypeString)
+	}
 	if value, ok := _u.mutation.Credits(); ok {
 		_spec.SetField(apiusage.FieldCredits, field.TypeInt, value)
 	}
@@ -311,6 +337,26 @@ func (_u *ApiUsageUpdateOne) SetNillableApiId(v *string) *ApiUsageUpdateOne {
 	if v != nil {
 		_u.SetApiId(*v)
 	}
+	return _u
+}
+
+// SetTokenId sets the "tokenId" field.
+func (_u *ApiUsageUpdateOne) SetTokenId(v string) *ApiUsageUpdateOne {
+	_u.mutation.SetTokenId(v)
+	return _u
+}
+
+// SetNillableTokenId sets the "tokenId" field if the given value is not nil.
+func (_u *ApiUsageUpdateOne) SetNillableTokenId(v *string) *ApiUsageUpdateOne {
+	if v != nil {
+		_u.SetTokenId(*v)
+	}
+	return _u
+}
+
+// ClearTokenId clears the value of the "tokenId" field.
+func (_u *ApiUsageUpdateOne) ClearTokenId() *ApiUsageUpdateOne {
+	_u.mutation.ClearTokenId()
 	return _u
 }
 
@@ -481,6 +527,12 @@ func (_u *ApiUsageUpdateOne) sqlSave(ctx context.Context) (_node *ApiUsage, err 
 				ps[i](selector)
 			}
 		}
+	}
+	if value, ok := _u.mutation.TokenId(); ok {
+		_spec.SetField(apiusage.FieldTokenId, field.TypeString, value)
+	}
+	if _u.mutation.TokenIdCleared() {
+		_spec.ClearField(apiusage.FieldTokenId, field.TypeString)
 	}
 	if value, ok := _u.mutation.Credits(); ok {
 		_spec.SetField(apiusage.FieldCredits, field.TypeInt, value)

@@ -252,6 +252,7 @@ var (
 	// ApiUsageColumns holds the columns for the "ApiUsage" table.
 	ApiUsageColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeString},
+		{Name: "tokenId", Type: field.TypeString, Nullable: true},
 		{Name: "credits", Type: field.TypeInt},
 		{Name: "status", Type: field.TypeString},
 		{Name: "createdAt", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
@@ -266,13 +267,13 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "ApiUsage_apiId_fkey",
-				Columns:    []*schema.Column{ApiUsageColumns[4]},
+				Columns:    []*schema.Column{ApiUsageColumns[5]},
 				RefColumns: []*schema.Column{APIColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
 			{
 				Symbol:     "ApiUsage_userId_fkey",
-				Columns:    []*schema.Column{ApiUsageColumns[5]},
+				Columns:    []*schema.Column{ApiUsageColumns[6]},
 				RefColumns: []*schema.Column{UserColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
@@ -281,12 +282,12 @@ var (
 			{
 				Name:    "ApiUsage_status_apiId_userId_idx",
 				Unique:  false,
-				Columns: []*schema.Column{ApiUsageColumns[2], ApiUsageColumns[4], ApiUsageColumns[5]},
+				Columns: []*schema.Column{ApiUsageColumns[3], ApiUsageColumns[5], ApiUsageColumns[6]},
 			},
 			{
 				Name:    "ApiUsage_userId_status_createdAt_idx",
 				Unique:  false,
-				Columns: []*schema.Column{ApiUsageColumns[5], ApiUsageColumns[2], ApiUsageColumns[3]},
+				Columns: []*schema.Column{ApiUsageColumns[6], ApiUsageColumns[3], ApiUsageColumns[4]},
 			},
 		},
 	}

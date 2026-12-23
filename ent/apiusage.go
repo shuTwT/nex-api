@@ -23,6 +23,8 @@ type ApiUsage struct {
 	UserId string `json:"userId,omitempty"`
 	// ApiId holds the value of the "apiId" field.
 	ApiId string `json:"apiId,omitempty"`
+	// TokenId holds the value of the "tokenId" field.
+	TokenId string `json:"tokenId,omitempty"`
 	// Credits holds the value of the "credits" field.
 	Credits int `json:"credits,omitempty"`
 	// Status holds the value of the "status" field.
@@ -75,7 +77,7 @@ func (*ApiUsage) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case apiusage.FieldCredits:
 			values[i] = new(sql.NullInt64)
-		case apiusage.FieldID, apiusage.FieldUserId, apiusage.FieldApiId, apiusage.FieldStatus:
+		case apiusage.FieldID, apiusage.FieldUserId, apiusage.FieldApiId, apiusage.FieldTokenId, apiusage.FieldStatus:
 			values[i] = new(sql.NullString)
 		case apiusage.FieldCreatedAt:
 			values[i] = new(sql.NullTime)
@@ -111,6 +113,12 @@ func (_m *ApiUsage) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field apiId", values[i])
 			} else if value.Valid {
 				_m.ApiId = value.String
+			}
+		case apiusage.FieldTokenId:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field tokenId", values[i])
+			} else if value.Valid {
+				_m.TokenId = value.String
 			}
 		case apiusage.FieldCredits:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -181,6 +189,9 @@ func (_m *ApiUsage) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("apiId=")
 	builder.WriteString(_m.ApiId)
+	builder.WriteString(", ")
+	builder.WriteString("tokenId=")
+	builder.WriteString(_m.TokenId)
 	builder.WriteString(", ")
 	builder.WriteString("credits=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Credits))

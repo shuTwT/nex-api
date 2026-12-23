@@ -18,6 +18,8 @@ const (
 	FieldUserId = "userId"
 	// FieldApiId holds the string denoting the apiid field in the database.
 	FieldApiId = "apiId"
+	// FieldTokenId holds the string denoting the tokenid field in the database.
+	FieldTokenId = "tokenId"
 	// FieldCredits holds the string denoting the credits field in the database.
 	FieldCredits = "credits"
 	// FieldStatus holds the string denoting the status field in the database.
@@ -51,6 +53,7 @@ var Columns = []string{
 	FieldID,
 	FieldUserId,
 	FieldApiId,
+	FieldTokenId,
 	FieldCredits,
 	FieldStatus,
 	FieldCreatedAt,
@@ -89,6 +92,11 @@ func ByUserId(opts ...sql.OrderTermOption) OrderOption {
 // ByApiId orders the results by the apiId field.
 func ByApiId(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldApiId, opts...).ToFunc()
+}
+
+// ByTokenId orders the results by the tokenId field.
+func ByTokenId(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTokenId, opts...).ToFunc()
 }
 
 // ByCredits orders the results by the credits field.

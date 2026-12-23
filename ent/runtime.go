@@ -148,7 +148,7 @@ func init() {
 	apiusageFields := schema.ApiUsage{}.Fields()
 	_ = apiusageFields
 	// apiusageDescCreatedAt is the schema descriptor for createdAt field.
-	apiusageDescCreatedAt := apiusageFields[5].Descriptor()
+	apiusageDescCreatedAt := apiusageFields[6].Descriptor()
 	// apiusage.DefaultCreatedAt holds the default value on creation for the createdAt field.
 	apiusage.DefaultCreatedAt = apiusageDescCreatedAt.Default.(func() time.Time)
 	// apiusageDescID is the schema descriptor for id field.

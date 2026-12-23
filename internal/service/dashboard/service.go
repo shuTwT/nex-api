@@ -12,6 +12,7 @@ import (
 	"github.com/shuTwT/nex-api/ent"
 	"github.com/shuTwT/nex-api/ent/api"
 	"github.com/shuTwT/nex-api/ent/apiusage"
+	"github.com/shuTwT/nex-api/ent/subscription"
 	"github.com/shuTwT/nex-api/ent/user"
 	"github.com/shuTwT/nex-api/internal/service/stats"
 	"github.com/shuTwT/nex-api/pkg/domain/model"
@@ -172,7 +173,20 @@ func (s *Service) usageAt(ctx context.Context, userID string, now time.Time) (mo
 	if err != nil {
 		return model.UsageResp{}, fmt.Errorf("load usage totals: %w", err)
 	}
-	rows, err := usage().Where(apiusage.CreatedAtGTE(start), apiusage.CreatedAtLT(today.AddDate(0, 0, 1)), apiusage.CreditsGT(0)).Select(apiusage.FieldCreatedAt, apiusage.FieldCredits).All(ctx)
+	var plan *model.UsageSubscriptionResp
+	current, err := s.db.Subscription.Query().Where(subscription.UserId(userID), subscription.IsActive(true)).Order(subscription.ByCreatedAt(sql.OrderDesc())).First(ctx)
+	if err != nil && !ent.IsNotFound(err) {
+		return model.UsageResp{}, fmt.Errorf("load subscription: %w", err)
+	}
+	if current != nil && !current.StartDate.After(now) && current.EndDate.After(now) {
+		plan = &model.UsageSubscriptionResp{PlanName: current.PlanName, Credits: current.Credits, StartDate: current.StartDate, EndDate: current.EndDate}
+	}
+	// SQLite stores timestamps with different offsets. Compare actual instants in Go.
+	since := start
+	if plan != nil && plan.StartDate.Before(since) {
+		since = plan.StartDate
+	}
+	rows, err := usage().Where(apiusage.CreatedAtGTE(since.AddDate(0, 0, -1)), apiusage.CreditsGT(0)).Select(apiusage.FieldCreatedAt, apiusage.FieldCredits, apiusage.FieldApiId, apiusage.FieldTokenId).All(ctx)
 	if err != nil {
 		return model.UsageResp{}, fmt.Errorf("load settled credits: %w", err)
 	}
@@ -183,12 +197,21 @@ func (s *Service) usageAt(ctx context.Context, userID string, now time.Time) (mo
 		dates[i] = start.AddDate(0, 0, i).Format(time.DateOnly)
 		byDate[dates[i]] = i
 	}
+	apis, tokens := newRanking(), newRanking()
 	for _, row := range rows {
 		at := row.CreatedAt.In(now.Location())
+		if at.After(now) {
+			continue
+		}
+		if plan != nil && !at.Before(plan.StartDate) {
+			plan.Spent += row.Credits
+		}
 		day, ok := byDate[at.Format(time.DateOnly)]
 		if !ok {
 			continue
 		}
+		apis.add(row.ApiId, row.Credits, day >= 23)
+		tokens.add(row.TokenId, row.Credits, day >= 23)
 		daily[day] += row.Credits
 		if day == 29 {
 			hourly[at.Hour()] += row.Credits
@@ -205,7 +228,12 @@ func (s *Service) usageAt(ctx context.Context, userID string, now time.Time) (mo
 	if err != nil {
 		return model.UsageResp{}, fmt.Errorf("load usage balance: %w", err)
 	}
+	apiRanks, tokenRanks, err := s.rankings(ctx, userID, apis, tokens)
+	if err != nil {
+		return model.UsageResp{}, err
+	}
 	return model.UsageResp{
+		Subscription: plan, APIs: apiRanks, Tokens: tokenRanks,
 		AccountBalance: account.Credits, TotalUsage: totals[0].Calls, TotalCreditsSpent: totals[0].Credits,
 		TodayCredits: daily[29], Last7DaysCredits: sum(daily[23:]), Last30DaysCredits: sum(daily),
 		TodayHourlyCredits: hourly, DailyCredits: daily, Dates: dates,

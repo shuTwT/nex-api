@@ -1121,10 +1121,34 @@ definitions:
       status:
         type: string
     type: object
+  model.UsageRankingResp:
+    properties:
+      calls:
+        type: integer
+      credits:
+        type: integer
+      id:
+        type: string
+      name:
+        type: string
+    type: object
+  model.UsageRankings:
+    properties:
+      last7Days:
+        items:
+          $ref: '#/definitions/model.UsageRankingResp'
+        type: array
+      last30Days:
+        items:
+          $ref: '#/definitions/model.UsageRankingResp'
+        type: array
+    type: object
   model.UsageResp:
     properties:
       accountBalance:
         type: integer
+      apis:
+        $ref: '#/definitions/model.UsageRankings'
       dailyCredits:
         items:
           type: integer
@@ -1137,16 +1161,33 @@ definitions:
         type: integer
       last30DaysCredits:
         type: integer
+      subscription:
+        $ref: '#/definitions/model.UsageSubscriptionResp'
       todayCredits:
         type: integer
       todayHourlyCredits:
         items:
           type: integer
         type: array
+      tokens:
+        $ref: '#/definitions/model.UsageRankings'
       totalCreditsSpent:
         type: integer
       totalUsage:
         type: integer
+    type: object
+  model.UsageSubscriptionResp:
+    properties:
+      credits:
+        type: integer
+      endDate:
+        type: string
+      planName:
+        type: string
+      spent:
+        type: integer
+      startDate:
+        type: string
     type: object
   model.UserCreateReq:
     properties:

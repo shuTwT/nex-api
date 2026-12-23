@@ -60,3 +60,62 @@ func TestUsageCreditsAndCalendarBoundaries(t *testing.T) {
 		t.Fatalf("usage %v %v", got, err)
 	}
 }
+
+func TestUsageRankingsAndSubscription(t *testing.T) {
+	ctx := t.Context()
+	db, err := ent.Open(dialect.SQLite, "file:"+filepath.Join(t.TempDir(), "rankings.db")+"?_fk=1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if err := db.Schema.Create(ctx); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Date(2026, 12, 23, 12, 0, 0, 0, time.Local)
+	for _, id := range []string{"alice", "bob"} {
+		db.User.Create().SetID(id).SetUsername(id).SetEmail(id + "@example.com").SetPassword("test").SaveX(ctx)
+	}
+	cat := db.ApiCategory.Create().SetName("Utilities").SetDescription("").SaveX(ctx)
+	for _, id := range []string{"weather", "map"} {
+		db.Api.Create().SetID(id).SetName(id).SetAlias(id).SetCategory(cat).SetMethod("GET").SetDescription("").SetEndpoint("/" + id).SetPricing(999).SaveX(ctx)
+	}
+	for _, id := range []string{"app", "worker"} {
+		db.ApiToken.Create().SetID(id).SetUserId("alice").SetName(id + " key").SetToken("test-" + id).SetPermissions("read").SaveX(ctx)
+	}
+	db.Subscription.Create().SetUserId("alice").SetPlanName("Pro").SetCredits(100).SetPrice(10).SetStartDate(now.AddDate(0, 0, -40).UTC()).SetEndDate(now.AddDate(0, 0, 1)).SetIsActive(true).SaveX(ctx)
+	for _, r := range []struct {
+		owner, api, key, status string
+		days, credits           int
+	}{
+		{"alice", "weather", "app", "success", 0, 10}, {"alice", "map", "worker", "success", 6, 8}, {"alice", "map", "app", "success", 6, 1},
+		{"alice", "map", "worker", "success", 7, 30}, {"alice", "map", "", "success", 29, 9}, {"alice", "weather", "deleted", "success", 10, 3},
+		{"alice", "weather", "worker", "success", 30, 20}, {"alice", "weather", "worker", "success", 41, 1000},
+		{"alice", "map", "worker", "reserved", 0, 100}, {"alice", "map", "worker", "failed", 0, 100}, {"alice", "map", "worker", "success", 0, 0}, {"bob", "weather", "", "success", 0, 500},
+	} {
+		b := db.ApiUsage.Create().SetUserId(r.owner).SetApiId(r.api).SetStatus(r.status).SetCredits(r.credits).SetCreatedAt(now.AddDate(0, 0, -r.days))
+		if r.key != "" {
+			b.SetTokenId(r.key)
+		}
+		b.SaveX(ctx)
+	}
+	s := Service{db: db}
+	got, err := s.usageAt(ctx, "alice", now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Subscription == nil || got.Subscription.Spent != 81 || got.Subscription.Credits != 100 || got.Last7DaysCredits != 19 || got.Last30DaysCredits != 61 {
+		t.Fatalf("summary: %+v", got)
+	}
+	a, b := got.APIs.Last7Days, got.APIs.Last30Days
+	if len(a) != 2 || a[0].Name != "weather" || a[0].Credits != 10 || a[1].Calls != 2 || len(b) != 2 || b[0].Name != "map" || b[0].Credits != 48 {
+		t.Fatalf("APIs: %+v", got.APIs)
+	}
+	a, b = got.Tokens.Last7Days, got.Tokens.Last30Days
+	if len(a) != 2 || a[0].Name != "app key" || a[0].Credits != 11 || len(b) != 4 || b[0].Name != "worker key" || b[0].Credits != 38 || b[2].Name != "未记录密钥" || b[3].Name != "已删除密钥" {
+		t.Fatalf("tokens: %+v", got.Tokens)
+	}
+	expired, err := s.usageAt(ctx, "alice", now.AddDate(0, 0, 2))
+	if err != nil || expired.Subscription != nil {
+		t.Fatalf("expired %v %v", expired.Subscription, err)
+	}
+}
