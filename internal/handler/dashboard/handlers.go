@@ -23,6 +23,7 @@ func RegisterRoutes(mux chi.Router, handler *Handler) error {
 	if mux == nil || handler == nil {
 		return errors.New("dashboard: mux and handler are required")
 	}
+	mux.Get("/api/dashboard/overview", handler.overview)
 	mux.Get("/api/dashboard/stats", handler.dashboardStats)
 	mux.Get("/api/dashboard/activity", handler.activity)
 	mux.Get("/api/dashboard/top-apis", handler.topAPIs)
@@ -225,4 +226,35 @@ func (h *Handler) requireUser(w http.ResponseWriter, r *http.Request) (serviceau
 		return serviceauthz.Principal{}, false
 	}
 	return principal, true
+}
+
+// @Summary 个人或平台概览
+// @ID dashboard_overview
+// @Tags dashboard
+// @Produce json
+// @Security SessionCookie
+// @Param scope query string true "统计范围" Enums(personal,platform)
+// @Success 200 {object} main.SwaggerEnvelope{data=model.OverviewResp}
+// @Failure 400,401,403,500 {object} main.SwaggerEnvelope
+// @Router /api/dashboard/overview [get]
+func (h *Handler) overview(w http.ResponseWriter, r *http.Request) {
+	principal, ok := h.requireUser(w, r)
+	if !ok {
+		return
+	}
+	scope := r.URL.Query().Get("scope")
+	if scope != "personal" && scope != "platform" {
+		appRuntime.WriteError(w, r, appRuntime.NewAPIError(400, "invalid_scope", "invalid overview scope", nil))
+		return
+	}
+	if scope == "platform" && principal.Role != "admin" {
+		appRuntime.WriteError(w, r, appRuntime.ErrForbidden)
+		return
+	}
+	data, err := h.service.Overview(r.Context(), principal.UserID, scope == "platform")
+	if err != nil {
+		appRuntime.WriteError(w, r, err)
+		return
+	}
+	appRuntime.WriteData(w, http.StatusOK, data)
 }

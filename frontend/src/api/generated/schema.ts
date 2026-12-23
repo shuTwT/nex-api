@@ -441,6 +441,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/dashboard/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 个人或平台概览 */
+        get: operations["dashboard_overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/dashboard/stats": {
         parameters: {
             query?: never;
@@ -1673,6 +1690,25 @@ export interface components {
             id?: string;
             name?: string;
         };
+        "model.OverviewDay": {
+            calls?: number;
+            credits?: number;
+            date?: string;
+            revenueCents?: number;
+            success?: number;
+        };
+        "model.OverviewRank": {
+            id?: string;
+            name?: string;
+            value?: number;
+        };
+        "model.OverviewResp": {
+            apis?: components["schemas"]["model.OverviewRank"][];
+            days?: components["schemas"]["model.OverviewDay"][];
+            personal?: components["schemas"]["model.PersonalOverview"];
+            platform?: components["schemas"]["model.PlatformOverview"];
+            recent?: components["schemas"]["model.DashboardActivityResp"][];
+        };
         "model.PasswordUpdateReq": {
             currentPassword?: string;
             newPassword?: string;
@@ -1707,6 +1743,20 @@ export interface components {
             minRecharge?: number;
             mockEnabled?: boolean;
             wechatEnabled?: boolean;
+        };
+        "model.PersonalOverview": {
+            balance?: number;
+            monthCredits?: number;
+            subscription?: components["schemas"]["model.UsageSubscriptionResp"];
+        };
+        "model.PlatformOverview": {
+            activeUsers?: number;
+            monthRevenueCents?: number;
+            newUsers?: number;
+            pendingOrders?: number;
+            pendingTickets?: number;
+            topUsers?: components["schemas"]["model.OverviewRank"][];
+            users?: number;
         };
         "model.ProfileResp": {
             createdAt?: string;
@@ -4215,6 +4265,67 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["main.SwaggerEnvelope"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["main.SwaggerEnvelope"];
+                };
+            };
+        };
+    };
+    dashboard_overview: {
+        parameters: {
+            query: {
+                /** @description 统计范围 */
+                scope: "personal" | "platform";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["main.SwaggerEnvelope"] & {
+                        data?: components["schemas"]["model.OverviewResp"];
+                    };
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["main.SwaggerEnvelope"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["main.SwaggerEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

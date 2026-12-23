@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -12,75 +11,29 @@ import {
   type TooltipItem,
 } from "chart.js";
 import { Line } from "react-chartjs-2";
-import { api, responseData } from "@/lib/api";
+import { theme } from "antd";
 
-ChartJS.register(
-  CategoryScale,
-  LinearScale,
-  PointElement,
-  LineElement,
-  Title,
-  Tooltip,
-  Legend,
-  Filler,
-);
-
-interface ChartData {
-  labels: string[];
-  datasets: Array<{
-    label: string;
-    data: number[];
-    borderColor: string;
-    backgroundColor: string;
-  }>;
-}
+ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend, Filler);
 
 interface UsageTrendChartProps {
-  className?: string;
+  labels: string[];
+  values: number[];
+  unit: string;
+  label: string;
+  color: string;
 }
-
-export function UsageTrendChart({ className }: UsageTrendChartProps) {
-  const [chartData, setChartData] = useState<ChartData | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    let cancelled = false;
-    async function loadChartData() {
-      const result = await api.dashboard_usage_trend_route_get();
-      const data = responseData<ChartData>(result);
-      if (!cancelled && data) {
-        setChartData(data);
-      }
-      if (!cancelled) setIsLoading(false);
-    }
-    loadChartData();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  if (isLoading) {
-    return (
-      <div className={`h-64 flex items-center justify-center bg-slate-50 rounded-lg ${className || ""}`}>
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />
-      </div>
-    );
-  }
-
-  if (!chartData) {
-    return (
-      <div className={`h-64 flex items-center justify-center bg-slate-50 rounded-lg ${className || ""}`}>
-        <p className="text-sm text-slate-500">暂无数据</p>
-      </div>
-    );
-  }
-
+export function UsageTrendChart({ labels, values, unit, label, color }: UsageTrendChartProps) {
+  const { token } = theme.useToken();
+  const chartData = {
+    labels,
+    datasets: [{ label, data: values, borderColor: color, backgroundColor: color + "15", fill: true }],
+  };
   const options = {
     responsive: true,
     maintainAspectRatio: false,
     plugins: {
       legend: {
-        position: "top" as const,
+        display: false,
       },
       title: {
         display: false,
@@ -92,7 +45,7 @@ export function UsageTrendChart({ className }: UsageTrendChartProps) {
           label: function (context: TooltipItem<"line">) {
             const label = context.dataset.label || "";
             const value = context.parsed.y || 0;
-            return `${label}: ${value} 积分`;
+            return `${label}: ${value} ${unit}`;
           },
         },
       },
@@ -108,18 +61,19 @@ export function UsageTrendChart({ className }: UsageTrendChartProps) {
         display: true,
         beginAtZero: true,
         grid: {
-          color: "rgb(241, 245, 249)",
+          color: token.colorBorderSecondary,
         },
         ticks: {
+          precision: unit === "元" ? 2 : 0,
           callback: function (value: string | number) {
-            return `${value} 积分`;
+            return `${value} ${unit}`;
           },
         },
       },
     },
     elements: {
       line: {
-        tension: 0.4,
+        tension: 0.2,
         borderWidth: 2,
       },
       point: {
@@ -130,7 +84,7 @@ export function UsageTrendChart({ className }: UsageTrendChartProps) {
   };
 
   return (
-    <div className={className}>
+    <div className="h-52">
       <Line data={chartData} options={options} />
     </div>
   );

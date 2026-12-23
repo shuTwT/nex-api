@@ -73,7 +73,10 @@ func monthlyCreditsUsed(ctx context.Context, db *ent.Client, userID string, firs
 
 // Activity returns the ten most recent usage rows for the user.
 func (s *Service) Activity(ctx context.Context, userID string) ([]ActivityView, error) {
-	items, err := s.db.ApiUsage.Query().Where(apiusage.UserId(userID)).WithAPI().Order(apiusage.ByCreatedAt(sql.OrderDesc())).Limit(10).All(ctx)
+	return recentCalls(ctx, s.db.ApiUsage.Query().Where(apiusage.UserId(userID)))
+}
+func recentCalls(ctx context.Context, q *ent.ApiUsageQuery) ([]ActivityView, error) {
+	items, err := q.WithAPI().Order(apiusage.ByCreatedAt(sql.OrderDesc())).Limit(10).All(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("list recent activity: %w", err)
 	}
@@ -173,15 +176,10 @@ func (s *Service) usageAt(ctx context.Context, userID string, now time.Time) (mo
 	if err != nil {
 		return model.UsageResp{}, fmt.Errorf("load usage totals: %w", err)
 	}
-	var plan *model.UsageSubscriptionResp
-	current, err := s.db.Subscription.Query().Where(subscription.UserId(userID), subscription.IsActive(true)).Order(subscription.ByCreatedAt(sql.OrderDesc())).First(ctx)
-	if err != nil && !ent.IsNotFound(err) {
-		return model.UsageResp{}, fmt.Errorf("load subscription: %w", err)
+	plan, err := s.currentPlan(ctx, userID, now)
+	if err != nil {
+		return model.UsageResp{}, err
 	}
-	if current != nil && !current.StartDate.After(now) && current.EndDate.After(now) {
-		plan = &model.UsageSubscriptionResp{PlanName: current.PlanName, Credits: current.Credits, StartDate: current.StartDate, EndDate: current.EndDate}
-	}
-	// SQLite stores timestamps with different offsets. Compare actual instants in Go.
 	since := start
 	if plan != nil && plan.StartDate.Before(since) {
 		since = plan.StartDate
@@ -283,3 +281,16 @@ func (s *Service) APIStats(ctx context.Context, userID, alias string, perUser bo
 }
 
 const timeFormat = "2006-01-02T15:04:05.000Z"
+
+func (s *Service) currentPlan(ctx context.Context, userID string, now time.Time) (*model.UsageSubscriptionResp, error) {
+	var plan *model.UsageSubscriptionResp
+	current, err := s.db.Subscription.Query().Where(subscription.UserId(userID), subscription.IsActive(true)).Order(subscription.ByCreatedAt(sql.OrderDesc())).First(ctx)
+	if err != nil && !ent.IsNotFound(err) {
+		return nil, fmt.Errorf("load subscription: %w", err)
+	}
+	if current != nil && !current.StartDate.After(now) && current.EndDate.After(now) {
+		plan = &model.UsageSubscriptionResp{PlanName: current.PlanName, Credits: current.Credits, StartDate: current.StartDate, EndDate: current.EndDate}
+	}
+	// SQLite stores timestamps with different offsets. Compare actual instants in Go.
+	return plan, nil
+}

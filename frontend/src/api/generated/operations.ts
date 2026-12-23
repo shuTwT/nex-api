@@ -44,6 +44,7 @@ export const operations = {
   categories_route_get: ["get", "/api/categories"],
   categories_route_post: ["post", "/api/categories"],
   dashboard_activity_route_get: ["get", "/api/dashboard/activity"],
+  dashboard_overview: ["get", "/api/dashboard/overview"],
   dashboard_stats_route_get: ["get", "/api/dashboard/stats"],
   dashboard_top_apis_route_get: ["get", "/api/dashboard/top-apis"],
   dashboard_usage_trend_route_get: ["get", "/api/dashboard/usage-trend"],

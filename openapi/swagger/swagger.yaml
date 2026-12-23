@@ -526,6 +526,47 @@ definitions:
       name:
         type: string
     type: object
+  model.OverviewDay:
+    properties:
+      calls:
+        type: integer
+      credits:
+        type: integer
+      date:
+        type: string
+      revenueCents:
+        type: integer
+      success:
+        type: integer
+    type: object
+  model.OverviewRank:
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+      value:
+        type: integer
+    type: object
+  model.OverviewResp:
+    properties:
+      apis:
+        items:
+          $ref: '#/definitions/model.OverviewRank'
+        type: array
+      days:
+        items:
+          $ref: '#/definitions/model.OverviewDay'
+        type: array
+      personal:
+        $ref: '#/definitions/model.PersonalOverview'
+      platform:
+        $ref: '#/definitions/model.PlatformOverview'
+      recent:
+        items:
+          $ref: '#/definitions/model.DashboardActivityResp'
+        type: array
+    type: object
   model.PasswordUpdateReq:
     properties:
       currentPassword:
@@ -591,6 +632,34 @@ definitions:
         type: boolean
       wechatEnabled:
         type: boolean
+    type: object
+  model.PersonalOverview:
+    properties:
+      balance:
+        type: integer
+      monthCredits:
+        type: integer
+      subscription:
+        $ref: '#/definitions/model.UsageSubscriptionResp'
+    type: object
+  model.PlatformOverview:
+    properties:
+      activeUsers:
+        type: integer
+      monthRevenueCents:
+        type: integer
+      newUsers:
+        type: integer
+      pendingOrders:
+        type: integer
+      pendingTickets:
+        type: integer
+      topUsers:
+        items:
+          $ref: '#/definitions/model.OverviewRank'
+        type: array
+      users:
+        type: integer
     type: object
   model.ProfileResp:
     properties:
@@ -2867,6 +2936,51 @@ paths:
       security:
       - SessionCookie: []
       summary: GET /api/dashboard/activity
+      tags:
+      - dashboard
+  /api/dashboard/overview:
+    get:
+      operationId: dashboard_overview
+      parameters:
+      - description: 统计范围
+        enum:
+        - personal
+        - platform
+        in: query
+        name: scope
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/main.SwaggerEnvelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.OverviewResp'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/main.SwaggerEnvelope'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.SwaggerEnvelope'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/main.SwaggerEnvelope'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/main.SwaggerEnvelope'
+      security:
+      - SessionCookie: []
+      summary: 个人或平台概览
       tags:
       - dashboard
   /api/dashboard/stats:

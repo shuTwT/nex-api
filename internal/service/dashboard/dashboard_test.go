@@ -119,3 +119,64 @@ func TestUsageRankingsAndSubscription(t *testing.T) {
 		t.Fatalf("expired %v %v", expired.Subscription, err)
 	}
 }
+
+func TestOverviewScopes(t *testing.T) {
+	ctx := t.Context()
+	db, err := ent.Open(dialect.SQLite, "file:"+filepath.Join(t.TempDir(), "overview.db")+"?_fk=1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if err := db.Schema.Create(ctx); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Date(2026, 12, 1, 1, 0, 0, 0, time.FixedZone("SGT", 8*3600))
+	yesterday := now.AddDate(0, 0, -1)
+	for _, id := range []string{"a", "b"} {
+		db.User.Create().SetID(id).SetUsername("user-" + id).SetEmail(id + "@example.com").SetPassword("test").SetCreatedAt(now.UTC()).SaveX(ctx)
+	}
+	cat := db.ApiCategory.Create().SetName("Tools").SetDescription("").SaveX(ctx)
+	item := db.Api.Create().SetName("Test").SetAlias("test").SetCategory(cat).SetMethod("GET").SetDescription("").SetEndpoint("/test").SetPricing(50).SaveX(ctx)
+	for _, r := range []struct {
+		id, status string
+		credits    int
+		when       time.Time
+	}{{"a", "success", 8, yesterday}, {"a", "reserved", 20, now}, {"a", "success", 2, now.UTC()}, {"b", "success", 12, now}, {"b", "failed", 8, now}} {
+		db.ApiUsage.Create().SetUserId(r.id).SetApiId(item.ID).SetStatus(r.status).SetCredits(r.credits).SetCreatedAt(r.when).SaveX(ctx)
+	}
+	db.Subscription.Create().SetUserId("a").SetPlanName("Pro").SetCredits(100).SetPrice(10).SetStartDate(yesterday).SetEndDate(now.Add(time.Hour)).SetIsActive(true).SaveX(ctx)
+	db.Ticket.Create().SetUserId("b").SetCategory("api").SetSubject("test").SetStatus("pending").SaveX(ctx)
+	for _, id := range []string{"paid", "mock", "old", "pending", "expired"} {
+		b := db.Payment.Create().SetUserId("b").SetOutTradeNo(id).SetMethod("alipay").SetAmount(12.34)
+		switch id {
+		case "paid":
+			b.SetStatus("paid").SetPaidAt(now.UTC())
+		case "mock":
+			b.SetStatus("paid").SetMethod("mock").SetPaidAt(now)
+		case "old":
+			b.SetStatus("paid").SetPaidAt(yesterday)
+		case "expired":
+			b.SetExpiredAt(yesterday)
+		case "pending":
+			b.SetExpiredAt(now.Add(time.Hour))
+		}
+		b.SaveX(ctx)
+	}
+	s := Service{db: db}
+	me, err := s.overviewAt(ctx, "a", false, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if me.Platform != nil || me.Personal.MonthCredits != 2 || me.Personal.Subscription.Spent != 10 || me.Days[6].Calls != 1 || len(me.Recent) != 3 || me.APIs[0].Value != 2 {
+		t.Fatalf("personal %+v %+v", me, me.Personal)
+	}
+	all, err := s.overviewAt(ctx, "a", true, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := all.Platform
+	d := all.Days[6]
+	if all.Personal != nil || p.ActiveUsers != 2 || p.NewUsers != 2 || p.Users != 2 || p.PendingOrders != 1 || p.PendingTickets != 1 || p.MonthRevenueCents != 1234 || d.RevenueCents != 1234 || all.Days[5].RevenueCents != 1234 || d.Success != 2 || d.Calls != 3 || d.Credits != 14 || all.APIs[0].Name != "Test" || p.TopUsers[0].Name != "user-b" || len(all.Recent) != 1 || all.Recent[0].Status != "failed" {
+		t.Fatalf("platform %+v %+v", all, p)
+	}
+}
