@@ -220,27 +220,18 @@ func (s *Service) QueryPayment(ctx context.Context, outTradeNo string) (PaymentV
 	if err != nil {
 		return PaymentView{}, fmt.Errorf("get payment before query: %w", err)
 	}
-	if current.Status != string(pay.PaymentStatePending) {
+	method := pay.PaymentMethod(current.Method)
+	if !remoteMethod(method) || current.Status == string(pay.PaymentStatePaid) {
 		return s.orderStatusView(ctx, current)
 	}
-	if current.Method == string(pay.PaymentMethodFree) || current.Method == string(pay.PaymentMethodMock) {
-		return paymentView(current), nil
-	}
-	provider, _, err := s.resolveProvider(ctx, pay.PaymentMethod(current.Method))
+	provider, _, err := s.resolveProvider(ctx, method)
 	if err != nil {
 		return PaymentView{}, err
 	}
-	status, err := provider.Query(ctx, outTradeNo)
-	if err != nil {
-		if errors.Is(err, pay.ErrProviderUnavailable) {
-			return paymentView(current), nil
-		}
-		return PaymentView{}, fmt.Errorf("query payment provider: %w", err)
-	}
-	if status.Status == pay.PaymentStatePending {
+	updated, err := s.queryOrder(ctx, provider, current, nil)
+	if errors.Is(err, pay.ErrProviderUnavailable) {
 		return paymentView(current), nil
 	}
-	updated, err := s.applyCallback(ctx, pay.PaymentMethod(current.Method), pay.ProviderCallback{OutTradeNo: outTradeNo, TransactionID: status.TransactionID, Amount: status.Amount, HasAmount: true, Currency: status.Currency, Status: status.Status, PaidAt: status.PaidAt, CallbackKey: string(current.Method) + ":query:" + outTradeNo})
 	if err != nil {
 		return PaymentView{}, err
 	}
@@ -278,18 +269,23 @@ func (s *Service) CancelPayment(ctx context.Context, outTradeNo string) error {
 	if err != nil {
 		return fmt.Errorf("get payment before cancel: %w", err)
 	}
-	if current.Status == string(pay.PaymentStatePaid) {
-		return fmt.Errorf("cancel paid payment: %w", pay.ErrInvalidTransition)
+	if current.Status == string(pay.PaymentStateCancelled) {
+		return nil
 	}
-	provider, _, err := s.resolveProvider(ctx, pay.PaymentMethod(current.Method))
+	if current.Status != string(pay.PaymentStatePending) {
+		return pay.ErrInvalidTransition
+	}
+	updated, err := s.closeOrder(ctx, current, pay.PaymentStateCancelled)
 	if err != nil {
 		return err
 	}
-	if err := provider.Cancel(ctx, outTradeNo); err != nil {
-		return fmt.Errorf("cancel payment provider: %w", err)
+	if updated.Status == string(pay.PaymentStatePaid) {
+		return appRuntime.NewError(appRuntime.KindConflict, "payment_already_paid", "payment has already been paid", pay.ErrPaymentAlreadyPaid)
 	}
-	_, err = s.applyCallback(ctx, pay.PaymentMethod(current.Method), pay.ProviderCallback{OutTradeNo: outTradeNo, Status: pay.PaymentStateCancelled, CallbackKey: string(current.Method) + ":cancel:" + outTradeNo})
-	return err
+	if updated.Status != string(pay.PaymentStateCancelled) {
+		return pay.ErrInvalidTransition
+	}
+	return nil
 }
 
 func (s *Service) HandleCallback(ctx context.Context, method pay.PaymentMethod, request pay.ProviderCallbackRequest) (PaymentView, error) {

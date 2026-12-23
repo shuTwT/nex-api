@@ -2,6 +2,7 @@ package gateway_test
 
 import (
 	"errors"
+	"fmt"
 	"log/slog"
 	"testing"
 	"time"
@@ -256,5 +257,33 @@ func TestSubscriptionAllocationAndRecovery(t *testing.T) {
 	}
 	if successes != 7 {
 		t.Fatalf("concurrent successful reservations: %d", successes)
+	}
+}
+
+func TestRecoveryIsolatesBrokenReservations(t *testing.T) {
+	ctx := t.Context()
+	db, err := database.Open(ctx, config.Database{URL: t.TempDir() + "/billing.db"}, slog.Default())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	u := db.User.Create().SetUsername("alice").SetEmail("a@example.org").SetPassword("unused").SetCredits(100).SaveX(ctx)
+	cat := db.ApiCategory.Create().SetName("Tools").SetDescription("").SaveX(ctx)
+	a := db.Api.Create().SetName("Test").SetAlias("test").SetCategory(cat).SetMethod("GET").SetDescription("").SetEndpoint("/test").SaveX(ctx)
+	bad := db.ApiUsage.Create().SetID("000").SetUserId(u.ID).SetApiId(a.ID).SetStatus("reserved").SetCredits(5).SaveX(ctx)
+	// Place the valid refund on the next page, behind the malformed row.
+	for i := range 99 {
+		db.ApiUsage.Create().SetID(fmt.Sprintf("00x%03d", i)).SetUserId(u.ID).SetApiId(a.ID).SetStatus("reserved").SetCredits(0).SetCreatedAt(time.Now().Add(time.Hour)).SaveX(ctx)
+	}
+	s := gateway.NewEntAccountant(db)
+	r, err := s.Reserve(ctx, gateway.CreditRequest{UserID: u.ID, APIID: a.ID, Credits: 8})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []int{1, 0} {
+		n, e := s.RecoverExpired(ctx, time.Now().Add(time.Hour))
+		if n != want || e == nil || db.ApiUsage.GetX(ctx, bad.ID).Status != "reserved" || db.ApiUsage.GetX(ctx, r.ID).Status != "failed" || db.User.GetX(ctx, u.ID).Credits != 100 {
+			t.Fatal(n, e, db.User.GetX(ctx, u.ID).Credits)
+		}
 	}
 }

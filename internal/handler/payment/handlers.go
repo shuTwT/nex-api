@@ -227,9 +227,7 @@ func (h *Handler) settings(w http.ResponseWriter, r *http.Request) {
 // @Failure 500 {object} main.SwaggerEnvelope
 // @Router /api/payment/{outTradeNo} [get]
 func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
-	h.respondOwnedPayment(w, r, func(outTradeNo string) (servicepayment.PaymentView, error) {
-		return h.service.GetPayment(r.Context(), outTradeNo)
-	})
+	h.respondOwnedPayment(w, r, false)
 }
 
 // status handles GET /api/payment/{outTradeNo}/status.
@@ -247,14 +245,12 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 // @Failure 500 {object} main.SwaggerEnvelope
 // @Router /api/payment/{outTradeNo}/status [get]
 func (h *Handler) status(w http.ResponseWriter, r *http.Request) {
-	h.respondOwnedPayment(w, r, func(outTradeNo string) (servicepayment.PaymentView, error) {
-		return h.service.QueryPayment(r.Context(), outTradeNo)
-	})
+	h.respondOwnedPayment(w, r, true)
 }
 
-func (h *Handler) respondOwnedPayment(w http.ResponseWriter, r *http.Request, load func(string) (servicepayment.PaymentView, error)) {
+func (h *Handler) respondOwnedPayment(w http.ResponseWriter, r *http.Request, refresh bool) {
 	outTradeNo := r.PathValue("outTradeNo")
-	view, err := load(outTradeNo)
+	view, err := h.service.GetPayment(r.Context(), outTradeNo)
 	if err != nil {
 		httpkit.WriteError(w, r, err)
 		return
@@ -267,6 +263,14 @@ func (h *Handler) respondOwnedPayment(w http.ResponseWriter, r *http.Request, lo
 	if err := serviceauthz.CheckOwnership(principal, view.UserID); err != nil {
 		httpkit.WriteError(w, r, err)
 		return
+	}
+	// A status refresh may settle a payment. Check ownership before querying the provider.
+	if refresh {
+		view, err = h.service.QueryPayment(r.Context(), outTradeNo)
+		if err != nil {
+			httpkit.WriteError(w, r, err)
+			return
+		}
 	}
 	httpkit.WriteData(w, http.StatusOK, view)
 }

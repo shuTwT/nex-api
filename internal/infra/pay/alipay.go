@@ -123,6 +123,7 @@ func (p *AlipayProvider) Query(ctx context.Context, outTradeNo string) (Provider
 	}
 	var payload struct {
 		TradeQuery struct {
+			OutTradeNo  string `json:"out_trade_no"`
 			TradeStatus string `json:"trade_status"`
 			TradeNo     string `json:"trade_no"`
 			TotalAmount string `json:"total_amount"`
@@ -131,6 +132,9 @@ func (p *AlipayProvider) Query(ctx context.Context, outTradeNo string) (Provider
 	}
 	if err := json.Unmarshal(result, &payload); err != nil {
 		return ProviderStatus{}, fmt.Errorf("decode alipay query response: %w", err)
+	}
+	if ref := payload.TradeQuery.OutTradeNo; ref != "" && ref != outTradeNo {
+		return ProviderStatus{}, fmt.Errorf("provider returned a different order: %w", ErrInvalidTransition)
 	}
 	status := PaymentStatePending
 	if payload.TradeQuery.TradeStatus == "TRADE_SUCCESS" || payload.TradeQuery.TradeStatus == "TRADE_FINISHED" {
@@ -153,8 +157,23 @@ func (p *AlipayProvider) Cancel(ctx context.Context, outTradeNo string) error {
 	if err != nil {
 		return err
 	}
-	_, err = p.execute(ctx, "alipay.trade.close", content)
-	return err
+	body, err := p.execute(ctx, "alipay.trade.close", content)
+	if err != nil {
+		return err
+	}
+	var response struct {
+		Close struct {
+			Code       string `json:"code"`
+			OutTradeNo string `json:"out_trade_no"`
+		} `json:"alipay_trade_close_response"`
+	}
+	if err := json.Unmarshal(body, &response); err != nil {
+		return fmt.Errorf("decode alipay close response: %w", err)
+	}
+	if response.Close.Code != "10000" || (response.Close.OutTradeNo != "" && response.Close.OutTradeNo != outTradeNo) {
+		return fmt.Errorf("alipay close not confirmed (code %s)", response.Close.Code)
+	}
+	return nil
 }
 
 func (p *AlipayProvider) sign(values url.Values) (string, error) {

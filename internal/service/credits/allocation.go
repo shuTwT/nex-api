@@ -3,10 +3,12 @@ package credits
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/shuTwT/nex-api/ent"
 	"github.com/shuTwT/nex-api/ent/creditallocation"
+	"github.com/shuTwT/nex-api/ent/creditledger"
 	"github.com/shuTwT/nex-api/ent/subscription"
 	"github.com/shuTwT/nex-api/ent/user"
 )
@@ -64,6 +66,22 @@ func Refund(ctx context.Context, tx *ent.Tx, usageID string) error {
 	rows, err := tx.CreditAllocation.Query().Where(creditallocation.ApiUsageId(usageID)).All(ctx)
 	if err != nil {
 		return err
+	}
+	// The ledger migration used debit:<usage ID> only for legacy calls with
+	// no allocation. Never guess the source of a missing modern allocation.
+	if len(rows) == 0 && usage.Credits > 0 {
+		debit, err := tx.CreditLedger.Query().Where(creditledger.Reference(usageID), creditledger.KindIn(Reserved, Debit, Returned)).Only(ctx)
+		if err != nil {
+			return fmt.Errorf("verify legacy reservation: %w", err)
+		}
+		if debit.ID != "debit:"+usageID || debit.UserId != usage.UserId || debit.Kind != Reserved || debit.SubscriptionId != "" || debit.Credits != -usage.Credits {
+			return errors.New("unmatched legacy reservation")
+		}
+		row, err := tx.CreditAllocation.Create().SetID(usageID).SetApiUsageId(usageID).SetCredits(usage.Credits).SetCreatedAt(usage.CreatedAt).Save(ctx)
+		if err != nil {
+			return err
+		}
+		rows = append(rows, row)
 	}
 	general := 0
 	allocated := 0

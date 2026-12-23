@@ -13,6 +13,10 @@ import (
 )
 
 func TestLedgerMixedOffsetsAndSources(t *testing.T) {
+	t.Run("allocated", func(t *testing.T) { checkMigratedLedger(t, true) })
+	t.Run("legacy", func(t *testing.T) { checkMigratedLedger(t, false) })
+}
+func checkMigratedLedger(t *testing.T, allocated bool) {
 	ctx := t.Context()
 	file := t.TempDir() + "/ledger.db"
 	cfg := config.Database{URL: "file:" + file}
@@ -34,7 +38,9 @@ func TestLedgerMixedOffsetsAndSources(t *testing.T) {
 	db.RedemptionCode.Create().SetCode("quota").SetType("quota").SetCredits(10).SetIsUsed(true).SetUsedBy(other.ID).SetUsedAt(at).SetCreatedBy(user.ID).SaveX(ctx)
 	db.AuditLog.Create().SetAction("credits.adjust").SetResource("user").SetUserId(other.ID).SetDetails("-5").SetCreatedAt(at).SaveX(ctx)
 	pending := db.ApiUsage.Create().SetUserId(other.ID).SetApiId(api.ID).SetStatus("reserved").SetCredits(5).SetCreatedAt(at).SaveX(ctx)
-	db.CreditAllocation.Create().SetApiUsageId(pending.ID).SetCredits(5).SaveX(ctx)
+	if allocated {
+		db.CreditAllocation.Create().SetApiUsageId(pending.ID).SetCredits(5).SaveX(ctx)
+	}
 	partial := db.Subscription.Create().SetUserId(other.ID).SetPlanName("Partial").SetPrice(1).SetCredits(10).SetRemainingCredits(6).SetStartDate(at).SetEndDate(at.Add(time.Hour)).SaveX(ctx)
 	if err = db.Close(); err != nil {
 		t.Fatal(err)

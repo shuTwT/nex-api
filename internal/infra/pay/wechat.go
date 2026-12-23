@@ -150,6 +150,9 @@ func (p *WeChatProvider) Query(ctx context.Context, outTradeNo string) (Provider
 	if err := json.Unmarshal(response, &result); err != nil {
 		return ProviderStatus{}, fmt.Errorf("decode wechat query response: %w", err)
 	}
+	if ref := result.OutTradeNo; ref != "" && ref != outTradeNo {
+		return ProviderStatus{}, fmt.Errorf("provider returned a different order: %w", ErrInvalidTransition)
+	}
 	status := PaymentStatePending
 	switch result.TradeState {
 	case "SUCCESS":
@@ -190,6 +193,7 @@ type wechatPaymentResource struct {
 }
 
 type wechatQueryResponse struct {
+	OutTradeNo    string `json:"out_trade_no"`
 	TransactionID string `json:"transaction_id"`
 	TradeState    string `json:"trade_state"`
 	SuccessTime   string `json:"success_time"`

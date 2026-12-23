@@ -150,7 +150,7 @@ func (p *EpayProvider) VerifyCallback(_ context.Context, request ProviderCallbac
 		return ProviderCallback{}, fmt.Errorf("parse epay callback amount: %w", err)
 	}
 	paidAt, _ := time.Parse("2006-01-02 15:04:05", firstHeader(form, "endtime"))
-	transactionID := firstNonEmpty(firstHeader(form, "trade_no"), firstHeader(form, "out_trade_no"))
+	transactionID := firstHeader(form, "trade_no")
 	return ProviderCallback{
 		OutTradeNo:    firstHeader(form, "out_trade_no"),
 		TransactionID: transactionID,
@@ -195,12 +195,13 @@ func (p *EpayProvider) Query(ctx context.Context, outTradeNo string) (ProviderSt
 		return ProviderStatus{}, err
 	}
 	var payload struct {
-		Code    *int   `json:"code"`
-		Msg     string `json:"msg"`
-		TradeNo string `json:"trade_no"`
-		Status  int    `json:"status"`
-		Money   string `json:"money"`
-		EndTime string `json:"endtime"`
+		OutTradeNo string `json:"out_trade_no"`
+		Code       *int   `json:"code"`
+		Msg        string `json:"msg"`
+		TradeNo    string `json:"trade_no"`
+		Status     *int   `json:"status"`
+		Money      string `json:"money"`
+		EndTime    string `json:"endtime"`
 	}
 	if err := json.Unmarshal(body, &payload); err != nil {
 		return ProviderStatus{}, fmt.Errorf("decode epay query response: %w", err)
@@ -208,8 +209,15 @@ func (p *EpayProvider) Query(ctx context.Context, outTradeNo string) (ProviderSt
 	if payload.Code == nil || *payload.Code != 0 {
 		return ProviderStatus{}, fmt.Errorf("epay query failed: %s", payload.Msg)
 	}
+	if ref := payload.OutTradeNo; ref != "" && ref != outTradeNo {
+		return ProviderStatus{}, fmt.Errorf("provider returned a different order: %w", ErrInvalidTransition)
+	}
 	status := PaymentStatePending
-	if payload.Status == 1 || payload.Status == 2 {
+	// Unrecognized states are insufficient evidence for either crediting or closing.
+	if payload.Status == nil || (*payload.Status != 0 && *payload.Status != 1) {
+		return ProviderStatus{}, errors.New("unconfirmed epay payment state")
+	}
+	if *payload.Status == 1 {
 		status = PaymentStatePaid
 	}
 	amount, err := strconv.ParseFloat(payload.Money, 64)

@@ -19,6 +19,16 @@ export function usePayment(outTradeNo: string | null, poll = true) {
         if (!active) return;
         const payment = unwrap<Payment>(result);
         if (payment?.outTradeNo !== id) throw new Error("订单信息不匹配");
+        // Recheck a locally closed order once on entry. Only pending orders poll.
+        if (!statusOnly && poll && (payment.method === "alipay" || payment.method === "wechat") &&
+            ["cancelled", "expired", "failed"].includes(payment.status ?? "")) {
+          const result = await api.payment_outtradeno_status_route_get({ outTradeNo: id });
+          if (!active) return;
+          const confirmed = unwrap<Payment>(result);
+          if (confirmed?.outTradeNo !== id) throw new Error("订单信息不匹配");
+          setState({ id, payment: confirmed });
+          return;
+        }
         setState({ id, payment });
         if (!poll || payment.status !== "pending") return;
       } catch (error) {

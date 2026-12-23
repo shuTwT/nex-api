@@ -119,6 +119,17 @@ type transitionedPayment struct {
 	CancelledAt time.Time
 }
 
+// ConfirmPayment accepts a successful provider query for a locally closed order.
+// Ordinary notifications must still follow TransitionPayment.
+func ConfirmPayment(current PaymentState, now time.Time) (transitionedPayment, error) {
+	switch current {
+	case PaymentStateCancelled, PaymentStateExpired, PaymentStateFailed:
+		return transitionedPayment{Status: PaymentStatePaid, PaidAt: now}, nil
+	default:
+		return TransitionPayment(current, PaymentStatePaid, now)
+	}
+}
+
 func TransitionPayment(current, target PaymentState, now time.Time) (transitionedPayment, error) {
 	if current == target {
 		return transitionedPayment{Status: current}, nil

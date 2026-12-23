@@ -125,10 +125,11 @@ func (a *EntAccountant) RecoverExpired(ctx context.Context, now time.Time) (int,
 	cutoff := now.Add(-reservationLifetime)
 	recovered := 0
 	var lastID string
+	var failures []error
 	for {
 		items, err := a.db.ApiUsage.Query().Where(apiusage.StatusEQ(reservationStatus), apiusage.IDGT(lastID)).Order(apiusage.ByID()).Limit(batchSize).All(ctx)
 		if err != nil {
-			return recovered, fmt.Errorf("list pending credit reservations: %w", err)
+			return recovered, errors.Join(append(failures, fmt.Errorf("list pending credit reservations: %w", err))...)
 		}
 		for _, item := range items {
 			// Compare instants in Go because SQLite timestamps can carry different offsets.
@@ -140,12 +141,16 @@ func (a *EntAccountant) RecoverExpired(ctx context.Context, now time.Time) (int,
 				continue // Another worker already settled it.
 			}
 			if err != nil {
-				return recovered, fmt.Errorf("recover reservation %s: %w", item.ID, err)
+				if ctx.Err() != nil {
+					return recovered, errors.Join(append(failures, ctx.Err())...)
+				}
+				failures = append(failures, fmt.Errorf("recover reservation %s: %w", item.ID, err))
+				continue
 			}
 			recovered++
 		}
 		if len(items) < batchSize {
-			return recovered, nil
+			return recovered, errors.Join(failures...)
 		}
 		lastID = items[len(items)-1].ID
 	}
