@@ -1,53 +1,21 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useSearchParams, useNavigate } from "react-router";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { CheckCircle2, XCircle, Loader2 } from "lucide-react";
-import { api, responseData, isOk } from "@/lib/api";
+import { usePayment } from "@/hooks/use-payment";
+import { PaymentItem } from "@/components/payment-item";
+import { paymentAmount } from "@/lib/payment-display";
+import { isOk } from "@/lib/api";
 import { rawPost } from "@/lib/raw";
-
-interface PaymentInfo {
-  outTradeNo: string;
-  amount: number;
-  transactionId?: string;
-  status: string;
-}
 
 export default function PaymentMockPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const outTradeNo = searchParams.get("outTradeNo");
 
-  const [loading, setLoading] = useState(true);
+  const { payment, loading, error, retry } = usePayment(outTradeNo, false);
   const [processing, setProcessing] = useState(false);
-  const [payment, setPayment] = useState<PaymentInfo | null>(null);
-
-  useEffect(() => {
-    if (!outTradeNo) {
-      navigate("/pricing", { replace: true });
-      return;
-    }
-
-    const loadPaymentInfo = async () => {
-      try {
-        const result = await api.payment_outtradeno_route_get({ outTradeNo });
-        const data = responseData<PaymentInfo>(result);
-        if (isOk(result) && data) {
-          setPayment(data);
-        } else {
-          navigate("/pricing", { replace: true });
-        }
-      } catch {
-        navigate("/pricing", { replace: true });
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadPaymentInfo();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [outTradeNo]);
-
   const handleMockPayment = async (success: boolean) => {
     setProcessing(true);
     try {
@@ -57,7 +25,9 @@ export default function PaymentMockPage() {
       });
 
       if (isOk(result)) {
-        navigate(`/payment/result?outTradeNo=${outTradeNo}&status=${success ? "success" : "failed"}`);
+        navigate(
+          `/payment/result?outTradeNo=${encodeURIComponent(outTradeNo || "")}&status=${success ? "success" : "failed"}`,
+        );
       } else {
         alert("处理失败，请重试");
         setProcessing(false);
@@ -78,6 +48,25 @@ export default function PaymentMockPage() {
     );
   }
 
+  if (!payment || payment.method !== "mock" || payment.status !== "pending")
+    return (
+      <div className="mx-auto max-w-md space-y-4 py-16 text-center">
+        <p>{error || "该订单无需模拟支付"}</p>
+        {error && outTradeNo && <Button onClick={retry}>重新加载</Button>}
+        <Button
+          variant="outline"
+          onClick={() =>
+            navigate(
+              payment
+                ? "/payment/result?outTradeNo=" + encodeURIComponent(outTradeNo || "")
+                : "/console/wallet",
+            )
+          }
+        >
+          {payment ? "查看订单结果" : "返回钱包"}
+        </Button>
+      </div>
+    );
   return (
     <div className="container px-4 py-16 md:px-6 mx-auto">
       <Card className="max-w-md mx-auto">
@@ -95,13 +84,14 @@ export default function PaymentMockPage() {
 
           {payment && (
             <div className="bg-muted rounded-lg p-4 space-y-3">
+              <PaymentItem payment={payment} />
               <div className="flex justify-between">
                 <span className="text-muted-foreground">订单号</span>
                 <span className="font-mono text-sm">{payment.outTradeNo}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">支付金额</span>
-                <span className="font-bold text-lg">¥{payment.amount}</span>
+                <span className="font-bold text-lg">{paymentAmount(payment)}</span>
               </div>
             </div>
           )}
@@ -150,7 +140,7 @@ export default function PaymentMockPage() {
           <div className="text-center">
             <Button
               variant="ghost"
-              onClick={() => navigate(`/payment?outTradeNo=${outTradeNo}`)}
+              onClick={() => navigate(`/payment?outTradeNo=${encodeURIComponent(outTradeNo || "")}`)}
             >
               返回支付页面
             </Button>

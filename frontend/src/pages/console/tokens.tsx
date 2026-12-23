@@ -142,7 +142,7 @@ export default function TokensPage() {
 
   const isTokenExpired = (expiresAt: string | null) => {
     if (!expiresAt) return false;
-    return new Date(expiresAt) < new Date();
+    return Date.parse(expiresAt) <= Date.now();
   };
 
   const statsCards = [
@@ -239,6 +239,7 @@ export default function TokensPage() {
                 { value: "all", label: "全部" },
                 { value: "active", label: "活跃" },
                 { value: "inactive", label: "已停用" },
+                { value: "expired", label: "已过期" },
               ].map(({ value, label }) => (
                 <NativeSelectOption key={value} value={value}>
                   {label}

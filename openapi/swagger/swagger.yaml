@@ -641,6 +641,8 @@ definitions:
         type: string
       payUrl:
         type: string
+      planName:
+        type: string
       planSnapshot:
         $ref: '#/definitions/model.PaymentPlan'
       qrcodeUrl:

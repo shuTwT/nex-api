@@ -1,81 +1,28 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useSearchParams, useNavigate } from "react-router";
 import { Card, CardContent, CardHeader, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { CheckCircle2, XCircle, Clock, ExternalLink, Loader2 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
-import { api, responseData, isOk } from "@/lib/api";
-
-interface PaymentState {
-  outTradeNo: string;
-  amount: number;
-  transactionId?: string;
-  status: string;
-  method?: string;
-  type?: string;
-  qrcodeUrl?: string;
-  payUrl?: string;
-  expiredAt?: string | number;
-  paidAt?: string | number;
-  createdAt?: string | number;
-}
+import { usePayment } from "@/hooks/use-payment";
+import { PaymentItem } from "@/components/payment-item";
+import { paymentAmount, paymentMethod } from "@/lib/payment-display";
 
 export default function PaymentPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const outTradeNo = searchParams.get("outTradeNo");
 
-  const [loading, setLoading] = useState(true);
-  const [payment, setPayment] = useState<PaymentState | null>(null);
-  const [error, setError] = useState("");
-
-  const loadPaymentInfo = async () => {
-    try {
-      const result = await api.payment_outtradeno_route_get({ outTradeNo: outTradeNo ?? "" });
-      const data = responseData<PaymentState>(result);
-      if (isOk(result) && data) {
-        setPayment(data);
-      } else {
-        setError(result.msg || "加载支付信息失败");
-      }
-    } catch {
-      setError("加载支付信息失败");
-    } finally {
-      setLoading(false);
-    }
-  };
-
+  const { payment, loading, error, delayed, retry } = usePayment(outTradeNo);
   useEffect(() => {
-    if (!outTradeNo) {
-      setError("缺少订单号");
-      setLoading(false);
-      return;
-    }
-
-    loadPaymentInfo();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [outTradeNo]);
-
-  useEffect(() => {
-    if (payment?.status === "paid" && outTradeNo) {
-      const timer = setTimeout(() => navigate("/payment/result?outTradeNo=" + outTradeNo, { replace: true }), 1000);
-      return () => clearTimeout(timer);
-    }
-    if (payment && payment.status === "pending" && outTradeNo) {
-      const interval = setInterval(async () => {
-        const result = await api.payment_outtradeno_status_route_get({ outTradeNo });
-        const data = responseData<PaymentState>(result);
-        if (isOk(result) && data) {
-          if (data.status !== "pending") {
-            setPayment(data);
-          }
-        }
-      }, 3000);
-
-      return () => clearInterval(interval);
-    }
-  }, [payment, outTradeNo, navigate]);
+    if (payment?.status !== "paid" || !outTradeNo) return;
+    const timer = setTimeout(
+      () => navigate("/payment/result?outTradeNo=" + encodeURIComponent(outTradeNo), { replace: true }),
+      1000,
+    );
+    return () => clearTimeout(timer);
+  }, [payment?.status, outTradeNo, navigate]);
 
   const getStatusBadge = () => {
     if (!payment) return null;
@@ -84,7 +31,11 @@ export default function PaymentPage() {
       case "pending":
         return <Badge variant="secondary">待支付</Badge>;
       case "paid":
-        return <Badge variant="default" className="bg-success/10 text-success">已支付</Badge>;
+        return (
+          <Badge variant="default" className="bg-success/10 text-success">
+            已支付
+          </Badge>
+        );
       case "failed":
         return <Badge variant="destructive">支付失败</Badge>;
       case "cancelled":
@@ -123,7 +74,7 @@ export default function PaymentPage() {
     );
   }
 
-  if (error) {
+  if (error || !payment) {
     return (
       <div className="container px-4 py-16 md:px-6 mx-auto">
         <Card className="max-w-md mx-auto">
@@ -131,7 +82,10 @@ export default function PaymentPage() {
             <XCircle className="h-16 w-16 text-destructive mx-auto mb-4" />
             <h2 className="text-xl font-bold mb-2">出错了</h2>
             <p className="text-muted-foreground mb-4">{error}</p>
-            <Button onClick={() => navigate("/pricing")}>返回定价页面</Button>
+            {outTradeNo && <Button onClick={retry}>重新加载</Button>}{" "}
+            <Button variant="outline" onClick={() => navigate("/console/wallet")}>
+              返回钱包
+            </Button>
           </CardContent>
         </Card>
       </div>
@@ -142,40 +96,29 @@ export default function PaymentPage() {
     <div className="container px-4 py-16 md:px-6 mx-auto">
       <Card className="max-w-lg mx-auto">
         <CardHeader className="text-center">
-          <div className="flex justify-center mb-4">
-            {getStatusIcon()}
-          </div>
+          <div className="flex justify-center mb-4">{getStatusIcon()}</div>
           <div className="flex items-center justify-center gap-2 mb-2">
             <h2 className="text-2xl font-bold">支付订单</h2>
             {getStatusBadge()}
           </div>
-          <p className="text-muted-foreground">订单号：{payment?.outTradeNo}</p>
+          <p className="text-muted-foreground break-all">订单号：{payment?.outTradeNo}</p>
         </CardHeader>
 
         <CardContent className="space-y-6">
           <div className="bg-muted rounded-lg p-4 space-y-3">
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">订单类型</span>
-              <span className="font-semibold">{payment?.type === "recharge" ? "积分充值" : "订阅计划"}</span>
-            </div>
+            <PaymentItem payment={payment} />
             <div className="flex justify-between">
               <span className="text-muted-foreground">支付金额</span>
-              <span className="font-bold text-lg">¥{payment?.amount}</span>
+              <span className="font-bold text-lg">{paymentAmount(payment)}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">支付方式</span>
-              <span className="font-semibold">
-                {payment?.method === "wechat" && "微信支付"}
-                {payment?.method === "alipay" && "支付宝"}
-                {payment?.method === "mock" && "模拟支付"}
-                {payment?.method === "free" && "0 元支付"}
-                {!["wechat", "alipay", "mock", "free"].includes(payment?.method ?? "") && (payment?.method || "未知")}
-              </span>
+              <span className="font-semibold">{paymentMethod(payment.method)}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">创建时间</span>
               <span className="text-sm text-muted-foreground">
-                {new Date(payment?.createdAt ?? Date.now()).toLocaleString("zh-CN")}
+                {payment.createdAt ? new Date(payment.createdAt).toLocaleString("zh-CN") : "—"}
               </span>
             </div>
           </div>
@@ -185,14 +128,16 @@ export default function PaymentPage() {
               {payment.qrcodeUrl && (
                 <div className="text-center space-y-4">
                   <p className="text-sm text-muted-foreground">
-                    请使用{payment.method === "alipay" ? "支付宝" : "微信"}扫描下方二维码完成支付
+                    请使用{paymentMethod(payment.method)}扫描下方二维码完成支付
                   </p>
                   <div className="bg-white p-4 rounded-lg inline-block border">
                     <QRCodeSVG value={payment.qrcodeUrl} size={192} />
                   </div>
-                  <p className="text-xs text-muted-foreground">
-                    二维码有效期至 {new Date(payment.expiredAt ?? Date.now()).toLocaleString("zh-CN")}
-                  </p>
+                  {payment.expiredAt && (
+                    <p className="text-xs text-muted-foreground">
+                      二维码有效期至 {new Date(payment.expiredAt).toLocaleString("zh-CN")}
+                    </p>
+                  )}
                 </div>
               )}
 
@@ -200,11 +145,7 @@ export default function PaymentPage() {
               {payment.method === "wechat" && !payment.qrcodeUrl && payment.payUrl && (
                 <div className="text-center space-y-4">
                   <p className="text-sm text-muted-foreground">点击下方按钮跳转到微信支付完成付款</p>
-                  <Button
-                    onClick={() => window.open(payment.payUrl, "_blank")}
-                    className="w-full"
-                    size="lg"
-                  >
+                  <Button onClick={() => window.open(payment.payUrl, "_blank")} className="w-full" size="lg">
                     <ExternalLink className="mr-2 h-4 w-4" />
                     前往微信支付
                   </Button>
@@ -214,11 +155,7 @@ export default function PaymentPage() {
               {payment.method === "alipay" && payment.payUrl && (
                 <div className="text-center space-y-4">
                   <p className="text-sm text-muted-foreground">点击下方按钮跳转到支付宝完成支付</p>
-                  <Button
-                    onClick={() => window.open(payment.payUrl, "_blank")}
-                    className="w-full"
-                    size="lg"
-                  >
+                  <Button onClick={() => window.open(payment.payUrl, "_blank")} className="w-full" size="lg">
                     <ExternalLink className="mr-2 h-4 w-4" />
                     前往支付宝支付
                   </Button>
@@ -228,11 +165,7 @@ export default function PaymentPage() {
               {payment.method === "mock" && payment.payUrl && (
                 <div className="text-center space-y-4">
                   <p className="text-sm text-muted-foreground">模拟支付模式</p>
-                  <Button
-                    onClick={() => navigate(payment.payUrl ?? "/pricing")}
-                    className="w-full"
-                    size="lg"
-                  >
+                  <Button onClick={() => navigate(payment.payUrl ?? "/pricing")} className="w-full" size="lg">
                     前往模拟支付
                   </Button>
                 </div>
@@ -240,7 +173,7 @@ export default function PaymentPage() {
 
               <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
                 <Loader2 className="h-4 w-4 animate-spin" />
-                <span>正在等待支付...</span>
+                <span>{delayed ? "状态更新延迟，正在重试…" : "正在等待支付…"}</span>
               </div>
             </>
           )}
@@ -251,14 +184,18 @@ export default function PaymentPage() {
             </div>
           )}
 
-          {(payment?.status === "failed" || payment?.status === "cancelled" || payment?.status === "expired") && (
+          {(payment?.status === "failed" ||
+            payment?.status === "cancelled" ||
+            payment?.status === "expired") && (
             <div className="text-center space-y-4">
               <p className="text-destructive">
                 {payment?.status === "failed" && "支付失败，请重试"}
                 {payment?.status === "cancelled" && "订单已取消"}
                 {payment?.status === "expired" && "订单已过期"}
               </p>
-              <Button onClick={() => navigate("/pricing")}>重新选择计划</Button>
+              <Button onClick={() => navigate(payment.type === "recharge" ? "/console/wallet" : "/pricing")}>
+                {payment.type === "recharge" ? "重新充值" : "重新选择计划"}
+              </Button>
             </div>
           )}
         </CardContent>
@@ -268,7 +205,10 @@ export default function PaymentPage() {
             返回定价页面
           </Button>
           {payment?.status === "pending" && (
-            <Button variant="ghost" onClick={() => navigate(payment.type === "recharge" ? "/console/wallet" : "/console/usage")}>
+            <Button
+              variant="ghost"
+              onClick={() => navigate(payment.type === "recharge" ? "/console/wallet" : "/console/usage")}
+            >
               {payment.type === "recharge" ? "查看钱包" : "查看我的订阅"}
             </Button>
           )}

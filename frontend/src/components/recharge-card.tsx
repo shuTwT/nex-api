@@ -32,7 +32,7 @@ export function RechargeCard() {
         ]);
         const data = responseData<PaymentSettings>(settingsResult);
         const available = responseData<string[]>(methodsResult);
-        if (!data || !available) throw new Error();
+        if (!data || !Array.isArray(available)) throw new Error();
         setSettings(data);
         setMethods(available);
         setPaymentMethod(available.includes("alipay") ? "alipay" : (available[0] ?? ""));

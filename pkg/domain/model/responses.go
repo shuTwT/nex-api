@@ -22,6 +22,7 @@ type CreditEvent struct {
 	At        string `json:"at"`
 }
 type PaymentResp struct {
+	PlanName      string            `json:"planName,omitempty"`
 	Credits       int               `json:"credits"`
 	PlanSnapshot  *PaymentPlan      `json:"planSnapshot,omitempty"`
 	Type          string            `json:"type,omitempty"`

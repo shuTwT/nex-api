@@ -6328,6 +6328,8 @@ components:
           type: string
         payUrl:
           type: string
+        planName:
+          type: string
         planSnapshot:
           $ref: "#/components/schemas/model.PaymentPlan"
         qrcodeUrl:

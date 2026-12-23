@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Card, Table, Select, Tabs, Alert } from "antd";
 import { Link } from "react-router";
 import { api, pageData } from "@/lib/api";
+import { paymentTitle, paymentAmount, paymentMethod, paymentTerms } from "@/lib/payment-display";
 import type { components } from "@/api/generated/schema";
 
 type Order = components["schemas"]["model.PaymentResp"];
@@ -13,9 +14,8 @@ const states: Record<string, string> = {
   failed: "支付失败",
   expired: "已过期",
 };
-const units: Record<string, string> = { day: "天", week: "周", month: "个月", year: "年" };
 const date = (v?: string) => (v ? new Date(v).toLocaleString("zh-CN") : "—");
-export function WalletHistory() {
+export function WalletHistory({ ledgerRevision }: { ledgerRevision: number }) {
   const [tab, setTab] = useState("orders");
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
@@ -24,6 +24,7 @@ export function WalletHistory() {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const revision = tab === "ledger" ? ledgerRevision : 0;
   useEffect(() => {
     let active = true;
     setLoading(true);
@@ -59,7 +60,7 @@ export function WalletHistory() {
     return () => {
       active = false;
     };
-  }, [page, status, tab]);
+  }, [page, status, tab, revision]);
   const pagination = { current: page, total, pageSize: 10, showSizeChanger: false, onChange: setPage };
   return (
     <Card className="min-w-0">
@@ -103,15 +104,7 @@ export function WalletHistory() {
                   <p>
                     支付时间 {date(r.paidAt)} · 截止时间 {date(r.expiredAt)}
                   </p>
-                  {r.planSnapshot ? (
-                    <p>
-                      {r.planSnapshot.title} · {r.planSnapshot.totalCredits} 积分 ·{" "}
-                      {r.planSnapshot.qpsLimit || "默认"} QPS · 有效期 {r.planSnapshot.validityDuration}{" "}
-                      {units[r.planSnapshot.validityUnit || ""] || r.planSnapshot.validityUnit}
-                    </p>
-                  ) : (
-                    r.type === "recharge" && <p>充值 {r.credits} 积分</p>
-                  )}
+                  <p>{paymentTerms(r)}</p>
                 </div>
               ),
             }}
@@ -120,10 +113,10 @@ export function WalletHistory() {
               { title: "商户订单号", dataIndex: "outTradeNo" },
               {
                 title: "项目",
-                render: (_, r) => r.planSnapshot?.title || (r.type === "subscription" ? "订阅" : "充值"),
+                render: (_, r) => paymentTitle(r),
               },
-              { title: "金额", render: (_, r) => r.amount?.toFixed(2) + " " + r.currency },
-              { title: "渠道", dataIndex: "method" },
+              { title: "金额", render: (_, r) => paymentAmount(r) },
+              { title: "渠道", dataIndex: "method", render: paymentMethod },
               { title: "状态", render: (_, r) => states[r.status || ""] || r.status },
               {
                 title: "操作",

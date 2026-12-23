@@ -1,17 +1,10 @@
-import { useEffect, useState } from "react";
 import { useSearchParams, useNavigate } from "react-router";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { CheckCircle2, XCircle, Loader2 } from "lucide-react";
-import { api, responseData, isOk } from "@/lib/api";
-
-interface PaymentInfo {
-  outTradeNo: string;
-  amount: number;
-  transactionId?: string;
-  status: string;
-  type?: string;
-}
+import { usePayment } from "@/hooks/use-payment";
+import { PaymentItem } from "@/components/payment-item";
+import { paymentAmount } from "@/lib/payment-display";
 
 export default function PaymentResultPage() {
   const [searchParams] = useSearchParams();
@@ -19,32 +12,7 @@ export default function PaymentResultPage() {
   // 易支付同步回跳使用下划线参数名 out_trade_no，与站内跳转的 outTradeNo 兼容
   const outTradeNo = searchParams.get("outTradeNo") ?? searchParams.get("out_trade_no");
 
-  const [loading, setLoading] = useState(true);
-  const [payment, setPayment] = useState<PaymentInfo | null>(null);
-
-  useEffect(() => {
-    if (!outTradeNo) {
-      navigate("/pricing", { replace: true });
-      return;
-    }
-
-    const loadPaymentInfo = async () => {
-      try {
-        const result = await api.payment_outtradeno_route_get({ outTradeNo });
-        const data = responseData<PaymentInfo>(result);
-        if (isOk(result) && data) {
-          setPayment(data);
-        }
-      } catch {
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadPaymentInfo();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [outTradeNo]);
-
+  const { payment, loading, error, delayed, retry } = usePayment(outTradeNo);
   if (loading) {
     return (
       <div className="container px-4 py-16 md:px-6 mx-auto">
@@ -88,20 +56,23 @@ export default function PaymentResultPage() {
                   ? "充值积分已到账"
                   : "您的订阅已激活"
                 : isPending
-                  ? "请返回订单查看最新支付状态"
-                  : "请稍后重试"}
+                  ? delayed
+                    ? "状态更新延迟，正在重试…"
+                    : "正在自动查询支付结果，请勿重复付款"
+                  : error || "请稍后重试"}
             </p>
           </div>
 
           {payment && (
             <div className="bg-muted rounded-lg p-4 space-y-2 text-left">
+              <PaymentItem payment={payment} />
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">订单号</span>
-                <span className="font-mono">{payment.outTradeNo}</span>
+                <span className="font-mono break-all">{payment.outTradeNo}</span>
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">支付金额</span>
-                <span className="font-bold">¥{payment.amount}</span>
+                <span className="font-bold">{paymentAmount(payment)}</span>
               </div>
               {payment.transactionId && (
                 <div className="flex justify-between text-sm">
@@ -113,21 +84,25 @@ export default function PaymentResultPage() {
           )}
 
           <div className="flex flex-col gap-3">
-            <Button
-              onClick={() =>
-                navigate(
-                  isPending
-                    ? "/payment?outTradeNo=" + outTradeNo
-                    : isRecharge
-                      ? "/console/wallet"
-                      : "/console/usage",
-                )
-              }
-              className="w-full"
-              size="lg"
-            >
-              {isPending ? "查看订单" : isRecharge ? "查看钱包" : "查看我的订阅"}
-            </Button>
+            {!payment ? (
+              outTradeNo && <Button onClick={retry}>重新加载</Button>
+            ) : (
+              <Button
+                onClick={() =>
+                  navigate(
+                    isPending
+                      ? "/payment?outTradeNo=" + encodeURIComponent(outTradeNo || "")
+                      : isRecharge
+                        ? "/console/wallet"
+                        : "/console/usage",
+                  )
+                }
+                className="w-full"
+                size="lg"
+              >
+                {isPending ? "查看订单" : isRecharge ? "查看钱包" : "查看我的订阅"}
+              </Button>
+            )}
             <Button variant="outline" onClick={() => navigate("/pricing")} className="w-full">
               返回定价页面
             </Button>

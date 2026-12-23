@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/shuTwT/nex-api/ent"
 	"github.com/shuTwT/nex-api/ent/payment"
+	"github.com/shuTwT/nex-api/ent/subscription"
 	pay "github.com/shuTwT/nex-api/internal/infra/pay"
 	appRuntime "github.com/shuTwT/nex-api/internal/service/apierror"
 )
@@ -164,8 +165,14 @@ func (s *Service) CreateSubscriptionPaymentByMethod(ctx context.Context, userID,
 	return s.CreateSubscriptionPayment(ctx, userID, planID, pay.PaymentMethod(method), clientIP)
 }
 
+// Legacy settled orders may lack metadata snapshots. Load their grant titles
+// in one query per page, independent of later catalog edits and deletions.
+func orderTitle(q *ent.SubscriptionQuery) {
+	q.Select(subscription.FieldPaymentId, subscription.FieldPlanName)
+}
+
 func (s *Service) GetPayment(ctx context.Context, outTradeNo string) (PaymentView, error) {
-	paymentRecord, err := s.client.Payment.Query().Where(payment.OutTradeNo(outTradeNo)).Only(ctx)
+	paymentRecord, err := s.client.Payment.Query().Where(payment.OutTradeNo(outTradeNo)).WithSubscription(orderTitle).Only(ctx)
 	if ent.IsNotFound(err) {
 		return PaymentView{}, fmt.Errorf("payment %q: %w", outTradeNo, appRuntime.ErrNotFound)
 	}
@@ -194,7 +201,7 @@ func (s *Service) Orders(ctx context.Context, userID, status string, page, limit
 		total = n
 		q.Offset((page - 1) * limit).Limit(limit)
 	}
-	records, err := q.Order(payment.ByCreatedAt(entSQL.OrderDesc()), payment.ByID()).All(ctx)
+	records, err := q.WithSubscription(orderTitle).Order(payment.ByCreatedAt(entSQL.OrderDesc()), payment.ByID()).All(ctx)
 	if err != nil {
 		return nil, 0, fmt.Errorf("list payment history: %w", err)
 	}
@@ -212,6 +219,9 @@ func (s *Service) QueryPayment(ctx context.Context, outTradeNo string) (PaymentV
 	}
 	if err != nil {
 		return PaymentView{}, fmt.Errorf("get payment before query: %w", err)
+	}
+	if current.Status != string(pay.PaymentStatePending) {
+		return s.orderStatusView(ctx, current)
 	}
 	if current.Method == string(pay.PaymentMethodFree) || current.Method == string(pay.PaymentMethodMock) {
 		return paymentView(current), nil
@@ -234,7 +244,15 @@ func (s *Service) QueryPayment(ctx context.Context, outTradeNo string) (PaymentV
 	if err != nil {
 		return PaymentView{}, err
 	}
-	return paymentView(updated), nil
+	return s.orderStatusView(ctx, updated)
+}
+
+func (s *Service) orderStatusView(ctx context.Context, order *ent.Payment) (PaymentView, error) {
+	view := paymentView(order)
+	if order.Status == string(pay.PaymentStatePaid) && view.Type == "subscription" && view.PlanName == "" {
+		return s.GetPayment(ctx, order.OutTradeNo)
+	}
+	return view, nil
 }
 
 func (s *Service) scheduleMockSuccess(provider pay.Provider, record *ent.Payment) {
@@ -349,6 +367,13 @@ func paymentView(record *ent.Payment) PaymentView {
 		view.Type = metadata.Type
 		view.Credits = metadata.Credits
 		view.PlanSnapshot = metadata.PlanSnapshot
+	}
+	if view.PlanSnapshot != nil {
+		view.PlanName = view.PlanSnapshot.Title
+	}
+	if sub := record.Edges.Subscription; sub != nil && view.PlanName == "" {
+		view.Type = "subscription"
+		view.PlanName = sub.PlanName
 	}
 	if !record.PaidAt.IsZero() {
 		value := record.PaidAt

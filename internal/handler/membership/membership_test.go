@@ -65,3 +65,38 @@ func TestRegisterRoutes_listPlansIncludesZeroPrice(t *testing.T) {
 		t.Fatalf("price = %s, want JSON value 0; body = %s", price, recorder.Body.String())
 	}
 }
+
+func TestPublicPricingReflectsCatalogChanges(t *testing.T) {
+	ctx := t.Context()
+	db := enttest.Open(t, "sqlite3", "file:"+t.TempDir()+"/prices.db?_fk=1")
+	defer db.Close()
+	plans, _ := servicemembership.NewPlanService(db)
+	membership, _ := servicemembership.NewMembershipService(db)
+	redemption, _ := servicemembership.NewRedemptionService(db)
+	mux := chi.NewRouter()
+	if err := RegisterServiceRoutes(mux, plans, membership, redemption); err != nil {
+		t.Fatal(err)
+	}
+	plan := db.SubscriptionPlan.Create().SetTitle("体验套餐").SetPrice(0).SetTotalCredits(20).SetValidityDuration(7).SetValidityUnit("day").SetIsActive(true).SaveX(ctx)
+	read := func() []map[string]any {
+		t.Helper()
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/membership/plans", nil))
+		var body struct{ Data []map[string]any }
+		if rec.Code != 200 || json.Unmarshal(rec.Body.Bytes(), &body) != nil || body.Data == nil {
+			t.Fatal(rec.Code, rec.Body.String())
+		}
+		return body.Data
+	}
+	if rows := read(); len(rows) != 1 || rows[0]["price"] != float64(0) {
+		t.Fatal(rows)
+	}
+	db.SubscriptionPlan.UpdateOneID(plan.ID).SetTitle("进阶套餐").SetPrice(19.9).SetQpsLimit(8).ExecX(ctx)
+	if rows := read(); len(rows) != 1 || rows[0]["title"] != "进阶套餐" || rows[0]["price"] != 19.9 || rows[0]["qpsLimit"] != float64(8) {
+		t.Fatal(rows)
+	}
+	db.SubscriptionPlan.UpdateOneID(plan.ID).SetIsActive(false).ExecX(ctx)
+	if rows := read(); len(rows) != 0 {
+		t.Fatal(rows)
+	}
+}

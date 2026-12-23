@@ -1783,6 +1783,7 @@ export interface components {
             outTradeNo?: string;
             paidAt?: string;
             payUrl?: string;
+            planName?: string;
             planSnapshot?: components["schemas"]["model.PaymentPlan"];
             qrcodeUrl?: string;
             status?: components["schemas"]["pay.PaymentState"];

@@ -1,6 +1,7 @@
 package payment
 
 import (
+	"context"
 	"encoding/json"
 	"testing"
 	"time"
@@ -72,6 +73,10 @@ func TestSubscriptionSettlesAtOrderTerms(t *testing.T) {
 			if err := json.Unmarshal([]byte(db.Payment.GetX(ctx, order.PaymentID).Metadata), &meta); err != nil || meta.PlanSnapshot == nil || meta.PlanID != plan.ID {
 				t.Fatalf("order snapshot: %+v, %v", meta, err)
 			}
+			view, err := s.GetPayment(ctx, order.OutTradeNo)
+			if err != nil || view.PlanName != "Original" || view.PlanSnapshot == nil || view.PlanSnapshot.TotalCredits != 100 {
+				t.Fatalf("payment view %+v: %v", view, err)
+			}
 			wantID := plan.ID
 			if change == "edit" {
 				db.SubscriptionPlan.UpdateOneID(plan.ID).SetTitle("New").SetPrice(30).SetTotalCredits(20).SetQpsLimit(2).SetValidityDuration(7).SetValidityUnit("week").SetIsActive(false).ExecX(ctx)
@@ -110,5 +115,32 @@ func TestOrderAndLedgerScope(t *testing.T) {
 	}
 	if _, n, err = s.Ledger(ctx, "other", 1, 10); err != nil || n != 0 {
 		t.Fatalf("scope %d %v", n, err)
+	}
+}
+
+func TestHistoricalSubscriptionTitle(t *testing.T) {
+	ctx := t.Context()
+	db := newPaymentTestClient(t)
+	s, _ := NewService(db, "")
+	plan := db.SubscriptionPlan.Create().SetTitle("原始套餐").SetPrice(0).SetTotalCredits(80).SetQpsLimit(5).SetValidityDuration(7).SetValidityUnit("day").SetIsActive(true).SaveX(ctx)
+	order, err := s.CreateSubscriptionPayment(ctx, "u-1", plan.ID, pay.PaymentMethodFree, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	db.SubscriptionPlan.UpdateOneID(plan.ID).SetTitle("已改名").ExecX(ctx)
+	view, err := s.GetPayment(ctx, order.OutTradeNo)
+	if err != nil || view.PlanSnapshot == nil || view.PlanSnapshot.Title != "原始套餐" || view.PlanSnapshot.QPSLimit != 5 || view.PlanSnapshot.TotalCredits != 80 {
+		t.Fatalf("free snapshot: %+v %v", view, err)
+	}
+	db.Payment.UpdateOneID(order.PaymentID).SetMetadata(`{"type":"subscription"}`).ExecX(ctx)
+	for _, read := range []func(context.Context, string) (PaymentView, error){s.GetPayment, s.QueryPayment} {
+		v, err := read(ctx, order.OutTradeNo)
+		if err != nil || v.PlanName != "原始套餐" || v.PlanSnapshot != nil {
+			t.Fatalf("historical title: %+v %v", v, err)
+		}
+	}
+	rows, n, err := s.Orders(ctx, "u-1", "paid", 1, 10)
+	if err != nil || n != 1 || len(rows) != 1 || rows[0].PlanName != "原始套餐" {
+		t.Fatal(rows, n, err)
 	}
 }

@@ -93,17 +93,46 @@ func (s *TokenService) List(ctx context.Context, ownerID string, filter TokenFil
 	if search := strings.TrimSpace(filter.Search); search != "" {
 		query.Where(apitoken.NameContains(search))
 	}
-	if filter.Status == "active" {
-		query.Where(apitoken.IsActiveEQ(true))
+	// Keep filtering and stats consistent with authentication even for historical
+	// SQLite timestamps containing a non-UTC offset. Only fetch secrets for this page.
+	query.Order(ent.Desc(apitoken.FieldCreatedAt), apitoken.ByID())
+	var total int
+	var err error
+	if filter.Status == "active" || filter.Status == "expired" {
+		query.Where(apitoken.IsActive(true))
+		var dates []struct {
+			ID        string     `json:"id"`
+			ExpiresAt *time.Time `json:"expiresAt"`
+		}
+		if err = query.Clone().Select(apitoken.FieldID, apitoken.FieldExpiresAt).Scan(ctx, &dates); err != nil {
+			return nil, PageInfo{}, err
+		}
+		now := s.now()
+		ids := make([]string, 0, page.Size)
+		for _, row := range dates {
+			if tokenExpired(row.ExpiresAt, now) != (filter.Status == "expired") {
+				continue
+			}
+			if total/page.Size == page.Page-1 {
+				ids = append(ids, row.ID)
+			}
+			total++
+		}
+		if len(ids) == 0 {
+			return []TokenView{}, pageInfo(page, total), nil
+		}
+		query.Where(apitoken.IDIn(ids...))
+	} else {
+		if filter.Status == "inactive" {
+			query.Where(apitoken.IsActive(false))
+		}
+		total, err = query.Clone().Count(ctx)
+		if err != nil {
+			return nil, PageInfo{}, fmt.Errorf("count tokens: %w", err)
+		}
+		query.Offset((page.Page - 1) * page.Size).Limit(page.Size)
 	}
-	if filter.Status == "inactive" {
-		query.Where(apitoken.IsActiveEQ(false))
-	}
-	total, err := query.Count(ctx)
-	if err != nil {
-		return nil, PageInfo{}, fmt.Errorf("count tokens: %w", err)
-	}
-	entities, err := query.Order(ent.Desc(apitoken.FieldCreatedAt)).Offset((page.Page - 1) * page.Size).Limit(page.Size).All(ctx)
+	entities, err := query.All(ctx)
 	if err != nil {
 		return nil, PageInfo{}, fmt.Errorf("list tokens: %w", err)
 	}
@@ -181,26 +210,31 @@ func (s *TokenService) Delete(ctx context.Context, ownerID, id string, metadata 
 	return s.record(ctx, ownerID, "token.delete", "token", id, metadata)
 }
 
+func tokenExpired(expires *time.Time, now time.Time) bool {
+	return expires != nil && !expires.IsZero() && !now.Before(*expires)
+}
+
 func (s *TokenService) Stats(ctx context.Context, ownerID string) (TokenStats, error) {
-	now := s.now().UTC()
-	base := s.client.ApiToken.Query().Where(apitoken.UserIdEQ(ownerID))
-	total, err := base.Count(ctx)
-	if err != nil {
-		return TokenStats{}, fmt.Errorf("count tokens: %w", err)
+	var rows []struct {
+		Active    bool       `json:"isActive"`
+		ExpiresAt *time.Time `json:"expiresAt"`
 	}
-	active, err := s.client.ApiToken.Query().Where(apitoken.UserIdEQ(ownerID), apitoken.IsActiveEQ(true), apitoken.Or(apitoken.ExpiresAtIsNil(), apitoken.ExpiresAtGT(now))).Count(ctx)
-	if err != nil {
-		return TokenStats{}, fmt.Errorf("count active tokens: %w", err)
+	if err := s.client.ApiToken.Query().Where(apitoken.UserId(ownerID)).Unique(false).Select(apitoken.FieldIsActive, apitoken.FieldExpiresAt).Scan(ctx, &rows); err != nil {
+		return TokenStats{}, fmt.Errorf("read token stats: %w", err)
 	}
-	inactive, err := s.client.ApiToken.Query().Where(apitoken.UserIdEQ(ownerID), apitoken.IsActiveEQ(false)).Count(ctx)
-	if err != nil {
-		return TokenStats{}, fmt.Errorf("count inactive tokens: %w", err)
+	counts := TokenStats{TotalTokens: len(rows)}
+	now := s.now()
+	for _, r := range rows {
+		switch {
+		case !r.Active:
+			counts.InactiveTokens++
+		case tokenExpired(r.ExpiresAt, now):
+			counts.ExpiredTokens++
+		default:
+			counts.ActiveTokens++
+		}
 	}
-	expired, err := s.client.ApiToken.Query().Where(apitoken.UserIdEQ(ownerID), apitoken.ExpiresAtLT(now)).Count(ctx)
-	if err != nil {
-		return TokenStats{}, fmt.Errorf("count expired tokens: %w", err)
-	}
-	return TokenStats{TotalTokens: total, ActiveTokens: active, InactiveTokens: inactive, ExpiredTokens: expired}, nil
+	return counts, nil
 }
 
 func (s *TokenService) owned(ctx context.Context, ownerID, id string) (*ent.ApiToken, error) {

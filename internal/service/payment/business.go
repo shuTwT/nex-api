@@ -116,6 +116,19 @@ func activatePaidSubscription(ctx context.Context, tx *ent.Tx, record *ent.Payme
 			}
 		}
 	}
+	// Free orders acquire the write lock before checking current plan terms.
+	// Store the exact terms used by the grant in the same transaction.
+	if record.Method == string(pay.PaymentMethodFree) {
+		snapshot := snapshotPlan(plan)
+		metadata.PlanSnapshot = &snapshot
+		data, err := json.Marshal(metadata)
+		if err != nil {
+			return err
+		}
+		if err = tx.Payment.UpdateOneID(record.ID).SetMetadata(string(data)).Exec(ctx); err != nil {
+			return fmt.Errorf("save free plan snapshot: %w", err)
+		}
+	}
 	_, err = credits.Grant(ctx, tx, record.UserId, plan, record.Amount, now, &record.ID)
 	return err
 }

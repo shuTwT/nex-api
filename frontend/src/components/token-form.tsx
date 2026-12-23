@@ -57,6 +57,8 @@ export function TokenForm({ token, onClose, onSuccess, onCreated, formId }: Toke
       expiresAt: values.expiresAt ? new Date(values.expiresAt).toISOString() : undefined,
     };
     if (token?.expiresAt && !values.expiresAt) body.clearExpiresAt = true;
+    // Preserve seconds and the original offset when editing other fields.
+    if (token?.expiresAt && values.expiresAt === toDateTimeLocal(token.expiresAt)) delete body.expiresAt;
     if (isEdit) body.isActive = values.isActive ?? false;
     try {
       const result = isEdit

@@ -22,6 +22,7 @@ import { WalletHistory } from "@/components/wallet-history";
 import { RechargeCard } from "@/components/recharge-card";
 
 export default function WalletPage() {
+  const [ledgerRevision, setLedgerRevision] = useState(0);
   const [balance, setBalance] = useState<number | null>(null);
   const [redeemInput, setRedeemInput] = useState("");
   const [isRedeeming, setIsRedeeming] = useState(false);
@@ -69,6 +70,7 @@ export default function WalletPage() {
       toast.success("兑换成功");
       setRedeemInput("");
       setRedemption(null);
+      setLedgerRevision((value) => value + 1);
       await loadBalance();
     } catch {
       toast.error("兑换失败，请重试");
@@ -122,7 +124,7 @@ export default function WalletPage() {
           <RechargeCard />
         </div>
       </div>
-      <WalletHistory key={balance} />
+      <WalletHistory ledgerRevision={ledgerRevision} />
       <Dialog
         open={!!redemption}
         onOpenChange={(open) => {
