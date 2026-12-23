@@ -1,6 +1,10 @@
+import { Button } from "@/components/ui/button";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
 import { PaymentMethodPicker } from "@/components/payment-method-picker";
 import { useEffect, useState } from "react";
-import { Button, InputNumber, Card, Space, Spin, Statistic, Typography } from "antd";
+
 import { Coins } from "lucide-react";
 import { api, responseData, isOk } from "@/lib/api";
 import { toast } from "sonner";
@@ -41,8 +45,7 @@ export function RechargeCard() {
   }, []);
   const credits =
     amount && settings && settings.creditPrice > 0 ? Math.floor(amount / settings.creditPrice) : 0;
-  const isValidAmount =
-    settings !== null && amount !== null && amount >= settings.minRecharge && credits > 0;
+  const isValidAmount = settings !== null && amount !== null && amount >= settings.minRecharge && credits > 0;
   async function handleRecharge() {
     if (!isValidAmount || !paymentMethod || amount === null)
       return toast.error("请输入有效金额并选择支付方式");
@@ -61,82 +64,91 @@ export function RechargeCard() {
     }
   }
   return (
-    <Card
-      title={
-        <span className="flex items-center gap-2">
-          <Coins size={20} />
-          积分充值
-        </span>
-      }
-    >
-      {loading ? (
-        <div className="flex justify-center py-8">
-          <Spin size="large" />
-        </div>
-      ) : !settings ? (
-        <Typography.Text type="danger">暂时无法加载充值设置，请刷新重试</Typography.Text>
-      ) : (
-        <div className="flex flex-col gap-5">
-          <Typography.Text type="secondary">
-            每积分 ¥{settings.creditPrice}，最低充值 ¥{settings.minRecharge}
-          </Typography.Text>
-          <div className="flex flex-col">
-            <Typography.Text>快捷充值</Typography.Text>
-            <Space wrap className="mt-2">
-              {[10, 50, 100, 500].map((quickAmount) => (
-                <Button
-                  key={quickAmount}
-                  disabled={processing || quickAmount < settings.minRecharge}
-                  type={amount === quickAmount ? "primary" : "default"}
-                  onClick={() => setAmount(quickAmount)}
-                >
-                  ¥{quickAmount}
-                </Button>
-              ))}
-            </Space>
+    <Card>
+      <CardHeader className="flex flex-wrap items-center justify-between gap-2">
+        <CardTitle>
+          {
+            <span className="flex items-center gap-2">
+              <Coins size={20} />
+              积分充值
+            </span>
+          }
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="min-w-0">
+        {loading ? (
+          <div className="flex justify-center py-8">
+            <Spinner />
           </div>
-          <div className="flex flex-col">
-            <Typography.Text>充值金额</Typography.Text>
-            <InputNumber
-              className="mt-2"
-              style={{ width: "100%" }}
-              min={settings.minRecharge}
-              step={0.01}
-              precision={2}
-              disabled={processing}
-              prefix="¥"
-              placeholder={`最低 ${settings.minRecharge} 元`}
-              value={amount}
-              onChange={setAmount}
-            />
-            {amount !== null && !isValidAmount && (
-              <Typography.Text type="danger">
-                充值金额需达到 ¥{settings.minRecharge} 且至少可兑换 1 积分
-              </Typography.Text>
+        ) : !settings ? (
+          <span className="text-destructive">暂时无法加载充值设置，请刷新重试</span>
+        ) : (
+          <div className="flex flex-col gap-5">
+            <span className="text-muted-foreground">
+              每积分 ¥{settings.creditPrice}，最低充值 ¥{settings.minRecharge}
+            </span>
+            <div className="flex flex-col">
+              <span>快捷充值</span>
+              <div className="flex items-center flex-wrap gap-2 mt-2">
+                {[10, 50, 100, 500].map((quickAmount) => (
+                  <Button
+                    onClick={() => setAmount(quickAmount)}
+                    key={quickAmount}
+                    variant={amount === quickAmount ? "default" : "outline"}
+                    disabled={processing || quickAmount < settings.minRecharge}
+                  >
+                    ¥{quickAmount}
+                  </Button>
+                ))}
+              </div>
+            </div>
+            <div className="flex flex-col">
+              <span>充值金额</span>
+              <Input
+                type="number"
+                min={settings.minRecharge}
+                step={0.01}
+                className={"mt-2"}
+                disabled={processing}
+                placeholder={`最低 ${settings.minRecharge} 元`}
+                value={amount ?? ""}
+                onChange={(e) => setAmount(e.target.value === "" ? null : e.target.valueAsNumber)}
+              />
+              {amount !== null && !isValidAmount && (
+                <span className="text-destructive">
+                  充值金额需达到 ¥{settings.minRecharge} 且至少可兑换 1 积分
+                </span>
+              )}
+            </div>
+            {isValidAmount && (
+              <div className="flex flex-col gap-2">
+                <span className="text-sm text-muted-foreground">可获得积分</span>
+                <div className="flex items-center gap-2 text-2xl font-semibold tabular-nums">
+                  {credits.toLocaleString()}
+                  <span className="text-sm">积分</span>
+                </div>
+              </div>
             )}
+            <div className="flex flex-col gap-2">
+              <span>支付方式</span>
+              <PaymentMethodPicker
+                available={methods}
+                value={paymentMethod}
+                onChange={setPaymentMethod}
+                disabled={processing}
+              />
+            </div>
+            <Button
+              onClick={handleRecharge}
+              size="lg"
+              className="w-full"
+              disabled={!isValidAmount || !paymentMethod || processing}
+            >
+              {processing ? <Spinner /> : null}立即充值{isValidAmount ? " ¥" + amount.toFixed(2) : ""}
+            </Button>
           </div>
-          {isValidAmount && <Statistic title="可获得积分" value={credits} suffix="积分" />}
-          <div className="flex flex-col gap-2">
-            <Typography.Text>支付方式</Typography.Text>
-            <PaymentMethodPicker
-              available={methods}
-              value={paymentMethod}
-              onChange={setPaymentMethod}
-              disabled={processing}
-            />
-          </div>
-          <Button
-            block
-            type="primary"
-            size="large"
-            loading={processing}
-            disabled={!isValidAmount || !paymentMethod}
-            onClick={handleRecharge}
-          >
-            立即充值{isValidAmount ? " ¥" + amount.toFixed(2) : ""}
-          </Button>
-        </div>
-      )}
+        )}
+      </CardContent>
     </Card>
   );
 }

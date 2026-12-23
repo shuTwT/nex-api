@@ -1,12 +1,12 @@
-import { AlipaySquareFilled } from "@ant-design/icons";
-import { Button, theme } from "antd";
+import { Button } from "@/components/ui/button";
+import { Wallet } from "lucide-react";
 import { FlaskConical } from "lucide-react";
 
 const methods = [
   {
     id: "alipay",
     label: "支付宝",
-    icon: <AlipaySquareFilled aria-hidden style={{ color: "#1677ff", fontSize: 18 }} />,
+    icon: <Wallet aria-hidden />,
   },
   {
     id: "wechat",
@@ -33,7 +33,6 @@ interface Props {
 }
 
 export function PaymentMethodPicker({ available, value, onChange, disabled }: Props) {
-  const { token } = theme.useToken();
   const options = methods.filter(({ id }) => available.includes(id));
   if (!options.length) return <span>暂无可用支付方式</span>;
   return (
@@ -43,23 +42,14 @@ export function PaymentMethodPicker({ available, value, onChange, disabled }: Pr
         return (
           <Button
             key={id}
-            icon={icon}
+            variant={selected ? "default" : "outline"}
             className={id === "mock" || options.length === 1 ? "col-span-2" : undefined}
             aria-pressed={selected}
             disabled={disabled}
             onClick={() => onChange(id)}
-            style={{
-              height: 36,
-              paddingInline: 6,
-              borderRadius: 8,
-              fontWeight: selected ? 500 : 400,
-              color: selected ? token.colorText : token.colorTextSecondary,
-              background: selected ? token.colorBgContainer : token.colorFillQuaternary,
-              borderColor: selected ? token.colorBorder : token.colorBorderSecondary,
-              boxShadow: selected ? "0 1px 3px rgb(0 0 0 / 8%)" : "none",
-            }}
           >
-            {label}
+            {" "}
+            {icon} {label}
           </Button>
         );
       })}

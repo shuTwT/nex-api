@@ -1,18 +1,19 @@
-import { useEffect, useState } from "react";
+import { Alert, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
-  Alert,
-  Button,
-  Card,
-  Col,
-  Descriptions,
-  Input,
-  Modal,
-  Row,
-  Space,
-  Statistic,
-  Tag,
-  Typography,
-} from "antd";
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogClose,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
+import { useEffect, useState } from "react";
+
 import { AlertTriangle, Coins, Gift, Ticket } from "lucide-react";
 import { toast } from "sonner";
 import { ConsolePageHeader } from "@/components/console-page-header";
@@ -78,99 +79,92 @@ export default function WalletPage() {
   return (
     <div className="flex flex-col gap-6">
       <ConsolePageHeader title="钱包" subtitle="查看积分余额、充值或使用兑换码" />
-      <Row gutter={[24, 24]}>
-        <Col xs={24} lg={9}>
+      <div className="grid gap-6 lg:grid-cols-[3fr_5fr]">
+        <div className="min-w-0">
           <div className="flex flex-col gap-6">
             <Card>
-              <Statistic
-                title="当前余额"
-                value={balance ?? "—"}
-                suffix="积分"
-                prefix={<Coins size={20} />}
-              />
+              <CardContent className="min-w-0">
+                <div className="flex flex-col gap-2">
+                  <span className="text-sm text-muted-foreground">当前余额</span>
+                  <div className="flex items-center gap-2 text-2xl font-semibold tabular-nums">
+                    {<Coins size={20} />}
+                    {(balance ?? "—").toLocaleString()}
+                    <span className="text-sm">积分</span>
+                  </div>
+                </div>
+              </CardContent>
             </Card>
-            <Card title="兑换码兑换">
-              <Space.Compact className="w-full">
-                <Input
-                  placeholder="请输入兑换码"
-                  value={redeemInput}
-                  onChange={(event) => setRedeemInput(event.target.value)}
-                  onPressEnter={handleRedeem}
-                  disabled={isRedeeming}
-                />
-                <Button
-                  type="primary"
-                  icon={<Ticket size={16} />}
-                  loading={isRedeeming}
-                  disabled={!redeemInput.trim()}
-                  onClick={handleRedeem}
-                >
-                  兑换
-                </Button>
-              </Space.Compact>
+            <Card>
+              <CardHeader className="flex flex-wrap items-center justify-between gap-2">
+                <CardTitle>兑换码兑换</CardTitle>
+              </CardHeader>
+              <CardContent className="min-w-0">
+                <div className="flex items-center gap-2 w-full">
+                  <Input
+                    placeholder={"请输入兑换码"}
+                    value={redeemInput}
+                    onChange={(event) => setRedeemInput(event.target.value)}
+                    disabled={isRedeeming}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.nativeEvent.isComposing) handleRedeem();
+                    }}
+                  />
+                  <Button onClick={handleRedeem} disabled={!redeemInput.trim() || isRedeeming}>
+                    {isRedeeming ? <Spinner /> : <Ticket />}兑换
+                  </Button>
+                </div>
+              </CardContent>
             </Card>
           </div>
-        </Col>
-        <Col xs={24} lg={15}>
+        </div>
+        <div className="min-w-0">
           <RechargeCard />
-        </Col>
-      </Row>
-      <Modal
+        </div>
+      </div>
+      <Dialog
         open={!!redemption}
-        title={
-          <span className="flex items-center gap-2">
-            <AlertTriangle size={20} />
-            确认兑换
-          </span>
-        }
-        okText="确认兑换"
-        cancelText="取消"
-        confirmLoading={isRedeeming}
-        onOk={handleConfirmRedeem}
-        onCancel={() => setRedemption(null)}
+        onOpenChange={(open) => {
+          if (!open) setRedemption(null);
+        }}
       >
-        <Typography.Paragraph>您即将使用兑换码，请确认以下信息：</Typography.Paragraph>
-        {redemption?.type === "subscription" ? (
-          <Descriptions
-            items={[
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-[520px]">
+          <DialogHeader>
+            <DialogTitle className="pr-6">
               {
-                key: "type",
-                label: "类型",
-                children: (
-                  <Tag color="blue" icon={<Gift size={12} />}>
-                    订阅兑换码
-                  </Tag>
-                ),
-              },
-              {
-                key: "plan",
-                label: "订阅计划",
-                children: redemption?.planName || "-",
-              },
-            ]}
-          />
-        ) : (
-          <Descriptions
-            items={[
-              {
-                key: "type",
-                label: "类型",
-                children: (
-                  <Tag color="purple" icon={<Coins size={12} />}>
-                    积分兑换码
-                  </Tag>
-                ),
-              },
-              {
-                key: "credits",
-                label: "获得积分",
-                children: `${(redemption?.credits || 0).toLocaleString()} 积分`,
-              },
-            ]}
-          />
-        )}
-        <Alert className="mt-4" type="warning" showIcon message="兑换后不可撤销，确认要继续吗？" />
-      </Modal>
+                <span className="flex items-center gap-2">
+                  <AlertTriangle size={20} />
+                  确认兑换
+                </span>
+              }
+            </DialogTitle>
+          </DialogHeader>
+          <p>您即将使用兑换码，请确认以下信息：</p>
+          {redemption?.type === "subscription" ? (
+            <dl className="grid grid-cols-[auto_1fr] gap-3">
+              <dt className="text-muted-foreground">类型</dt>
+              <dd>{<Badge variant={"default"}>{<Gift size={12} />}订阅兑换码</Badge>}</dd>
+              <dt className="text-muted-foreground">订阅计划</dt>
+              <dd>{redemption?.planName || "-"}</dd>
+            </dl>
+          ) : (
+            <dl className="grid grid-cols-[auto_1fr] gap-3">
+              <dt className="text-muted-foreground">类型</dt>
+              <dd>{<Badge variant={"outline"}>{<Coins size={12} />}积分兑换码</Badge>}</dd>
+              <dt className="text-muted-foreground">获得积分</dt>
+              <dd>{`${(redemption?.credits || 0).toLocaleString()} 积分`}</dd>
+            </dl>
+          )}
+          <Alert className={"mt-4"}>
+            <AlertTitle>兑换后不可撤销，确认要继续吗？</AlertTitle>
+          </Alert>
+          <DialogFooter>
+            <DialogClose render={<Button variant="outline" disabled={isRedeeming} />}>取消</DialogClose>
+            <Button onClick={handleConfirmRedeem} disabled={isRedeeming}>
+              {isRedeeming && <Spinner />}确认兑换
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -1,5 +1,10 @@
-import { useCallback, useState } from "react";
-import { Alert, Button, Image, Upload } from "antd";
+import { useCallback, useState, useRef } from "react";
+import { Alert, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Spinner } from "@/components/ui/spinner";
+import { cn } from "cn";
 import { Upload as UploadIcon, X } from "lucide-react";
 import { uploadFile } from "@/lib/raw";
 import { isOk } from "@/lib/api";
@@ -41,10 +46,7 @@ export function ImageUpload({
       setIsUploading(true);
       try {
         const result = await uploadFile(file);
-        if (
-          isOk(result) &&
-          (result.data as { url?: string } | undefined)?.url
-        ) {
+        if (isOk(result) && (result.data as { url?: string } | undefined)?.url) {
           onChange((result.data as { url: string }).url);
         } else {
           setError(result.msg || "上传失败");
@@ -58,20 +60,24 @@ export function ImageUpload({
     [disabled, maxSize, onChange],
   );
 
+  const input = useRef<HTMLInputElement>(null);
   return (
-    <div className={`space-y-2 ${className}`}>
+    <div className={cn("flex flex-col gap-2", className)}>
       {value ? (
-        <div className="relative rounded-lg border border-slate-200 p-2">
-          <Image
-            src={value}
-            alt="广告图片预览"
-            className="h-40 w-full object-contain"
-          />
+        <div className="relative rounded-lg border p-2">
+          <Dialog>
+            <DialogTrigger className="w-full cursor-zoom-in">
+              <img src={value} alt="广告图片预览" className="h-40 w-full object-contain" />
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-[90vw]">
+              <DialogTitle>广告图片预览</DialogTitle>
+              <img src={value} className="mx-auto max-h-[80vh] object-contain" alt="广告图片" />
+            </DialogContent>
+          </Dialog>
           <Button
-            type="primary"
-            danger
-            size="small"
-            icon={<X className="h-4 w-4" />}
+            type="button"
+            variant="destructive"
+            size="sm"
             onClick={() => {
               onChange("");
               setError(null);
@@ -79,33 +85,59 @@ export function ImageUpload({
             disabled={disabled}
             className="absolute right-4 top-4"
           >
+            <X />
             删除
           </Button>
         </div>
       ) : (
-        <Upload.Dragger
-          accept={accept}
-          disabled={disabled || isUploading}
-          showUploadList={false}
-          multiple={false}
-          beforeUpload={(file) => {
-            void handleUpload(file as File);
-            return false;
-          }}
-          className="!p-4"
-        >
-          <p className="ant-upload-drag-icon">
-            <UploadIcon className="mx-auto h-8 w-8 text-blue-600" />
-          </p>
-          <p className="ant-upload-text">点击或拖拽上传图片</p>
-          <p className="ant-upload-hint">
-            支持 JPG、PNG、GIF、WebP，最大 {(maxSize / 1024 / 1024).toFixed(0)}
-            MB
-          </p>
-        </Upload.Dragger>
+        <>
+          <Input
+            ref={input}
+            type="file"
+            accept={accept}
+            className="hidden"
+            disabled={disabled || isUploading}
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (file) void handleUpload(file);
+            }}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            className="h-auto flex-col border-dashed py-6 whitespace-normal"
+            disabled={disabled || isUploading}
+            onClick={() => input.current?.click()}
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => {
+              e.preventDefault();
+              const file = e.dataTransfer.files[0];
+              if (file && !isUploading) void handleUpload(file);
+            }}
+          >
+            {isUploading ? (
+              <>
+                <Spinner />
+                上传中...
+              </>
+            ) : (
+              <>
+                <UploadIcon />
+                点击或拖拽上传图片
+                <span className="text-xs text-muted-foreground">
+                  支持 JPG、PNG、GIF、WebP，最大 {(maxSize / 1024 / 1024).toFixed(0)} MB
+                </span>
+              </>
+            )}
+          </Button>
+        </>
       )}
-      {isUploading && <p className="text-sm text-slate-500">上传中...</p>}
-      {error && <Alert type="error" message={error} showIcon />}
+      {error && (
+        <Alert variant="destructive">
+          <AlertTitle>{error}</AlertTitle>
+        </Alert>
+      )}
     </div>
   );
 }

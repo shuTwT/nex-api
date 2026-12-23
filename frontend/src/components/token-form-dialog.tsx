@@ -1,5 +1,7 @@
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { useEffect, useState } from "react";
-import { Button, Modal } from "antd";
+
 import { TokenForm } from "@/components/token-form";
 
 export interface Token {
@@ -25,25 +27,29 @@ export function TokenFormDialog({ open, onOpenChange, token, onSuccess }: TokenF
   }, [open]);
 
   return (
-    <Modal
-      open={open}
-      title={token ? "编辑令牌" : "创建令牌"}
-      onCancel={() => onOpenChange(false)}
-      footer={created ? null : [
-        <Button key="cancel" onClick={() => onOpenChange(false)}>取消</Button>,
-        <Button key="submit" type="primary" htmlType="submit" form="token-form">
-          {token ? "保存" : "创建"}
-        </Button>,
-      ]}
-      destroyOnHidden
-    >
-      <TokenForm
-        token={token || undefined}
-        onClose={() => onOpenChange(false)}
-        onSuccess={onSuccess}
-        onCreated={() => setCreated(true)}
-        formId="token-form"
-      />
-    </Modal>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-[520px]">
+        <DialogHeader>
+          <DialogTitle className="pr-6">{token ? "编辑令牌" : "创建令牌"}</DialogTitle>
+        </DialogHeader>
+        <TokenForm
+          token={token || undefined}
+          onClose={() => onOpenChange(false)}
+          onSuccess={onSuccess}
+          onCreated={() => setCreated(true)}
+          formId="token-form"
+        />
+        {!created && (
+          <DialogFooter>
+            <Button onClick={() => onOpenChange(false)} variant="outline">
+              取消
+            </Button>
+            <Button form={"token-form"} type="submit">
+              {token ? "保存" : "创建"}
+            </Button>
+          </DialogFooter>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }

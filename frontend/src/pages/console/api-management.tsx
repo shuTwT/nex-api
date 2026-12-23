@@ -1,20 +1,28 @@
-import { useEffect, useState } from "react";
+import { Alert, AlertTitle, AlertAction } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
-  Alert,
-  Button,
-  Card,
-  Drawer,
-  Input,
-  InputNumber,
-  Modal,
-  Popconfirm,
-  Select,
-  Space,
-  Switch,
-  Table,
-  Tag,
-  Typography,
-} from "antd";
+  Dialog,
+  DialogTrigger,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+  DialogClose,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Spinner } from "@/components/ui/spinner";
+import { Switch } from "@/components/ui/switch";
+import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
+import { Copy } from "lucide-react";
+import { Pagination } from "@/components/pagination";
+import { useEffect, useState } from "react";
+
 import { ExternalLink, FolderOpen, Plus, Search } from "lucide-react";
 import { toast } from "sonner";
 import { ConsolePageHeader } from "@/components/console-page-header";
@@ -53,82 +61,118 @@ function gatewayUrl(alias: string) {
 
 function DocumentPreview({ item, onClose, onEdit }: { item: Api; onClose: () => void; onEdit: () => void }) {
   return (
-    <Drawer
-      open
-      title={item.name}
-      size="min(660px, 100vw)"
-      onClose={onClose}
-      extra={
-        <Button type="primary" onClick={onEdit}>
-          编辑接口
-        </Button>
-      }
+    <Sheet
+      open={true}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
     >
-      <div className="flex flex-col gap-5 [overflow-wrap:anywhere]">
-        <Space wrap>
-          <Tag color="blue">{item.method}</Tag>
-          <Typography.Text copyable code>
-            {gatewayUrl(item.alias)}
-          </Typography.Text>
-        </Space>
-        <div>
-          <Typography.Text type="secondary">上游地址</Typography.Text>
-          <br />
-          <Typography.Text copyable>{item.endpoint}</Typography.Text>
-        </div>
-        <Space wrap>
-          <Tag>{item.category.name}</Tag>
-          <Tag>{formatPrice(item.pricing)}</Tag>
-          {item.isActive && (
-            <Typography.Link href={"/api-detail?id=" + item.id} target="_blank" rel="noopener noreferrer">
-              查看公开文档 <ExternalLink size={13} className="inline" />
-            </Typography.Link>
-          )}
-        </Space>
-        <p>{item.description}</p>
-        {item.details && <p className="whitespace-pre-wrap">{item.details}</p>}
-        {([true, false] as const).map((request) => {
-          const rows: (RequestField | ResponseField)[] | undefined = request
-            ? item.parameters
-            : item.responses;
-          const example = request ? item.requestExample : item.responseExample;
-          return (
-            <section key={String(request)}>
-              <Typography.Title level={5}>
-                {request ? "请求参数" : "响应参数"}（{rows?.length ?? 0}）
-              </Typography.Title>
-              {rows?.map((field, index) => (
-                <div key={index} className="border-b py-2">
-                  <Space wrap>
-                    <Typography.Text code>{field.name}</Typography.Text>
-                    <Tag>{field.type}</Tag>
-                    {"location" in field && (
-                      <>
-                        <Tag>{locations[field.location]}</Tag>
-                        {field.required && <Tag color="red">必填</Tag>}
-                        {field.defaultValue && <span>默认值 {field.defaultValue}</span>}
-                      </>
-                    )}
-                  </Space>
-                  {field.description && <p>{field.description}</p>}
-                  {field.example && (
-                    <Typography.Text type="secondary">示例值 {field.example}</Typography.Text>
-                  )}
-                </div>
-              ))}
-              {example && (
-                <div className="mt-4">
-                  <Typography.Text strong>{request ? "请求体示例" : "成功响应示例"}</Typography.Text>
-                  <pre className="mt-2 overflow-auto rounded-lg bg-slate-50 p-3 text-xs">
-                    {formatExample(example)}
-                  </pre>
-                </div>
+      <SheetContent className="w-full overflow-y-auto sm:max-w-[660px]">
+        <SheetHeader className="flex-row items-center justify-between pr-12">
+          <SheetTitle>{item.name}</SheetTitle>
+          {<Button onClick={onEdit}>编辑接口</Button>}
+        </SheetHeader>
+        <div className="min-w-0 px-4 pb-5">
+          <div className="flex flex-col gap-5 [overflow-wrap:anywhere]">
+            <div className="flex items-center flex-wrap gap-2">
+              <Badge variant={"default"}>{item.method}</Badge>
+              <span className="inline-flex max-w-full items-center gap-1">
+                <code className="rounded bg-muted px-1 font-mono text-xs">{gatewayUrl(item.alias)}</code>
+                <Button
+                  size="icon-xs"
+                  variant="ghost"
+                  title="复制网关地址"
+                  aria-label="复制网关地址"
+                  onClick={() =>
+                    navigator.clipboard.writeText(gatewayUrl(item.alias)).then(
+                      () => toast.success("网关地址已复制"),
+                      () => toast.error("复制失败"),
+                    )
+                  }
+                >
+                  <Copy />
+                </Button>
+              </span>
+            </div>
+            <div>
+              <span className="text-muted-foreground">上游地址</span>
+              <br />
+              <span className="inline-flex max-w-full items-center gap-1">
+                <span>{item.endpoint}</span>
+                <Button
+                  size="icon-xs"
+                  variant="ghost"
+                  title="复制上游地址"
+                  aria-label="复制上游地址"
+                  onClick={() =>
+                    navigator.clipboard.writeText(item.endpoint).then(
+                      () => toast.success("上游地址已复制"),
+                      () => toast.error("复制失败"),
+                    )
+                  }
+                >
+                  <Copy />
+                </Button>
+              </span>
+            </div>
+            <div className="flex items-center flex-wrap gap-2">
+              <Badge variant={"secondary"}>{item.category.name}</Badge>
+              <Badge variant={"secondary"}>{formatPrice(item.pricing)}</Badge>
+              {item.isActive && (
+                <a
+                  href={"/api-detail?id=" + item.id}
+                  target={"_blank"}
+                  rel={"noopener noreferrer"}
+                  className="text-primary hover:underline"
+                >
+                  查看公开文档 <ExternalLink size={13} className="inline" />
+                </a>
               )}
-            </section>
-          );
-        })}
-      </div>
-    </Drawer>
+            </div>
+            <p>{item.description}</p>
+            {item.details && <p className="whitespace-pre-wrap">{item.details}</p>}
+            {([true, false] as const).map((request) => {
+              const rows: (RequestField | ResponseField)[] | undefined = request
+                ? item.parameters
+                : item.responses;
+              const example = request ? item.requestExample : item.responseExample;
+              return (
+                <section key={String(request)}>
+                  <h3 className="text-lg font-semibold">
+                    {request ? "请求参数" : "响应参数"}（{rows?.length ?? 0}）
+                  </h3>
+                  {rows?.map((field, index) => (
+                    <div key={index} className="border-b py-2">
+                      <div className="flex items-center flex-wrap gap-2">
+                        <code className="rounded bg-muted px-1 font-mono text-xs">{field.name}</code>
+                        <Badge variant={"secondary"}>{field.type}</Badge>
+                        {"location" in field && (
+                          <>
+                            <Badge variant={"secondary"}>{locations[field.location]}</Badge>
+                            {field.required && <Badge variant={"destructive"}>必填</Badge>}
+                            {field.defaultValue && <span>默认值 {field.defaultValue}</span>}
+                          </>
+                        )}
+                      </div>
+                      {field.description && <p>{field.description}</p>}
+                      {field.example && <span className="text-muted-foreground">示例值 {field.example}</span>}
+                    </div>
+                  ))}
+                  {example && (
+                    <div className="mt-4">
+                      <strong>{request ? "请求体示例" : "成功响应示例"}</strong>
+                      <pre className="mt-2 overflow-auto rounded-lg bg-muted p-3 text-xs">
+                        {formatExample(example)}
+                      </pre>
+                    </div>
+                  )}
+                </section>
+              );
+            })}
+          </div>
+        </div>
+      </SheetContent>
+    </Sheet>
   );
 }
 
@@ -263,285 +307,424 @@ export default function APIManagementPage() {
   }
 
   const categoryOptions = categories.map((c) => ({ value: c.id, label: c.name }));
+  const apis = page?.list ?? [];
   const disabled = busy || loading;
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <ConsolePageHeader title="HTTP 接口管理" subtitle="管理 HTTP 接口、分类和调用定价">
-        <Button icon={<FolderOpen size={16} />} onClick={() => setCategoryOpen(true)}>
+        <Button onClick={() => setCategoryOpen(true)} variant="outline">
+          <FolderOpen />
           管理分类
         </Button>
-        <Button type="primary" icon={<Plus size={16} />} onClick={() => setEditor(null)}>
+        <Button onClick={() => setEditor(null)}>
+          <Plus />
           添加接口
         </Button>
       </ConsolePageHeader>
-      <Card size="small">
-        <div className="grid grid-cols-2 gap-4 px-2 py-1 md:grid-cols-4">
-          {[
-            ["全部接口", stats?.totalApis],
-            ["已启用", stats?.activeApis],
-            ["已停用", stats?.inactiveApis],
-            ["累计调用", stats?.totalCalls],
-          ].map(([label, count]) => (
-            <div key={label}>
-              <Typography.Text type="secondary">{label}</Typography.Text>
-              <div className="text-xl font-semibold tabular-nums">{count?.toLocaleString() ?? "—"}</div>
-            </div>
-          ))}
-        </div>
+      <Card size="sm">
+        <CardContent className="min-w-0">
+          <div className="grid grid-cols-2 gap-4 px-2 py-1 md:grid-cols-4">
+            {[
+              ["全部接口", stats?.totalApis],
+              ["已启用", stats?.activeApis],
+              ["已停用", stats?.inactiveApis],
+              ["累计调用", stats?.totalCalls],
+            ].map(([label, count]) => (
+              <div key={label}>
+                <span className="text-muted-foreground">{label}</span>
+                <div className="text-xl font-semibold tabular-nums">{count?.toLocaleString() ?? "—"}</div>
+              </div>
+            ))}
+          </div>
+        </CardContent>
       </Card>
-      <Card size="small">
-        <div className="mb-4 flex flex-wrap items-center gap-2">
-          <Input
-            allowClear
-            prefix={<Search size={15} />}
-            style={{ width: 280, maxWidth: "100%" }}
-            value={search}
-            placeholder="搜索名称、别名、简介或上游地址"
-            onChange={(event) => {
-              setSearch(event.target.value);
-              if (!event.target.value) filter({ search: "" });
-            }}
-            onPressEnter={() => filter({ search: search.trim() })}
-          />
-          <Select
-            aria-label="分类筛选"
-            style={{ width: 142 }}
-            value={query.category}
-            onChange={(category) => filter({ category })}
-            options={[{ value: "", label: "全部分类" }, ...categoryOptions]}
-          />
-          <Select
-            aria-label="方法筛选"
-            style={{ width: 115 }}
-            value={query.method}
-            onChange={(method) => filter({ method })}
-            options={[{ value: "", label: "全部方法" }, ...methods.map((value) => ({ value, label: value }))]}
-          />
-          <Select
-            aria-label="计费筛选"
-            style={{ width: 118 }}
-            value={query.billing}
-            onChange={(billing) => filter({ billing })}
-            options={[
-              { value: "", label: "全部计费" },
-              { value: "free", label: "免费" },
-              { value: "paid", label: "积分计费" },
-            ]}
-          />
-          <Select
-            aria-label="状态筛选"
-            style={{ width: 112 }}
-            value={query.status}
-            onChange={(status) => filter({ status })}
-            options={[
-              { value: "", label: "全部状态" },
-              { value: "active", label: "已启用" },
-              { value: "inactive", label: "已停用" },
-            ]}
-          />
-          <div className="flex gap-2">
-            <Button type="primary" onClick={() => filter({ search: search.trim() })}>
-              查询
-            </Button>
-            <Button
-              onClick={() => {
-                setSearch("");
-                filter({ ...initialQuery, limit: query.limit });
+      <Card size="sm">
+        <CardContent className="min-w-0">
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            <Input
+              value={search}
+              placeholder={"搜索名称、别名、简介或上游地址"}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                if (!event.target.value) filter({ search: "" });
+              }}
+              type="search"
+              className="max-w-full sm:w-64"
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.nativeEvent.isComposing) filter({ search: search.trim() });
+              }}
+            />
+            <NativeSelect
+              aria-label={"分类筛选"}
+              className="w-[142px]"
+              value={query.category}
+              onChange={(e) => {
+                const category = e.target.value;
+                filter({ category });
               }}
             >
-              重置
-            </Button>
-          </div>
-        </div>
-        {error && <Alert type="error" title={error} action={<Button onClick={refresh}>重试</Button>} />}
-        {selected.length > 0 && (
-          <div className="mb-3 flex flex-wrap items-center gap-2">
-            <Typography.Text>本页已选 {selected.length} 项</Typography.Text>
-            {(Object.keys(bulkLabels) as BulkAction[]).map((key) => (
+              {[{ value: "", label: "全部分类" }, ...categoryOptions].map(({ value, label }) => (
+                <NativeSelectOption key={value} value={value}>
+                  {label}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+            <NativeSelect
+              aria-label={"方法筛选"}
+              className="w-[115px]"
+              value={query.method}
+              onChange={(e) => {
+                const method = e.target.value;
+                filter({ method });
+              }}
+            >
+              {[{ value: "", label: "全部方法" }, ...methods.map((value) => ({ value, label: value }))].map(
+                ({ value, label }) => (
+                  <NativeSelectOption key={value} value={value}>
+                    {label}
+                  </NativeSelectOption>
+                ),
+              )}
+            </NativeSelect>
+            <NativeSelect
+              aria-label={"计费筛选"}
+              className="w-[118px]"
+              value={query.billing}
+              onChange={(e) => {
+                const billing = e.target.value;
+                filter({ billing });
+              }}
+            >
+              {[
+                { value: "", label: "全部计费" },
+                { value: "free", label: "免费" },
+                { value: "paid", label: "积分计费" },
+              ].map(({ value, label }) => (
+                <NativeSelectOption key={value} value={value}>
+                  {label}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+            <NativeSelect
+              aria-label={"状态筛选"}
+              className="w-[112px]"
+              value={query.status}
+              onChange={(e) => {
+                const status = e.target.value;
+                filter({ status });
+              }}
+            >
+              {[
+                { value: "", label: "全部状态" },
+                { value: "active", label: "已启用" },
+                { value: "inactive", label: "已停用" },
+              ].map(({ value, label }) => (
+                <NativeSelectOption key={value} value={value}>
+                  {label}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+            <div className="flex gap-2">
+              <Button onClick={() => filter({ search: search.trim() })}>查询</Button>
               <Button
-                key={key}
-                disabled={disabled}
                 onClick={() => {
-                  setPrice(null);
-                  setCategory(undefined);
-                  setAction(key);
+                  setSearch("");
+                  filter({ ...initialQuery, limit: query.limit });
                 }}
+                variant="outline"
               >
-                {bulkLabels[key]}
-              </Button>
-            ))}
-            <Button type="link" onClick={() => setSelected([])}>
-              取消选择
-            </Button>
-          </div>
-        )}
-        <Table<Api>
-          rowKey="id"
-          size="small"
-          scroll={{ x: 940 }}
-          loading={disabled}
-          dataSource={page?.list ?? []}
-          rowSelection={{ selectedRowKeys: selected, onChange: (keys) => setSelected(keys.map(String)) }}
-          locale={{ emptyText: "没有符合条件的接口" }}
-          pagination={{
-            current: query.page,
-            pageSize: query.limit,
-            total: page?.total ?? 0,
-            showSizeChanger: true,
-            showTotal: (total) => "共 " + total + " 个接口",
-            onChange: (page, limit) => filter({ page: query.limit === limit ? page : 1, limit }),
-          }}
-          columns={[
-            {
-              title: "接口 / 网关路径",
-              key: "name",
-              ellipsis: true,
-              render: (_, item) => (
-                <div className="flex min-w-0 flex-col items-start">
-                  <button
-                    className="max-w-full cursor-pointer truncate text-left font-medium text-blue-600 hover:underline"
-                    title={item.name}
-                    onClick={() => openItem(item.id, "preview")}
-                  >
-                    {item.name}
-                  </button>
-                  <Typography.Text
-                    type="secondary"
-                    ellipsis
-                    copyable={{ text: gatewayUrl(item.alias), tooltips: ["复制网关地址", "已复制"] }}
-                    style={{ fontSize: 12, maxWidth: "100%" }}
-                  >
-                    /api/v1/{item.alias}
-                  </Typography.Text>
-                </div>
-              ),
-            },
-            {
-              title: "方法",
-              width: 94,
-              dataIndex: "method",
-              render: (method) => <Tag color={method === "GET" ? "green" : "blue"}>{method}</Tag>,
-            },
-            { title: "分类", width: 120, ellipsis: true, render: (_, item) => item.category.name },
-            { title: "定价", width: 115, dataIndex: "pricing", render: formatPrice },
-            {
-              title: "累计调用",
-              width: 100,
-              align: "right",
-              render: (_, item) => item.callCount.toLocaleString(),
-            },
-            {
-              title: "启用",
-              width: 74,
-              align: "center",
-              render: (_, item) => (
-                <Switch
-                  size="small"
-                  aria-label={item.name + "启用状态"}
-                  checked={item.isActive}
-                  disabled={disabled}
-                  onChange={(isActive) =>
-                    run(async () => {
-                      unwrap(await api.apis_id_route_put({ id: item.id }, { isActive }));
-                      refresh();
-                    })
-                  }
-                />
-              ),
-            },
-            {
-              title: "操作",
-              key: "actions",
-              width: 208,
-              fixed: "right",
-              render: (_, item) => (
-                <Space size={0}>
-                  <Button size="small" type="link" onClick={() => openItem(item.id, "edit")}>
-                    编辑
-                  </Button>
-                  <Button size="small" type="link" onClick={() => openItem(item.id, "preview")}>
-                    文档
-                  </Button>
-                  <Button size="small" type="link" title="复制接口" onClick={() => openItem(item.id, "copy")}>
-                    复制
-                  </Button>
-                  <Popconfirm
-                    title={"删除「" + item.name + "」？"}
-                    description="请求和响应参数也将删除，此操作无法撤销。"
-                    okText="删除"
-                    cancelText="取消"
-                    onConfirm={() =>
-                      run(async () => {
-                        const result = await api.apis_id_route_delete({ id: item.id });
-                        if (result.code && result.msg.includes("usage records"))
-                          throw new Error("该接口已有调用记录，建议改为停用。");
-                        unwrap(result);
-                        toast.success("接口已删除");
-                        refresh();
-                      })
-                    }
-                  >
-                    <Button size="small" type="link" danger title="删除接口">删除</Button>
-                  </Popconfirm>
-                </Space>
-              ),
-            },
-          ]}
-        />
-      </Card>
-      <Modal
-        open={!!action}
-        title={action && bulkLabels[action]}
-        confirmLoading={busy}
-        onCancel={() => setAction(null)}
-        onOk={applyBatch}
-        okText="确认修改"
-        cancelText="取消"
-        okButtonProps={{ disabled: action === "price" ? price == null : action === "category" && !category }}
-      >
-        <div className="flex flex-col gap-3">
-          <p>将修改本页选中的 {selected.length} 个接口。</p>
-          {action === "price" && (
-            <InputNumber
-              min={0}
-              precision={0}
-              value={price}
-              onChange={setPrice}
-              style={{ width: "100%" }}
-              placeholder="积分/次，0 表示免费"
-            />
-          )}
-          {action === "category" && (
-            <Select
-              value={category}
-              onChange={setCategory}
-              options={categoryOptions}
-              placeholder="选择目标分类"
-            />
-          )}
-        </div>
-      </Modal>
-      <Drawer
-        title="接口分类"
-        open={categoryOpen}
-        onClose={() => setCategoryOpen(false)}
-        extra={<Button onClick={() => setCategoryEditor(null)}>添加分类</Button>}
-      >
-        {categories.map((cat) => {
-          const Icon = getIcon(cat.icon);
-          return (
-            <div key={cat.id} className="flex items-center gap-3 border-b py-3">
-              <Icon size={17} />
-              <span className="flex-1">
-                {cat.name}（{cat.apiCount}）
-              </span>
-              <Button type="link" onClick={() => setCategoryEditor(cat)}>
-                编辑
+                重置
               </Button>
             </div>
-          );
-        })}
-      </Drawer>
+          </div>
+          {error && (
+            <Alert variant="destructive">
+              <AlertTitle>{error}</AlertTitle>
+              <AlertAction>
+                {
+                  <Button onClick={refresh} variant="outline">
+                    重试
+                  </Button>
+                }
+              </AlertAction>
+            </Alert>
+          )}
+          {selected.length > 0 && (
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              <span>本页已选 {selected.length} 项</span>
+              {(Object.keys(bulkLabels) as BulkAction[]).map((key) => (
+                <Button
+                  onClick={() => {
+                    setPrice(null);
+                    setCategory(undefined);
+                    setAction(key);
+                  }}
+                  key={key}
+                  variant="outline"
+                  disabled={disabled}
+                >
+                  {bulkLabels[key]}
+                </Button>
+              ))}
+              <Button onClick={() => setSelected([])} variant="link">
+                取消选择
+              </Button>
+            </div>
+          )}
+          <Table aria-busy={disabled} className="min-w-[940px]">
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-10">
+                  <Checkbox
+                    aria-label="全选本页"
+                    checked={apis.length > 0 && selected.length === apis.length}
+                    indeterminate={selected.length > 0 && selected.length < apis.length}
+                    disabled={disabled || !apis.length}
+                    onCheckedChange={(checked) => setSelected(checked ? apis.map((row) => row.id) : [])}
+                  />
+                </TableHead>
+                <TableHead className="max-w-0 truncate">接口 / 网关路径</TableHead>
+                <TableHead className="w-[94px]">方法</TableHead>
+                <TableHead className="w-[120px]">分类</TableHead>
+                <TableHead className="w-[115px]">定价</TableHead>
+                <TableHead className="text-right w-[100px]">累计调用</TableHead>
+                <TableHead className="text-center w-[74px]">启用</TableHead>
+                <TableHead className="w-[208px]">操作</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {disabled ? (
+                <TableRow>
+                  <TableCell colSpan={8} className="h-28">
+                    <Spinner className="mx-auto" aria-label="加载中" />
+                  </TableCell>
+                </TableRow>
+              ) : !apis.length ? (
+                <TableRow>
+                  <TableCell colSpan={8} className="h-28 text-center text-muted-foreground">
+                    没有符合条件的接口
+                  </TableCell>
+                </TableRow>
+              ) : (
+                apis.map((item) => (
+                  <TableRow key={item.id}>
+                    <TableCell>
+                      <Checkbox
+                        aria-label={"选择" + item.name}
+                        checked={selected.includes(item.id)}
+                        disabled={disabled}
+                        onCheckedChange={(checked) =>
+                          setSelected((ids) =>
+                            checked ? [...ids, item.id] : ids.filter((id) => id !== item.id),
+                          )
+                        }
+                      />
+                    </TableCell>
+                    <TableCell className="max-w-0 truncate">
+                      <div className="flex min-w-0 flex-col items-start">
+                        <button
+                          className="max-w-full cursor-pointer truncate text-left font-medium text-primary hover:underline"
+                          title={item.name}
+                          onClick={() => openItem(item.id, "preview")}
+                        >
+                          {item.name}
+                        </button>
+                        <span className="inline-flex max-w-full items-center gap-1">
+                          <span
+                            style={{ fontSize: 12, maxWidth: "100%" }}
+                            className="text-muted-foreground truncate"
+                          >
+                            /api/v1/{item.alias}
+                          </span>
+                          <Button
+                            size="icon-xs"
+                            variant="ghost"
+                            title="复制网关地址"
+                            aria-label="复制网关地址"
+                            onClick={() =>
+                              navigator.clipboard.writeText(gatewayUrl(item.alias)).then(
+                                () => toast.success("网关地址已复制"),
+                                () => toast.error("复制失败"),
+                              )
+                            }
+                          >
+                            <Copy />
+                          </Button>
+                        </span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="w-[94px]">
+                      <Badge variant={item.method === "GET" ? "default" : "default"}>{item.method}</Badge>
+                    </TableCell>
+                    <TableCell className="w-[120px]">{item.category.name}</TableCell>
+                    <TableCell className="w-[115px]">{formatPrice(item.pricing)}</TableCell>
+                    <TableCell className="text-right w-[100px]">{item.callCount.toLocaleString()}</TableCell>
+                    <TableCell className="text-center w-[74px]">
+                      <Switch
+                        aria-label={item.name + "启用状态"}
+                        checked={item.isActive}
+                        disabled={disabled}
+                        size="sm"
+                        onCheckedChange={(isActive) =>
+                          run(async () => {
+                            unwrap(await api.apis_id_route_put({ id: item.id }, { isActive }));
+                            refresh();
+                          })
+                        }
+                      />
+                    </TableCell>
+                    <TableCell className="w-[208px]">
+                      <div className="flex items-center">
+                        <Button onClick={() => openItem(item.id, "edit")} variant="link" size="sm">
+                          编辑
+                        </Button>
+                        <Button onClick={() => openItem(item.id, "preview")} variant="link" size="sm">
+                          文档
+                        </Button>
+                        <Button
+                          title={"复制接口"}
+                          onClick={() => openItem(item.id, "copy")}
+                          variant="link"
+                          size="sm"
+                        >
+                          复制
+                        </Button>
+                        <Dialog>
+                          <DialogTrigger
+                            render={
+                              <Button title={"删除接口"} variant="destructive" size="sm">
+                                删除
+                              </Button>
+                            }
+                          />
+                          <DialogContent>
+                            <DialogHeader>
+                              <DialogTitle>{"删除「" + item.name + "」？"}</DialogTitle>
+                              <DialogDescription>请求和响应参数也将删除，此操作无法撤销。</DialogDescription>
+                            </DialogHeader>
+                            <DialogFooter>
+                              <DialogClose render={<Button variant="outline" />}>取消</DialogClose>
+                              <DialogClose
+                                render={
+                                  <Button
+                                    variant="destructive"
+                                    onClick={() =>
+                                      run(async () => {
+                                        const result = await api.apis_id_route_delete({ id: item.id });
+                                        if (result.code && result.msg.includes("usage records"))
+                                          throw new Error("该接口已有调用记录，建议改为停用。");
+                                        unwrap(result);
+                                        toast.success("接口已删除");
+                                        refresh();
+                                      })
+                                    }
+                                  />
+                                }
+                              >
+                                删除
+                              </DialogClose>
+                            </DialogFooter>
+                          </DialogContent>
+                        </Dialog>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+          <Pagination
+            currentPage={query.page}
+            pageSize={query.limit}
+            total={page?.total ?? 0}
+            onPageChange={(page) => filter({ page })}
+            onPageSizeChange={(limit) => filter({ limit })}
+          />
+        </CardContent>
+      </Card>
+      <Dialog
+        open={!!action}
+        onOpenChange={(open) => {
+          if (!open) setAction(null);
+        }}
+      >
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-[520px]">
+          <DialogHeader>
+            <DialogTitle className="pr-6">{action && bulkLabels[action]}</DialogTitle>
+          </DialogHeader>
+          <div className="flex flex-col gap-3">
+            <p>将修改本页选中的 {selected.length} 个接口。</p>
+            {action === "price" && (
+              <Input
+                type="number"
+                min={0}
+                placeholder={"积分/次，0 表示免费"}
+                value={price ?? ""}
+                onChange={(e) => setPrice(e.target.value === "" ? null : e.target.valueAsNumber)}
+              />
+            )}
+            {action === "category" && (
+              <NativeSelect
+                aria-label="目标分类"
+                className="w-full"
+                value={category ?? ""}
+                onChange={(e) => setCategory(e.target.value)}
+              >
+                <NativeSelectOption value="" disabled>
+                  选择目标分类
+                </NativeSelectOption>
+                {categoryOptions.map(({ value, label }) => (
+                  <NativeSelectOption key={value} value={value}>
+                    {label}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            )}
+          </div>
+          <DialogFooter>
+            <DialogClose render={<Button variant="outline" disabled={busy} />}>取消</DialogClose>
+            <Button
+              onClick={applyBatch}
+              disabled={busy || (action === "price" ? price == null : action === "category" && !category)}
+            >
+              {busy && <Spinner />}确认修改
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Sheet
+        open={categoryOpen}
+        onOpenChange={(open) => {
+          if (!open) setCategoryOpen(false);
+        }}
+      >
+        <SheetContent className="w-full overflow-y-auto ">
+          <SheetHeader className="flex-row items-center justify-between pr-12">
+            <SheetTitle>接口分类</SheetTitle>
+            {
+              <Button onClick={() => setCategoryEditor(null)} variant="outline">
+                添加分类
+              </Button>
+            }
+          </SheetHeader>
+          <div className="min-w-0 px-4 pb-5">
+            {categories.map((cat) => {
+              const Icon = getIcon(cat.icon);
+              return (
+                <div key={cat.id} className="flex items-center gap-3 border-b py-3">
+                  <Icon size={17} />
+                  <span className="flex-1">
+                    {cat.name}（{cat.apiCount}）
+                  </span>
+                  <Button onClick={() => setCategoryEditor(cat)} variant="link">
+                    编辑
+                  </Button>
+                </div>
+              );
+            })}
+          </div>
+        </SheetContent>
+      </Sheet>
       {preview && (
         <DocumentPreview
           item={preview}

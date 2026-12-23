@@ -1,5 +1,12 @@
+import { Alert, AlertTitle } from "@/components/ui/alert";
+import { Checkbox } from "@/components/ui/checkbox";
+import { FieldGroup, Field, FieldLabel, FieldDescription } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
 import { useState } from "react";
-import { Alert, Checkbox, Form, Input, InputNumber, Select, Tabs } from "antd";
+
 import { MonacoEditor } from "@/components/monaco-editor";
 import { ApiFieldEditor } from "@/components/api-field-editor";
 import type { ApiDocumentation } from "@/lib/api-description";
@@ -48,6 +55,12 @@ export function ApiForm({ apiItem, categories, onClose, onSuccess, formId }: Api
   const [activeTab, setActiveTab] = useState("basic");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [preScript, setPreScript] = useState(apiItem?.preScript ?? "");
+  const [postScript, setPostScript] = useState(apiItem?.postScript ?? "");
+  const [parameters, setParameters] = useState(apiItem?.parameters ?? []);
+  const [responses, setResponses] = useState(apiItem?.responses ?? []);
+  const [requestExample, setRequestExample] = useState(apiItem?.requestExample ?? "");
+  const [responseExample, setResponseExample] = useState(apiItem?.responseExample ?? "");
   const isEdit = !!apiItem?.id;
 
   const preScriptPlaceholder = `function preScript(headers, query, body) {
@@ -94,207 +107,296 @@ export function ApiForm({ apiItem, categories, onClose, onSuccess, formId }: Api
   }
 
   return (
-    <Form<ApiFormValues>
+    <form
       id={formId}
-      layout="vertical"
-      onFinish={handleFinish}
-      onFinishFailed={({ errorFields }) => {
-        const key = String(errorFields[0]?.name[0]);
-        setActiveTab(key === "parameters" || key === "responses" ? key : "basic");
+      className="flex min-h-0 flex-1 flex-col gap-3"
+      onInvalidCapture={(event) => {
+        if (activeTab !== "basic") {
+          event.preventDefault();
+          const input = event.target as HTMLInputElement;
+          setActiveTab("basic");
+          requestAnimationFrame(() => input.form?.reportValidity());
+        }
       }}
-      scrollToFirstError
-      disabled={isLoading}
-      className="flex min-h-0 flex-1 flex-col space-y-4"
-      initialValues={{
-        name: apiItem?.name ?? "",
-        alias: apiItem?.alias ?? "",
-        description: apiItem?.description ?? "",
-        details: apiItem?.details ?? "",
-        parameters: apiItem?.parameters ?? [],
-        responses: apiItem?.responses ?? [],
-        requestExample: apiItem?.requestExample ?? "",
-        responseExample: apiItem?.responseExample ?? "",
-        endpoint: apiItem?.endpoint ?? "",
-        method: apiItem?.method ?? "GET",
-        categoryId: apiItem?.category?.id ?? "",
-        pricing: Number(apiItem?.pricing ?? 0),
-        documentation: apiItem?.documentation ?? "",
-        isActive: apiItem?.isActive !== false,
-        preScript: apiItem?.preScript ?? "",
-        postScript: apiItem?.postScript ?? "",
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (isLoading) return;
+        const data = new FormData(event.currentTarget);
+        for (const [key, rows] of [
+          ["parameters", parameters],
+          ["responses", responses],
+        ] as const) {
+          const names = new Set<string>();
+          for (const row of rows) {
+            const name = row.name.trim();
+            const fieldKey =
+              "location" in row
+                ? row.location + ":" + (row.location === "header" ? name.toLowerCase() : name)
+                : name;
+            if (!name || !row.type || names.has(fieldKey)) {
+              setActiveTab(key);
+              setError(
+                !name
+                  ? "请输入名称"
+                  : !row.type
+                    ? "请选择类型"
+                    : (key === "parameters" ? "请求参数" : "响应字段") + "重复，请检查「" + name + "」",
+              );
+              return;
+            }
+            names.add(fieldKey);
+          }
+        }
+        void handleFinish({
+          name: String(data.get("name") ?? ""),
+          alias: String(data.get("alias") ?? ""),
+          description: String(data.get("description") ?? ""),
+          details: String(data.get("details") ?? ""),
+          endpoint: String(data.get("endpoint") ?? ""),
+          method: String(data.get("method") ?? ""),
+          categoryId: String(data.get("categoryId") ?? ""),
+          pricing: data.get("pricing") ? Number(data.get("pricing")) : undefined,
+          documentation: String(data.get("documentation") ?? ""),
+          isActive: data.has("isActive"),
+          preScript,
+          postScript,
+          parameters,
+          responses,
+          requestExample,
+          responseExample,
+        });
       }}
     >
-      <Tabs
-        activeKey={activeTab}
-        onChange={setActiveTab}
-        className="min-h-0 [&_.ant-tabs-body-holder]:overflow-y-auto [&_.ant-tabs-body-holder]:pr-2"
-        items={[
-          {
-            key: "basic",
-            label: "基本信息",
-            children: (
-              <div className="mt-4">
-                <Form.Item
+      <fieldset disabled={isLoading} className="min-w-0 min-h-0">
+        <Tabs
+          value={activeTab}
+          onValueChange={(v) => setActiveTab(String(v))}
+          className="max-h-[68dvh] min-h-0"
+        >
+          <div className="shrink-0 overflow-x-auto">
+            <TabsList>
+              <TabsTrigger value="basic">基本信息</TabsTrigger>
+              <TabsTrigger value="parameters">请求参数</TabsTrigger>
+              <TabsTrigger value="responses">响应参数</TabsTrigger>
+              <TabsTrigger value="pre-script">预处理脚本</TabsTrigger>
+              <TabsTrigger value="post-script">后处理脚本</TabsTrigger>
+            </TabsList>
+          </div>
+          <TabsContent value="basic" keepMounted className="min-h-0 overflow-y-auto p-1">
+            <FieldGroup>
+              <Field>
+                <FieldLabel htmlFor="api-name">接口名称</FieldLabel>
+                <Input
+                  id="api-name"
                   name="name"
-                  label="接口名称"
-                  rules={[{ required: true, message: "请输入接口名称" }]}
-                >
-                  <Input placeholder="如：GPT-4 对话 API" />
-                </Form.Item>
-                <Form.Item
+                  required
+                  defaultValue={apiItem?.name ?? ""}
+                  placeholder={"如：GPT-4 对话 API"}
+                />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="api-alias">别名</FieldLabel>
+                <Input
+                  id="api-alias"
                   name="alias"
-                  label="别名"
-                  extra="别名用于生成 API 访问路径，如 /api/v1/gpt4Chat"
-                  rules={[
-                    { required: true, message: "请输入别名" },
-                    {
-                      pattern: /^[a-zA-Z][a-zA-Z0-9]*$/,
-                      message: "只能包含字母和数字，且不能以数字开头",
-                    },
-                  ]}
-                >
-                  <Input placeholder="如：gpt4Chat" />
-                </Form.Item>
-                <Form.Item
+                  required
+                  defaultValue={apiItem?.alias ?? ""}
+                  pattern="[a-zA-Z][a-zA-Z0-9]*"
+                  title="只能包含字母和数字，且不能以数字开头"
+                  placeholder={"如：gpt4Chat"}
+                />
+                <FieldDescription>别名用于生成 API 访问路径，如 /api/v1/gpt4Chat</FieldDescription>
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="api-description">接口简介</FieldLabel>
+                <Input
+                  id="api-description"
                   name="description"
-                  label="接口简介"
-                  extra="显示在 API 市场和详情页顶部，建议用一句话说明用途。"
-                  rules={[{ required: true, whitespace: true, message: "请输入接口简介" }]}
-                >
-                  <Input placeholder="如：查询指定城市的实时天气" />
-                </Form.Item>
-                <Form.Item
+                  required
+                  defaultValue={apiItem?.description ?? ""}
+                  pattern=".*\S.*"
+                  placeholder={"如：查询指定城市的实时天气"}
+                />
+                <FieldDescription>显示在 API 市场和详情页顶部，建议用一句话说明用途。</FieldDescription>
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="api-details">详细说明</FieldLabel>
+                <Textarea
+                  id="api-details"
                   name="details"
-                  label="详细说明"
-                  extra="补充使用场景和注意事项。参数与示例在对应标签页中维护。"
-                >
-                  <Input.TextArea
-                    autoSize={{ minRows: 3, maxRows: 9 }}
-                    placeholder="例如，城市名支持中文或英文。"
-                  />
-                </Form.Item>
-                <Form.Item
+                  defaultValue={apiItem?.details ?? ""}
+                  rows={3}
+                  className="max-h-56"
+                  placeholder={"例如，城市名支持中文或英文。"}
+                />
+                <FieldDescription>补充使用场景和注意事项。参数与示例在对应标签页中维护。</FieldDescription>
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="api-endpoint">上游端点</FieldLabel>
+                <Input
+                  id="api-endpoint"
                   name="endpoint"
-                  label="上游端点"
-                  extra="上游渠道的实际接口地址"
-                  rules={[
-                    { required: true, message: "请输入上游端点" },
-                    { type: "url", message: "请输入有效的 URL" },
-                  ]}
-                >
-                  <Input placeholder="如：https://api.openai.com/v1/chat/completions" />
-                </Form.Item>
-                <div className="grid grid-cols-1 gap-x-4 md:grid-cols-2">
-                  <Form.Item
+                  required
+                  defaultValue={apiItem?.endpoint ?? ""}
+                  type="url"
+                  placeholder={"如：https://api.openai.com/v1/chat/completions"}
+                />
+                <FieldDescription>上游渠道的实际接口地址</FieldDescription>
+              </Field>
+              <div className="grid gap-4 md:grid-cols-2">
+                <Field>
+                  <FieldLabel htmlFor="api-method">请求方法</FieldLabel>
+                  <NativeSelect
+                    id="api-method"
                     name="method"
-                    label="请求方法"
-                    rules={[{ required: true, message: "请选择请求方法" }]}
+                    required
+                    defaultValue={apiItem?.method ?? "GET"}
+                    className="w-full"
                   >
-                    <Select
-                      options={["GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS"].map((value) => ({
+                    {["GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS"]
+                      .map((value) => ({
                         value,
                         label: value,
-                      }))}
-                    />
-                  </Form.Item>
-                  <Form.Item
+                      }))
+                      .map(({ value, label }) => (
+                        <NativeSelectOption key={value} value={value}>
+                          {label}
+                        </NativeSelectOption>
+                      ))}
+                  </NativeSelect>
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="api-categoryId">分类</FieldLabel>
+                  <NativeSelect
+                    id="api-categoryId"
                     name="categoryId"
-                    label="分类"
-                    rules={[{ required: true, message: "请选择分类" }]}
+                    required
+                    defaultValue={apiItem?.category?.id ?? ""}
+                    className="w-full"
                   >
-                    <Select
-                      placeholder="选择分类"
-                      options={categories.map((category) => ({
+                    <NativeSelectOption value="" disabled>
+                      选择分类
+                    </NativeSelectOption>
+                    {categories
+                      .map((category) => ({
                         value: category.id,
                         label: category.name,
-                      }))}
-                    />
-                  </Form.Item>
-                </div>
-                <Form.Item
+                      }))
+                      .map(({ value, label }) => (
+                        <NativeSelectOption key={value} value={value}>
+                          {label}
+                        </NativeSelectOption>
+                      ))}
+                  </NativeSelect>
+                </Field>
+              </div>
+              <Field>
+                <FieldLabel htmlFor="api-pricing">定价（积分/次）</FieldLabel>
+                <Input
+                  id="api-pricing"
                   name="pricing"
-                  label="定价（积分/次）"
-                  extra="仅 HTTP 2xx 按次扣除积分，0 表示免费。其他状态退回预扣积分。"
-                >
-                  <InputNumber precision={0} min={0} step={1} className="w-full" placeholder="如：10" />
-                </Form.Item>
-                <Form.Item
+                  defaultValue={Number(apiItem?.pricing ?? 0)}
+                  type="number"
+                  min={0}
+                  step={1}
+                  className={"w-full"}
+                  placeholder={"如：10"}
+                />
+                <FieldDescription>
+                  仅 HTTP 2xx 按次扣除积分，0 表示免费。其他状态退回预扣积分。
+                </FieldDescription>
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="api-documentation">文档链接</FieldLabel>
+                <Input
+                  id="api-documentation"
                   name="documentation"
-                  label="文档链接"
-                  rules={[{ type: "url", message: "请输入有效的 URL" }]}
-                >
-                  <Input placeholder="https://docs.example.com/api" />
-                </Form.Item>
-                <Form.Item name="isActive" valuePropName="checked">
-                  <Checkbox>立即启用此接口</Checkbox>
-                </Form.Item>
-              </div>
-            ),
-          },
-          { key: "parameters", label: "请求参数", forceRender: true, children: <ApiFieldEditor request /> },
-          { key: "responses", label: "响应参数", forceRender: true, children: <ApiFieldEditor /> },
-          {
-            key: "pre-script",
-            label: "预处理脚本",
-            children: (
-              <div className="mt-4">
-                <Form.Item
-                  name="preScript"
-                  label="预处理脚本"
-                  extra={
-                    <>
-                      <span>在转发请求到上游前执行的脚本，可用于修改请求头、查询参数和请求体。</span>
-                      <br />
-                      <span>
-                        可用变量：<code>headers</code>（请求头）、
-                        <code>query</code>（查询参数）、<code>body</code>
-                        （请求体）
-                      </span>
-                    </>
-                  }
-                >
-                  <MonacoEditor
-                    language="javascript"
-                    height="400px"
-                    placeholder={preScriptPlaceholder}
-                    disabled={isLoading}
-                  />
-                </Form.Item>
-              </div>
-            ),
-          },
-          {
-            key: "post-script",
-            label: "后处理脚本",
-            children: (
-              <div className="mt-4">
-                <Form.Item
-                  name="postScript"
-                  label="后处理脚本"
-                  extra={
-                    <>
-                      <span>在收到上游响应后执行的脚本，可用于转换响应格式或过滤敏感数据。</span>
-                      <br />
-                      <span>
-                        可用变量：<code>responseBody</code>（响应体）、
-                        <code>responseHeaders</code>（响应头）
-                      </span>
-                    </>
-                  }
-                >
-                  <MonacoEditor
-                    language="javascript"
-                    height="400px"
-                    placeholder={postScriptPlaceholder}
-                    disabled={isLoading}
-                  />
-                </Form.Item>
-              </div>
-            ),
-          },
-        ]}
-      />
-      {error && <Alert type="error" message={error} showIcon />}
-    </Form>
+                  defaultValue={apiItem?.documentation ?? ""}
+                  type="url"
+                  placeholder={"https://docs.example.com/api"}
+                />
+              </Field>
+              <Field orientation="horizontal">
+                <Checkbox id="api-isActive" name="isActive" defaultChecked={apiItem?.isActive !== false} />
+                <FieldLabel htmlFor="api-isActive">立即启用此接口</FieldLabel>
+              </Field>
+            </FieldGroup>
+          </TabsContent>
+          <TabsContent value="parameters" className="min-h-0 overflow-y-auto p-1">
+            <ApiFieldEditor
+              request
+              fields={parameters}
+              onChange={setParameters}
+              example={requestExample}
+              onExampleChange={setRequestExample}
+            />
+          </TabsContent>
+          <TabsContent value="responses" className="min-h-0 overflow-y-auto p-1">
+            <ApiFieldEditor
+              fields={responses}
+              onChange={setResponses}
+              example={responseExample}
+              onExampleChange={setResponseExample}
+            />
+          </TabsContent>
+          <TabsContent value="pre-script" className="min-h-0 overflow-y-auto p-1">
+            <Field>
+              <FieldLabel>预处理脚本</FieldLabel>
+              <MonacoEditor
+                value={preScript}
+                onChange={setPreScript}
+                language="javascript"
+                height="400px"
+                placeholder={preScriptPlaceholder}
+                disabled={isLoading}
+              />
+              <FieldDescription>
+                {
+                  <>
+                    <span>在转发请求到上游前执行的脚本，可用于修改请求头、查询参数和请求体。</span>
+                    <br />
+                    <span>
+                      可用变量：<code>headers</code>（请求头）、
+                      <code>query</code>（查询参数）、<code>body</code>
+                      （请求体）
+                    </span>
+                  </>
+                }
+              </FieldDescription>
+            </Field>
+          </TabsContent>
+          <TabsContent value="post-script" className="min-h-0 overflow-y-auto p-1">
+            <Field>
+              <FieldLabel>后处理脚本</FieldLabel>
+              <MonacoEditor
+                value={postScript}
+                onChange={setPostScript}
+                language="javascript"
+                height="400px"
+                placeholder={postScriptPlaceholder}
+                disabled={isLoading}
+              />
+              <FieldDescription>
+                {
+                  <>
+                    <span>在收到上游响应后执行的脚本，可用于转换响应格式或过滤敏感数据。</span>
+                    <br />
+                    <span>
+                      可用变量：<code>responseBody</code>（响应体）、
+                      <code>responseHeaders</code>（响应头）
+                    </span>
+                  </>
+                }
+              </FieldDescription>
+            </Field>
+          </TabsContent>
+        </Tabs>
+      </fieldset>
+      {error && (
+        <Alert variant="destructive">
+          <AlertTitle>{error}</AlertTitle>
+        </Alert>
+      )}
+    </form>
   );
 }

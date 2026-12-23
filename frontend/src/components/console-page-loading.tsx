@@ -1,19 +1,9 @@
-import { Flex, Spin } from "antd";
-
-interface ConsolePageLoadingProps {
-  fullHeight?: boolean;
-}
-
-export function ConsolePageLoading({
-  fullHeight = false,
-}: ConsolePageLoadingProps) {
+import { Spinner } from "@/components/ui/spinner";
+import { cn } from "cn";
+export function ConsolePageLoading({ fullHeight = false }: { fullHeight?: boolean }) {
   return (
-    <Flex
-      align="center"
-      justify="center"
-      className={fullHeight ? "h-full" : "min-h-80"}
-    >
-      <Spin size="large" delay={150} />
-    </Flex>
+    <div className={cn("flex items-center justify-center", fullHeight ? "h-full" : "min-h-80")}>
+      <Spinner className="size-6" aria-label="加载中" />
+    </div>
   );
 }

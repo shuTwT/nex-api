@@ -1,6 +1,11 @@
-import { Button, Checkbox, Form, Input, Select, Typography } from "antd";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
-import { locations, type RequestField } from "@/lib/api-description";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Textarea } from "@/components/ui/textarea";
+import { locations, type RequestField, type ResponseField } from "@/lib/api-description";
 
 const types = [
   "string",
@@ -15,138 +20,173 @@ const types = [
   "null",
   "file",
 ];
-const locationOptions = Object.entries(locations).map(([value, label]) => ({ value, label }));
-
-export function ApiFieldEditor({ request = false }: { request?: boolean }) {
+type Props = { example: string; onExampleChange: (value: string) => void } & (
+  | { request: true; fields: RequestField[]; onChange: (rows: RequestField[]) => void }
+  | { request?: false; fields: ResponseField[]; onChange: (rows: ResponseField[]) => void }
+);
+export function ApiFieldEditor(props: Props) {
+  const { request, fields, example, onExampleChange } = props;
   const label = request ? "请求参数" : "响应字段";
+  const prefix = request ? "request" : "response";
+  function update(index: number, patch: Partial<RequestField>) {
+    if (props.request)
+      props.onChange(props.fields.map((field, i) => (i === index ? { ...field, ...patch } : field)));
+    else props.onChange(props.fields.map((field, i) => (i === index ? { ...field, ...patch } : field)));
+  }
+  function reorder(index: number, next?: number) {
+    function move<T>(values: T[]) {
+      const rows = [...values];
+      const [row] = rows.splice(index, 1);
+      if (next !== undefined) rows.splice(next, 0, row);
+      return rows;
+    }
+    if (props.request) props.onChange(move(props.fields));
+    else props.onChange(move(props.fields));
+  }
+  function add() {
+    const field = { name: "", type: "string" };
+    if (props.request) props.onChange([...props.fields, { ...field, location: "query", required: false }]);
+    else props.onChange([...props.fields, field]);
+  }
   return (
-    <div className="flex flex-col gap-4 pb-4">
-      <Typography.Text type="secondary">
+    <FieldGroup className="pb-4">
+      <p className="text-sm text-muted-foreground">
         {request
           ? "填写调用方需要提交的参数。网关鉴权信息会单独展示。"
           : "嵌套字段用英文句点分隔，数组元素可写作 data.items[].name。"}
-      </Typography.Text>
-      <Form.List
-        name={request ? "parameters" : "responses"}
-        rules={[
-          {
-            async validator(_, fields: RequestField[]) {
-              const names = new Set<string>();
-              for (const field of fields ?? []) {
-                const name = field.name?.trim();
-                if (!name) continue;
-                const key = request
-                  ? field.location + ":" + (field.location === "header" ? name.toLowerCase() : name)
-                  : name;
-                if (names.has(key)) throw new Error(label + "重复，请检查「" + name + "」");
-                names.add(key);
-              }
-            },
-          },
-        ]}
-      >
-        {(fields, { add, remove, move }, { errors }) => (
-          <>
-            {fields.map(({ key, name }, index) => (
-              <div key={key} className="flex flex-col gap-2 rounded-lg border p-3 [&_.ant-form-item]:mb-0">
-                <div className="flex flex-wrap items-end gap-2">
-                  {request && (
-                    <Form.Item name={[name, "location"]} label="位置" className="w-28">
-                      <Select options={locationOptions} />
-                    </Form.Item>
-                  )}
-                  <Form.Item
-                    name={[name, "name"]}
-                    label={request ? "参数名" : "字段名"}
-                    className="min-w-36 flex-1"
-                    rules={[{ required: true, whitespace: true, message: "请输入名称" }]}
+      </p>
+      {fields.map((field, index) => {
+        const id = prefix + index;
+        const parameter = props.request ? props.fields[index] : null;
+        return (
+          <div key={id} className="flex flex-col gap-3 rounded-lg border p-3">
+            <div className="flex flex-wrap items-end gap-2">
+              {parameter && (
+                <Field className="w-28">
+                  <FieldLabel htmlFor={id + "-location"}>位置</FieldLabel>
+                  <NativeSelect
+                    id={id + "-location"}
+                    value={parameter.location}
+                    onChange={(e) => update(index, { location: e.target.value as RequestField["location"] })}
                   >
-                    <Input placeholder={request ? "city" : "data.city"} />
-                  </Form.Item>
-                  <Form.Item
-                    name={[name, "type"]}
-                    label="类型"
-                    className="w-32"
-                    rules={[{ required: true, message: "请选择类型" }]}
-                  >
-                    <Select options={types.map((value) => ({ value, label: value }))} />
-                  </Form.Item>
-                  {request && (
-                    <Form.Item name={[name, "required"]} valuePropName="checked">
-                      <Checkbox>必填</Checkbox>
-                    </Form.Item>
-                  )}
-                  <div className="flex">
-                    <Button
-                      type="text"
-                      aria-label="上移"
-                      disabled={index === 0}
-                      icon={<ArrowUp size={15} />}
-                      onClick={() => move(index, index - 1)}
-                    />
-                    <Button
-                      type="text"
-                      aria-label="下移"
-                      disabled={index === fields.length - 1}
-                      icon={<ArrowDown size={15} />}
-                      onClick={() => move(index, index + 1)}
-                    />
-                    <Button
-                      type="text"
-                      danger
-                      aria-label={"删除" + label}
-                      icon={<Trash2 size={15} />}
-                      onClick={() => remove(name)}
-                    />
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-2 md:flex">
-                  {request && (
-                    <Form.Item name={[name, "defaultValue"]} className="md:w-28">
-                      <Input aria-label="默认值" placeholder="默认值" />
-                    </Form.Item>
-                  )}
-                  <Form.Item name={[name, "example"]} className="md:w-44">
-                    <Input.TextArea
-                      autoSize={{ minRows: 1, maxRows: 4 }}
-                      aria-label="示例值"
-                      placeholder="示例值"
-                    />
-                  </Form.Item>
-                  <Form.Item name={[name, "description"]} className="col-span-2 md:flex-1">
-                    <Input.TextArea
-                      autoSize={{ minRows: 1, maxRows: 4 }}
-                      aria-label="字段说明"
-                      placeholder="字段说明、取值范围等"
-                    />
-                  </Form.Item>
-                </div>
+                    {Object.entries(locations).map(([key, name]) => (
+                      <NativeSelectOption key={key} value={key}>
+                        {name}
+                      </NativeSelectOption>
+                    ))}
+                  </NativeSelect>
+                </Field>
+              )}
+              <Field className="min-w-32 flex-1">
+                <FieldLabel htmlFor={id + "-name"}>{request ? "参数名" : "字段名"}</FieldLabel>
+                <Input
+                  id={id + "-name"}
+                  value={field.name}
+                  onChange={(e) => update(index, { name: e.target.value })}
+                  placeholder={request ? "city" : "data.city"}
+                />
+              </Field>
+              <Field className="w-32">
+                <FieldLabel htmlFor={id + "-type"}>类型</FieldLabel>
+                <NativeSelect
+                  id={id + "-type"}
+                  value={field.type}
+                  onChange={(e) => update(index, { type: e.target.value })}
+                >
+                  {types.map((type) => (
+                    <NativeSelectOption key={type} value={type}>
+                      {type}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              </Field>
+              {parameter && (
+                <Field orientation="horizontal" className="h-8 w-auto">
+                  <Checkbox
+                    id={id + "-required"}
+                    checked={parameter.required}
+                    onCheckedChange={(required) => update(index, { required })}
+                  />
+                  <FieldLabel htmlFor={id + "-required"}>必填</FieldLabel>
+                </Field>
+              )}
+              <div className="flex gap-1">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label="上移"
+                  disabled={!index}
+                  onClick={() => reorder(index, index - 1)}
+                >
+                  <ArrowUp />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label="下移"
+                  disabled={index === fields.length - 1}
+                  onClick={() => reorder(index, index + 1)}
+                >
+                  <ArrowDown />
+                </Button>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="icon"
+                  aria-label={"删除" + label}
+                  onClick={() => reorder(index)}
+                >
+                  <Trash2 />
+                </Button>
               </div>
-            ))}
-            <Form.ErrorList errors={errors} />
-            <Button
-              type="dashed"
-              block
-              icon={<Plus size={16} />}
-              onClick={() =>
-                add(request ? { location: "query", type: "string", required: false } : { type: "string" })
-              }
-            >
-              添加{label}
-            </Button>
-          </>
-        )}
-      </Form.List>
-      <Form.Item
-        name={request ? "requestExample" : "responseExample"}
-        label={request ? "请求体示例" : "成功响应示例"}
-      >
-        <Input.TextArea
-          autoSize={{ minRows: 4, maxRows: 12 }}
-          className="font-mono"
+            </div>
+            <div className="grid grid-cols-2 gap-2 md:flex">
+              {parameter && (
+                <Input
+                  aria-label="默认值"
+                  className="md:w-28"
+                  placeholder="默认值"
+                  value={parameter.defaultValue ?? ""}
+                  onChange={(e) => update(index, { defaultValue: e.target.value })}
+                />
+              )}
+              <Textarea
+                aria-label="示例值"
+                className="max-h-28 min-h-8 md:w-44"
+                rows={1}
+                placeholder="示例值"
+                value={field.example ?? ""}
+                onChange={(e) => update(index, { example: e.target.value })}
+              />
+              <Textarea
+                aria-label="字段说明"
+                className="col-span-2 max-h-28 min-h-8 md:flex-1"
+                rows={1}
+                placeholder="字段说明、取值范围等"
+                value={field.description ?? ""}
+                onChange={(e) => update(index, { description: e.target.value })}
+              />
+            </div>
+          </div>
+        );
+      })}
+      <Button type="button" variant="outline" onClick={add}>
+        <Plus />
+        添加{label}
+      </Button>
+      <Field>
+        <FieldLabel htmlFor={prefix + "-example"}>{request ? "请求体示例" : "成功响应示例"}</FieldLabel>
+        <Textarea
+          id={prefix + "-example"}
+          rows={4}
+          className="max-h-72 font-mono"
+          value={example}
+          onChange={(e) => onExampleChange(e.target.value)}
           placeholder={request ? '{"city":"北京"}' : '{"data":{"city":"北京"}}'}
         />
-      </Form.Item>
-    </div>
+      </Field>
+    </FieldGroup>
   );
 }

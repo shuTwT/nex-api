@@ -1,5 +1,9 @@
+import { Alert, AlertTitle } from "@/components/ui/alert";
+import { FieldGroup, Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useState } from "react";
-import { Alert, Form, Input, InputNumber, Select } from "antd";
+
 import { api, isOk } from "@/lib/api";
 
 interface User {
@@ -55,63 +59,96 @@ export function UserForm({ user, onClose, onSuccess, formId }: UserFormProps) {
   }
 
   return (
-    <Form<UserFormValues>
+    <form
       id={formId}
-      layout="vertical"
-      onFinish={handleFinish}
-      disabled={isLoading}
-      initialValues={{
-        email: user?.email ?? "",
-        username: user?.username ?? "",
-        role: user?.role ?? "user",
-        credits: user?.credits ?? 1000,
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (isLoading) return;
+        const data = new FormData(event.currentTarget);
+        void handleFinish({
+          email: String(data.get("email") ?? ""),
+          username: String(data.get("username") ?? ""),
+          password: String(data.get("password") ?? ""),
+          role: String(data.get("role") ?? ""),
+          credits: data.get("credits") ? Number(data.get("credits")) : undefined,
+        });
       }}
     >
-      <Form.Item
-        name="email"
-        label="邮箱"
-        rules={[
-          { required: true, message: "请输入邮箱" },
-          { type: "email", message: "请输入有效的邮箱地址" },
-        ]}
-      >
-        <Input placeholder="user@example.com" />
-      </Form.Item>
-      <Form.Item
-        name="username"
-        label="用户名"
-        rules={[{ required: true, message: "请输入用户名" }]}
-      >
-        <Input placeholder="username" />
-      </Form.Item>
-      {!isEdit && (
-        <Form.Item
-          name="password"
-          label="密码"
-          rules={[
-            { required: true, message: "请输入密码" },
-            { min: 8, message: "密码至少 8 个字符" },
-          ]}
-        >
-          <Input.Password placeholder="至少8个字符" />
-        </Form.Item>
-      )}
-      <Form.Item
-        name="role"
-        label="角色"
-        rules={[{ required: true, message: "请选择角色" }]}
-      >
-        <Select
-          options={[
-            { value: "user", label: "普通用户" },
-            { value: "admin", label: "管理员" },
-          ]}
-        />
-      </Form.Item>
-      <Form.Item name="credits" label="通用积分">
-        <InputNumber min={0} className="w-full" placeholder="1000" />
-      </Form.Item>
-      {error && <Alert type="error" message={error} showIcon />}
-    </Form>
+      <fieldset disabled={isLoading} className="min-w-0 min-h-0">
+        <FieldGroup>
+          <Field>
+            <FieldLabel htmlFor="user-email">邮箱</FieldLabel>
+            <Input
+              id="user-email"
+              name="email"
+              required
+              defaultValue={user?.email ?? ""}
+              type="email"
+              placeholder={"user@example.com"}
+            />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="user-username">用户名</FieldLabel>
+            <Input
+              id="user-username"
+              name="username"
+              required
+              defaultValue={user?.username ?? ""}
+              placeholder={"username"}
+            />
+          </Field>
+          {!isEdit && (
+            <Field>
+              <FieldLabel htmlFor="user-password">密码</FieldLabel>
+              <Input
+                id="user-password"
+                name="password"
+                required
+                minLength={8}
+                autoComplete="new-password"
+                placeholder={"至少8个字符"}
+                type="password"
+              />
+            </Field>
+          )}
+          <Field>
+            <FieldLabel htmlFor="user-role">角色</FieldLabel>
+            <NativeSelect
+              id="user-role"
+              name="role"
+              required
+              defaultValue={user?.role ?? "user"}
+              className="w-full"
+            >
+              {[
+                { value: "user", label: "普通用户" },
+                { value: "admin", label: "管理员" },
+              ].map(({ value, label }) => (
+                <NativeSelectOption key={value} value={value}>
+                  {label}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="user-credits">通用积分</FieldLabel>
+            <Input
+              id="user-credits"
+              name="credits"
+              defaultValue={user?.credits ?? 1000}
+              type="number"
+              min={0}
+              className={"w-full"}
+              placeholder={"1000"}
+            />
+          </Field>
+          {error && (
+            <Alert variant="destructive">
+              <AlertTitle>{error}</AlertTitle>
+            </Alert>
+          )}
+        </FieldGroup>
+      </fieldset>
+    </form>
   );
 }

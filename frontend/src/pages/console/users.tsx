@@ -1,5 +1,22 @@
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogClose,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Spinner } from "@/components/ui/spinner";
+import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
+import { Pagination } from "@/components/pagination";
 import { useCallback, useEffect, useState, useTransition } from "react";
-import { Avatar, Button, Card, Flex, Input, Modal, Select, Space, Statistic, Table, Tag, Typography } from "antd";
+
 import { Calendar, Crown, Plus, Search, Shield, UserIcon, Users as UsersIcon } from "lucide-react";
 import { ConsolePageHeader } from "@/components/console-page-header";
 import { api, responseData, isOk, pageData } from "@/lib/api";
@@ -49,7 +66,12 @@ export default function UsersPage() {
 
   const loadUsers = useCallback(async () => {
     setIsLoading(true);
-    const result = await api.users_route_get({ role: appliedRole, search: appliedSearch, page: currentPage, limit: pageSize });
+    const result = await api.users_route_get({
+      role: appliedRole,
+      search: appliedSearch,
+      page: currentPage,
+      limit: pageSize,
+    });
     if (isOk(result)) {
       const page = pageData<User>(result);
       if (page) {
@@ -60,102 +82,251 @@ export default function UsersPage() {
     setIsLoading(false);
   }, [appliedRole, appliedSearch, currentPage, pageSize]);
 
-  useEffect(() => { void loadUsers(); }, [loadUsers]);
+  useEffect(() => {
+    void loadUsers();
+  }, [loadUsers]);
 
   const loadStats = useCallback(async () => {
     const data = responseData<UserStats>(await api.users_stats_route_get());
     if (data) setStats(data);
   }, []);
-  useEffect(() => { void loadStats(); }, [loadStats]);
+  useEffect(() => {
+    void loadStats();
+  }, [loadStats]);
 
-  function refresh() { startTransition(() => { void loadUsers(); void loadStats(); }); }
-  function handleAddUser() { setEditingUser(null); setShowUserForm(true); }
-  function handlePageChange(page: number) { setCurrentPage(page); }
-  function handlePageSizeChange(size: number) { setPageSize(size); setCurrentPage(1); }
-  function handleQuery() { setAppliedSearch(searchInput); setAppliedRole(roleFilter); setCurrentPage(1); }
-  function handleReset() { setSearchInput(""); setRoleFilter("all"); setAppliedSearch(""); setAppliedRole("all"); setCurrentPage(1); }
+  function refresh() {
+    startTransition(() => {
+      void loadUsers();
+      void loadStats();
+    });
+  }
+  function handleAddUser() {
+    setEditingUser(null);
+    setShowUserForm(true);
+  }
+  function handlePageChange(page: number) {
+    setCurrentPage(page);
+  }
+  function handlePageSizeChange(size: number) {
+    setPageSize(size);
+    setCurrentPage(1);
+  }
+  function handleQuery() {
+    setAppliedSearch(searchInput);
+    setAppliedRole(roleFilter);
+    setCurrentPage(1);
+  }
+  function handleReset() {
+    setSearchInput("");
+    setRoleFilter("all");
+    setAppliedSearch("");
+    setAppliedRole("all");
+    setCurrentPage(1);
+  }
 
   const statsCards = [
     { title: "总用户数", value: stats?.totalUsers || 0, icon: <UsersIcon size={20} />, color: "#1677ff" },
     { title: "活跃用户", value: stats?.activeUsers || 0, icon: <Shield size={20} />, color: "#52c41a" },
     { title: "管理员", value: stats?.adminUsers || 0, icon: <Crown size={20} />, color: "#722ed1" },
-    { title: "本月新增", value: stats?.newUsersThisMonth || 0, icon: <Calendar size={20} />, color: "#13c2c2" },
+    {
+      title: "本月新增",
+      value: stats?.newUsersThisMonth || 0,
+      icon: <Calendar size={20} />,
+      color: "#13c2c2",
+    },
   ];
 
   return (
-    <Flex vertical gap={24}>
+    <div className="flex flex-col gap-6">
       <ConsolePageHeader title="用户管理" subtitle="管理系统用户和权限">
-        <Button type="primary" icon={<Plus size={16} />} onClick={handleAddUser}>添加用户</Button>
+        <Button onClick={handleAddUser}>
+          <Plus />
+          添加用户
+        </Button>
       </ConsolePageHeader>
 
       <div className="grid gap-4 md:grid-cols-4">
-        {statsCards.map((stat) => <Card key={stat.title}><Statistic title={stat.title} value={stat.value} prefix={<span style={{ color: stat.color }}>{stat.icon}</span>} /></Card>)}
+        {statsCards.map((stat) => (
+          <Card key={stat.title}>
+            <CardContent className="min-w-0">
+              <div className="flex flex-col gap-2">
+                <span className="text-sm text-muted-foreground">{stat.title}</span>
+                <div className="flex items-center gap-2 text-2xl font-semibold tabular-nums">
+                  {<span style={{ color: stat.color }}>{stat.icon}</span>}
+                  {stat.value.toLocaleString()}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
       </div>
 
       <Card>
-        <Space wrap>
-          <Input prefix={<Search size={16} />} placeholder="搜索用户名或邮箱..." value={searchInput} onChange={(event) => setSearchInput(event.target.value)} style={{ width: 280 }} onPressEnter={handleQuery} />
-          <Select value={roleFilter} onChange={setRoleFilter} style={{ width: 130 }} options={[{ value: "all", label: "全部" }, { value: "admin", label: "管理员" }, { value: "user", label: "普通用户" }]} />
-          <Button type="primary" size="medium" onClick={handleQuery}>查询</Button>
-          <Button size="medium" onClick={handleReset}>重置</Button>
-        </Space>
+        <CardContent className="min-w-0">
+          <div className="flex items-center flex-wrap gap-2">
+            <Input
+              placeholder={"搜索用户名或邮箱..."}
+              value={searchInput}
+              onChange={(event) => setSearchInput(event.target.value)}
+              type="search"
+              className="max-w-full sm:w-64"
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.nativeEvent.isComposing) handleQuery();
+              }}
+            />
+            <NativeSelect
+              aria-label="角色"
+              className="w-[130px]"
+              value={roleFilter}
+              onChange={(e) => setRoleFilter(e.target.value)}
+            >
+              {[
+                { value: "all", label: "全部" },
+                { value: "admin", label: "管理员" },
+                { value: "user", label: "普通用户" },
+              ].map(({ value, label }) => (
+                <NativeSelectOption key={value} value={value}>
+                  {label}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+            <Button onClick={handleQuery}>查询</Button>
+            <Button onClick={handleReset} variant="outline">
+              重置
+            </Button>
+          </div>
+        </CardContent>
       </Card>
 
-      <Card title="用户列表">
-        <Table<User>
-          rowKey="id"
-          loading={isLoading}
-          dataSource={users}
-          scroll={{ x: 900 }}
-          locale={{ emptyText: <Flex vertical align="center" gap={12}><UserIcon size={40} color="#bfbfbf" /><Typography.Text type="secondary">没有找到用户</Typography.Text><Button type="primary" icon={<Plus size={16} />} onClick={handleAddUser}>添加用户</Button></Flex> }}
-          pagination={{
-            current: pagination?.page ?? currentPage,
-            pageSize: pagination?.limit ?? pageSize,
-            total: pagination?.total ?? 0,
-            showSizeChanger: true,
-            showTotal: (total) => `共 ${total} 条`,
-            onChange: (page, size) => size !== pageSize ? handlePageSizeChange(size) : handlePageChange(page),
-          }}
-          columns={[
-            { title: "用户信息", key: "user", render: (_, user) => <Space><Avatar style={{ background: "linear-gradient(135deg, #1677ff, #13c2c2)" }}>{user.username.charAt(0).toUpperCase()}</Avatar><Flex vertical gap={0}><Typography.Text strong>{user.username}</Typography.Text><Typography.Text type="secondary">{user.email}</Typography.Text></Flex></Space> },
-            { title: "角色", dataIndex: "role", render: (role) => <Tag color={role === "admin" ? "purple" : "default"}>{role === "admin" ? "管理员" : "用户"}</Tag> },
-            { title: "订阅计划", key: "subscription", render: (_, user) => user.subscriptions?.map((item) => item.planName).join("、") || "免费版" },
-            { title: "可用积分", dataIndex: "accountBalance", render: (credits) => Number(credits).toLocaleString() },
-            { title: "注册时间", dataIndex: "createdAt", render: (createdAt) => new Date(createdAt).toLocaleDateString("zh-CN") },
-            {
-              title: "操作",
-              key: "actions",
-              width: 208,
-              render: (_, user) => (
-                <Space size={0}>
-                  <Button type="link" size="small" onClick={() => { setEditingUser(user); setShowUserForm(true); }}>
-                    编辑
-                  </Button>
-                  <Button type="link" size="small" disabled>重置密码</Button>
-                  <Button type="link" size="small" danger onClick={() => setDeletingUser(user)}>
-                    删除
-                  </Button>
-                </Space>
-              ),
-            },
-          ]}
-        />
+      <Card>
+        <CardHeader className="flex flex-wrap items-center justify-between gap-2">
+          <CardTitle>用户列表</CardTitle>
+        </CardHeader>
+        <CardContent className="min-w-0">
+          <Table aria-busy={isLoading} className="min-w-[900px] ">
+            <TableHeader>
+              <TableRow>
+                <TableHead>用户信息</TableHead>
+                <TableHead>角色</TableHead>
+                <TableHead>订阅计划</TableHead>
+                <TableHead>可用积分</TableHead>
+                <TableHead>注册时间</TableHead>
+                <TableHead className="w-[208px]">操作</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {isLoading ? (
+                <TableRow>
+                  <TableCell colSpan={6} className="h-28">
+                    <Spinner className="mx-auto" aria-label="加载中" />
+                  </TableCell>
+                </TableRow>
+              ) : !users.length ? (
+                <TableRow>
+                  <TableCell colSpan={6} className="h-28 text-center text-muted-foreground">
+                    <div className="flex flex-col items-center gap-3">
+                      <UserIcon size={40} color="#bfbfbf" />
+                      <span className="text-muted-foreground">没有找到用户</span>
+                      <Button onClick={handleAddUser}>
+                        <Plus />
+                        添加用户
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ) : (
+                users.map((user) => (
+                  <TableRow key={user.id}>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <Avatar>
+                          <AvatarFallback>{user.username.charAt(0).toUpperCase()}</AvatarFallback>
+                        </Avatar>
+                        <div className="flex flex-col">
+                          <strong>{user.username}</strong>
+                          <span className="text-muted-foreground">{user.email}</span>
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={user.role === "admin" ? "outline" : "outline"}>
+                        {user.role === "admin" ? "管理员" : "用户"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      {user.subscriptions?.map((item) => item.planName).join("、") || "免费版"}
+                    </TableCell>
+                    <TableCell>{Number(user.accountBalance).toLocaleString()}</TableCell>
+                    <TableCell>{new Date(user.createdAt).toLocaleDateString("zh-CN")}</TableCell>
+                    <TableCell className="w-[208px]">
+                      <div className="flex items-center">
+                        <Button
+                          onClick={() => {
+                            setEditingUser(user);
+                            setShowUserForm(true);
+                          }}
+                          variant="link"
+                          size="sm"
+                        >
+                          编辑
+                        </Button>
+                        <Button variant="link" size="sm" disabled={true}>
+                          重置密码
+                        </Button>
+                        <Button onClick={() => setDeletingUser(user)} variant="destructive" size="sm">
+                          删除
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+          <Pagination
+            currentPage={pagination?.page ?? currentPage}
+            pageSize={pagination?.limit ?? pageSize}
+            total={pagination?.total ?? 0}
+            onPageChange={handlePageChange}
+            onPageSizeChange={handlePageSizeChange}
+          />
+        </CardContent>
       </Card>
 
-      <Modal
+      <Dialog
         open={showUserForm}
-        title={editingUser ? "编辑用户" : "添加用户"}
-        onCancel={() => setShowUserForm(false)}
-        destroyOnHidden
-        width={560}
-        okText={editingUser ? "保存" : "创建"}
-        okButtonProps={{ htmlType: "submit", form: "user-form" }}
-        modalRender={(dom) => <>{dom}</>}
+        onOpenChange={(open) => {
+          if (!open) setShowUserForm(false);
+        }}
       >
-        <UserForm user={editingUser || undefined} onClose={() => setShowUserForm(false)} onSuccess={refresh} formId="user-form" />
-      </Modal>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-[560px]">
+          <DialogHeader>
+            <DialogTitle className="pr-6">{editingUser ? "编辑用户" : "添加用户"}</DialogTitle>
+          </DialogHeader>
+          <UserForm
+            user={editingUser || undefined}
+            onClose={() => setShowUserForm(false)}
+            onSuccess={refresh}
+            formId="user-form"
+          />
+          <DialogFooter>
+            <DialogClose render={<Button variant="outline" />}>取消</DialogClose>
+            <Button type="submit" form="user-form">
+              {editingUser ? "保存" : "创建"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
-      {deletingUser && <DeleteUserDialog open onOpenChange={(open) => !open && setDeletingUser(null)} userId={deletingUser.id} userName={deletingUser.username} onSuccess={refresh} />}
-    </Flex>
+      {deletingUser && (
+        <DeleteUserDialog
+          open
+          onOpenChange={(open) => !open && setDeletingUser(null)}
+          userId={deletingUser.id}
+          userName={deletingUser.username}
+          onSuccess={refresh}
+        />
+      )}
+    </div>
   );
 }

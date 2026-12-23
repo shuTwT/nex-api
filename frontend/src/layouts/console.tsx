@@ -1,109 +1,113 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router";
-import { Layout, Menu } from "antd";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { cn } from "cn";
+import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { consoleMenuItems } from "@/config/console-menu";
 import { useAuth } from "@/hooks/use-auth";
 import { ConsolePageLoading } from "@/components/console-page-loading";
 import { Footer } from "@/components/footer";
-import { AntdThemeProvider } from "@/providers/antd-theme";
-
-const { Content, Sider } = Layout;
 
 export default function ConsoleLayout() {
-  return (
-    <AntdThemeProvider>
-      <ConsoleShell />
-    </AntdThemeProvider>
-  );
-}
-
-function ConsoleShell() {
-  const [collapsed, setCollapsed] = useState(false);
-  const location = useLocation();
+  const [collapsed, setCollapsed] = useState(() => window.matchMedia("(max-width: 991px)").matches);
+  const { pathname } = useLocation();
   const navigate = useNavigate();
-  const pathname = location.pathname;
   const { user, isAuthenticated, isLoading } = useAuth();
   const isAdmin = user?.role === "admin";
-
+  const forbidden = !isAdmin && consoleMenuItems.some((item) => item.href === pathname && item.adminOnly);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 991px)");
+    const update = () => setCollapsed(mq.matches);
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
   useEffect(() => {
     if (isLoading) return;
-
-    if (!isAuthenticated) {
-      navigate("/unauthorized", { replace: true });
-      return;
-    }
-
-    const currentItem = consoleMenuItems.find((item) => item.href === pathname);
-    if (currentItem?.adminOnly && !isAdmin) {
-      navigate("/forbidden", { replace: true });
-    }
-  }, [isAuthenticated, isLoading, isAdmin, pathname, navigate]);
-
-  const menuItems = useMemo(
-    () => consoleMenuItems
-      .filter((item) => !item.adminOnly || isAdmin)
-      .map((item) => ({
-        key: item.href,
-        icon: <item.icon size={18} />,
-        label: <Link to={item.href}>{item.name}</Link>,
-      })),
-    [isAdmin],
-  );
-
-  if (isLoading) {
-    return <ConsolePageLoading fullHeight />;
-  }
-
-  if (!isAuthenticated) return null;
-
-  const currentItem = consoleMenuItems.find((item) => item.href === pathname);
-  if (currentItem?.adminOnly && !isAdmin) return null;
-
+    if (!isAuthenticated) navigate("/unauthorized", { replace: true });
+    else if (forbidden) navigate("/forbidden", { replace: true });
+  }, [isAuthenticated, isLoading, forbidden, navigate]);
+  if (isLoading) return <ConsolePageLoading fullHeight />;
+  if (!isAuthenticated || forbidden) return null;
   return (
-    <Layout className="h-full min-h-0 overflow-hidden">
-      <Sider
-        breakpoint="lg"
-        collapsedWidth={64}
-        collapsible
-        collapsed={collapsed}
-        onCollapse={setCollapsed}
-        theme="light"
-        trigger={null}
-        width={256}
-      >
-        <div className="flex h-full min-h-0 flex-col">
-          <Menu
-            mode="inline"
-            selectedKeys={[pathname]}
-            items={menuItems}
-            className="min-h-0 flex-1 overflow-y-auto border-e-0"
-          />
-          <div className="shrink-0 border-t border-black/10">
-            <Menu
-              mode="inline"
-              selectable={false}
-              className="border-e-0"
-              onClick={() => setCollapsed((current) => !current)}
-              items={[
-                {
-                  key: "toggle-sidebar",
-                  icon: collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />,
-                  label: collapsed ? "展开侧边栏" : "收起侧边栏",
-                },
-              ]}
-            />
+    <TooltipProvider>
+      <div className="relative flex h-full min-h-0 overflow-hidden">
+        <aside
+          className={cn(
+            "flex min-h-0 shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground",
+            collapsed ? "w-16" : "w-64 max-md:absolute max-md:inset-y-0 max-md:z-10 max-md:shadow-xl",
+          )}
+        >
+          <nav aria-label="控制台" className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-2">
+            {consoleMenuItems
+              .filter((item) => !item.adminOnly || isAdmin)
+              .map(({ href, name, icon: Icon }) => {
+                const active = pathname === href;
+                const link = (
+                  <Button
+                    key={href}
+                    nativeButton={false}
+                    render={
+                      <Link
+                        to={href}
+                        aria-current={active ? "page" : undefined}
+                        aria-label={name}
+                        onClick={() => {
+                          if (window.matchMedia("(max-width: 767px)").matches) setCollapsed(true);
+                        }}
+                      />
+                    }
+                    variant={active ? "secondary" : "ghost"}
+                    size="lg"
+                    className={cn("shrink-0", !collapsed && "justify-start")}
+                  >
+                    <Icon />
+                    {!collapsed && name}
+                  </Button>
+                );
+                return collapsed ? (
+                  <Tooltip key={href}>
+                    <TooltipTrigger render={link} />
+                    <TooltipContent side="right">{name}</TooltipContent>
+                  </Tooltip>
+                ) : (
+                  link
+                );
+              })}
+          </nav>
+          <div className="border-t p-2">
+            <Button
+              variant="ghost"
+              className="w-full"
+              aria-label={collapsed ? "展开侧边栏" : "收起侧边栏"}
+              aria-expanded={!collapsed}
+              onClick={() => setCollapsed((v) => !v)}
+            >
+              {collapsed ? (
+                <PanelLeftOpen />
+              ) : (
+                <>
+                  <PanelLeftClose />
+                  收起侧边栏
+                </>
+              )}
+            </Button>
           </div>
-        </div>
-      </Sider>
-      <Layout className="min-h-0 min-w-0">
-        <Content className="console-content flex min-h-0 min-w-0 flex-col overflow-y-auto">
-          <div className="flex-1 p-4 md:p-8">
+        </aside>
+        {!collapsed && (
+          <button
+            aria-label="关闭侧边栏"
+            className="absolute inset-0 bg-foreground/10 md:hidden"
+            onClick={() => setCollapsed(true)}
+          />
+        )}
+        <div className="console-content flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
+          <div className="min-w-0 flex-1 p-4 md:p-8">
             <Outlet />
           </div>
           <Footer />
-        </Content>
-      </Layout>
-    </Layout>
+        </div>
+      </div>
+    </TooltipProvider>
   );
 }

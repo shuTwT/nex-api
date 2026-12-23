@@ -1,20 +1,26 @@
-import { useCallback, useEffect, useState } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import {
-  Badge,
-  Button,
-  Card,
-  Form,
-  Input,
-  Modal,
-  Popconfirm,
-  Select,
-  Space,
-  Switch,
-  Table,
-  Tooltip,
-  Typography,
-  type TableColumnsType,
-} from "antd";
+  Dialog,
+  DialogTrigger,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+  DialogClose,
+} from "@/components/ui/dialog";
+import { FieldGroup, Field, FieldLabel, FieldDescription } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Spinner } from "@/components/ui/spinner";
+import { Switch } from "@/components/ui/switch";
+import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
+import { Textarea } from "@/components/ui/textarea";
+import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
+import { useCallback, useEffect, useState } from "react";
+
 import { CalendarClock, Plus, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { ConsolePageHeader } from "@/components/console-page-header";
@@ -67,12 +73,6 @@ const statusLabels: Record<ScheduledJob["lastStatus"], string> = {
   failed: "失败",
 };
 
-const statusColors: Record<ScheduledJob["lastStatus"], "default" | "success" | "error"> = {
-  never: "default",
-  success: "success",
-  failed: "error",
-};
-
 function formatDate(value?: string) {
   if (!value) return "—";
   const date = new Date(value);
@@ -103,8 +103,7 @@ export default function ScheduledJobsPage() {
   const [actionJobID, setActionJobID] = useState<string | null>(null);
   const [editingJob, setEditingJob] = useState<ScheduledJob | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
-  const [form] = Form.useForm<ScheduledJobInput>();
-  const scheduleType = Form.useWatch("scheduleType", form) ?? "duration";
+  const [scheduleType, setScheduleType] = useState<ScheduledJobInput["scheduleType"]>("duration");
 
   const loadPage = useCallback(async (showSpinner = true) => {
     if (showSpinner) setLoading(true);
@@ -139,18 +138,19 @@ export default function ScheduledJobsPage() {
 
   function openCreateModal() {
     setEditingJob(null);
+    setScheduleType("duration");
     setModalOpen(true);
   }
 
   function openEditModal(job: ScheduledJob) {
     setEditingJob(job);
+    setScheduleType(job.scheduleType);
     setModalOpen(true);
   }
 
   function closeModal() {
     setModalOpen(false);
     setEditingJob(null);
-    form.resetFields();
   }
 
   async function handleSubmit(values: ScheduledJobInput) {
@@ -171,10 +171,7 @@ export default function ScheduledJobsPage() {
 
   async function handleEnabledChange(job: ScheduledJob, enabled: boolean) {
     setActionJobID(job.id);
-    const result = await api.scheduled_jobs_id_route_put(
-      { id: job.id },
-      { ...inputFromJob(job), enabled },
-    );
+    const result = await api.scheduled_jobs_id_route_put({ id: job.id }, { ...inputFromJob(job), enabled });
     setActionJobID(null);
     if (!isOk(result)) {
       toast.error(result.msg || "更新任务状态失败");
@@ -208,186 +205,295 @@ export default function ScheduledJobsPage() {
     await loadPage(false);
   }
 
-  const columns: TableColumnsType<ScheduledJob> = [
-    {
-      title: "任务",
-      dataIndex: "name",
-      key: "name",
-      render: (_name, job) => (
-        <div>
-          <Typography.Text strong>{job.name}</Typography.Text>
-          {job.description && <Typography.Paragraph type="secondary" className="mb-0 mt-1">{job.description}</Typography.Paragraph>}
-        </div>
-      ),
-    },
-    {
-      title: "任务标识",
-      dataIndex: "taskKey",
-      key: "taskKey",
-      render: (taskKey) => <Typography.Text code>{taskKey}</Typography.Text>,
-    },
-    {
-      title: "调度规则",
-      key: "schedule",
-      render: (_value, job) => (
-        <Space direction="vertical" size={2}>
-          <Badge color="blue" text={job.scheduleType === "cron" ? "Cron 表达式" : "固定间隔"} />
-          <Typography.Text code>{job.expression}</Typography.Text>
-        </Space>
-      ),
-    },
-    {
-      title: "运行状态",
-      key: "runtime",
-      render: (_value, job) => (
-        <Space direction="vertical" size={2}>
-          <Badge status={statusColors[job.lastStatus]} text={statusLabels[job.lastStatus]} />
-          {job.runtime.running && <Badge status="processing" text="运行中" />}
-          {job.runtime.nextRun && <Typography.Text type="secondary">下次：{formatDate(job.runtime.nextRun)}</Typography.Text>}
-          {job.lastError && <Tooltip title={job.lastError}><Typography.Text type="danger" ellipsis>最近执行失败</Typography.Text></Tooltip>}
-        </Space>
-      ),
-    },
-    {
-      title: "上次执行",
-      dataIndex: "lastRunAt",
-      key: "lastRunAt",
-      render: (lastRunAt) => formatDate(lastRunAt),
-    },
-    {
-      title: "启用",
-      dataIndex: "enabled",
-      key: "enabled",
-      render: (enabled, job) => (
-        <Switch
-          checked={enabled}
-          loading={actionJobID === job.id}
-          onChange={(checked) => void handleEnabledChange(job, checked)}
-        />
-      ),
-    },
-    {
-      title: "操作",
-      key: "actions",
-      width: 208,
-      fixed: "right",
-      render: (_value, job) => (
-        <Space size={0}>
-          <Tooltip title={job.enabled ? null : "请先启用任务"}>
-            <Button
-              type="link"
-              size="small"
-              aria-label={`立即执行 ${job.name}`}
-              disabled={!job.enabled || actionJobID === job.id}
-              onClick={() => void handleRun(job)}
-            >
-              立即执行
-            </Button>
-          </Tooltip>
-          <Button
-            type="link"
-            size="small"
-            aria-label={`编辑 ${job.name}`}
-            disabled={actionJobID === job.id}
-            onClick={() => openEditModal(job)}
-          >
-            编辑
-          </Button>
-          <Popconfirm
-            title="删除定时任务"
-            description={`确定删除“${job.name}”吗？`}
-            okText="删除"
-            cancelText="取消"
-            okButtonProps={{ danger: true }}
-            onConfirm={() => handleDelete(job)}
-          >
-            <Button
-              danger
-              type="link"
-              size="small"
-              aria-label={`删除 ${job.name}`}
-              disabled={actionJobID === job.id}
-            >
-              删除
-            </Button>
-          </Popconfirm>
-        </Space>
-      ),
-    },
-  ];
-
   return (
     <div className="flex flex-col gap-6">
       <ConsolePageHeader title="定时任务管理" subtitle="配置内置任务的执行计划，并查看近期运行状态。">
-        <Button icon={<RefreshCw size={16} />} loading={refreshing} onClick={() => void handleRefresh()}>刷新</Button>
-        <Button type="primary" icon={<Plus size={16} />} onClick={openCreateModal}>新建任务</Button>
+        <Button onClick={() => void handleRefresh()} variant="outline" disabled={refreshing}>
+          {refreshing ? <Spinner /> : <RefreshCw />}刷新
+        </Button>
+        <Button onClick={openCreateModal}>
+          <Plus />
+          新建任务
+        </Button>
       </ConsolePageHeader>
 
       <Card>
-        <Table
-          rowKey="id"
-          columns={columns}
-          dataSource={jobs}
-          loading={loading}
-          pagination={false}
-          scroll={{ x: 1080 }}
-          locale={{ emptyText: "暂无定时任务" }}
-        />
+        <CardContent className="min-w-0">
+          <Table aria-busy={loading} className="min-w-[1080px] ">
+            <TableHeader>
+              <TableRow>
+                <TableHead>任务</TableHead>
+                <TableHead>任务标识</TableHead>
+                <TableHead>调度规则</TableHead>
+                <TableHead>运行状态</TableHead>
+                <TableHead>上次执行</TableHead>
+                <TableHead>启用</TableHead>
+                <TableHead className="w-[208px]">操作</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {loading ? (
+                <TableRow>
+                  <TableCell colSpan={7} className="h-28">
+                    <Spinner className="mx-auto" aria-label="加载中" />
+                  </TableCell>
+                </TableRow>
+              ) : !jobs.length ? (
+                <TableRow>
+                  <TableCell colSpan={7} className="h-28 text-center text-muted-foreground">
+                    暂无定时任务
+                  </TableCell>
+                </TableRow>
+              ) : (
+                jobs.map((job) => (
+                  <TableRow key={job.id}>
+                    <TableCell>
+                      <div>
+                        <strong>{job.name}</strong>
+                        {job.description && (
+                          <p className="mb-0 mt-1 text-muted-foreground">{job.description}</p>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <code className="rounded bg-muted px-1 font-mono text-xs">{job.taskKey}</code>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex flex-col gap-0.5">
+                        <Badge variant={"default"}>
+                          {job.scheduleType === "cron" ? "Cron 表达式" : "固定间隔"}
+                        </Badge>
+                        <code className="rounded bg-muted px-1 font-mono text-xs">{job.expression}</code>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex flex-col gap-0.5">
+                        <Badge
+                          variant={
+                            job.lastStatus === "failed"
+                              ? "destructive"
+                              : job.lastStatus === "success"
+                                ? "default"
+                                : "secondary"
+                          }
+                        >
+                          {statusLabels[job.lastStatus]}
+                        </Badge>
+                        {job.runtime.running && <Badge variant={"secondary"}>运行中</Badge>}
+                        {job.runtime.nextRun && (
+                          <span className="text-muted-foreground">
+                            下次：{formatDate(job.runtime.nextRun)}
+                          </span>
+                        )}
+                        {job.lastError && (
+                          <Tooltip>
+                            <TooltipTrigger
+                              render={<span className="inline-block max-w-full truncate align-middle" />}
+                            >
+                              <span className="text-destructive truncate">最近执行失败</span>
+                            </TooltipTrigger>
+                            <TooltipContent className="break-all">{job.lastError}</TooltipContent>
+                          </Tooltip>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell>{formatDate(job.lastRunAt)}</TableCell>
+                    <TableCell>
+                      <Switch
+                        checked={job.enabled}
+                        disabled={actionJobID === job.id}
+                        aria-label={job.name + "启用状态"}
+                        onCheckedChange={(checked) => void handleEnabledChange(job, checked)}
+                      />
+                    </TableCell>
+                    <TableCell className="w-[208px]">
+                      <div className="flex items-center">
+                        <Tooltip>
+                          <TooltipTrigger
+                            render={<span className="inline-block max-w-full truncate align-middle" />}
+                          >
+                            <Button
+                              aria-label={`立即执行 ${job.name}`}
+                              onClick={() => void handleRun(job)}
+                              variant="link"
+                              size="sm"
+                              disabled={!job.enabled || actionJobID === job.id}
+                            >
+                              立即执行
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent hidden={job.enabled}>请先启用任务</TooltipContent>
+                        </Tooltip>
+                        <Button
+                          aria-label={`编辑 ${job.name}`}
+                          onClick={() => openEditModal(job)}
+                          variant="link"
+                          size="sm"
+                          disabled={actionJobID === job.id}
+                        >
+                          编辑
+                        </Button>
+                        <Dialog>
+                          <DialogTrigger
+                            render={
+                              <Button
+                                aria-label={`删除 ${job.name}`}
+                                variant="destructive"
+                                size="sm"
+                                disabled={actionJobID === job.id}
+                              >
+                                删除
+                              </Button>
+                            }
+                          />
+                          <DialogContent>
+                            <DialogHeader>
+                              <DialogTitle>删除定时任务</DialogTitle>
+                              <DialogDescription>{`确定删除“${job.name}”吗？`}</DialogDescription>
+                            </DialogHeader>
+                            <DialogFooter>
+                              <DialogClose render={<Button variant="outline" />}>取消</DialogClose>
+                              <DialogClose
+                                render={<Button variant="destructive" onClick={() => handleDelete(job)} />}
+                              >
+                                删除
+                              </DialogClose>
+                            </DialogFooter>
+                          </DialogContent>
+                        </Dialog>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </CardContent>
       </Card>
 
-      <Modal
+      <Dialog
         open={modalOpen}
-        title={editingJob ? "编辑定时任务" : "新建定时任务"}
-        okText="保存"
-        cancelText="取消"
-        confirmLoading={saving}
-        destroyOnHidden
-        onCancel={closeModal}
-        onOk={() => void form.submit()}
+        onOpenChange={(open) => {
+          if (!open) closeModal();
+        }}
       >
-        <Form<ScheduledJobInput>
-          key={editingJob?.id ?? "new"}
-          form={form}
-          layout="vertical"
-          initialValues={editingJob ? inputFromJob(editingJob) : {
-            name: "",
-            taskKey: tasks[0]?.key,
-            scheduleType: "duration",
-            expression: "5m",
-            enabled: true,
-            description: "",
-          }}
-          preserve={false}
-          onFinish={(values) => void handleSubmit(values)}
-        >
-          <Form.Item name="name" label="任务名称" rules={[{ required: true, message: "请输入任务名称" }]}>
-            <Input placeholder="例如：统计数据同步" />
-          </Form.Item>
-          <Form.Item name="taskKey" label="内置任务" rules={[{ required: true, message: "请选择内置任务" }]}>
-            <Select
-              placeholder="选择任务"
-              options={tasks.map((task) => ({ value: task.key, label: `${task.key} — ${task.description}` }))}
-            />
-          </Form.Item>
-          <Form.Item name="scheduleType" label="调度方式" rules={[{ required: true }]}>
-            <Select options={scheduleTypeOptions} />
-          </Form.Item>
-          <Form.Item
-            name="expression"
-            label={scheduleType === "cron" ? "Cron 表达式" : "执行间隔"}
-            extra={scheduleType === "cron" ? "使用标准五段 cron，例如：*/5 * * * *" : "使用 Go duration，例如：5m、1h、24h"}
-            rules={[{ required: true, message: "请输入调度规则" }]}
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-[520px]">
+          <DialogHeader>
+            <DialogTitle className="pr-6">{editingJob ? "编辑定时任务" : "新建定时任务"}</DialogTitle>
+          </DialogHeader>
+          <form
+            id="job-form"
+            key={editingJob?.id ?? "new"}
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (saving) return;
+              const data = new FormData(event.currentTarget);
+              void handleSubmit({
+                name: String(data.get("name") ?? ""),
+                taskKey: String(data.get("taskKey") ?? ""),
+                scheduleType,
+                expression: String(data.get("expression") ?? ""),
+                description: String(data.get("description") ?? ""),
+                enabled: data.has("enabled"),
+              });
+            }}
           >
-            <Input placeholder={scheduleType === "cron" ? "*/5 * * * *" : "5m"} />
-          </Form.Item>
-          <Form.Item name="description" label="说明">
-            <Input.TextArea rows={3} placeholder="说明该任务的用途（可选）" />
-          </Form.Item>
-          <Form.Item name="enabled" label="启用状态" valuePropName="checked">
-            <Switch checkedChildren="启用" unCheckedChildren="停用" />
-          </Form.Item>
-        </Form>
-      </Modal>
+            <fieldset disabled={saving} className="min-w-0 min-h-0">
+              <FieldGroup>
+                <Field>
+                  <FieldLabel htmlFor="scheduled-jobs-name">任务名称</FieldLabel>
+                  <Input
+                    id="scheduled-jobs-name"
+                    name="name"
+                    required
+                    defaultValue={editingJob?.name ?? ""}
+                    placeholder={"例如：统计数据同步"}
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="scheduled-jobs-taskKey">内置任务</FieldLabel>
+                  <NativeSelect
+                    id="scheduled-jobs-taskKey"
+                    name="taskKey"
+                    required
+                    defaultValue={editingJob?.taskKey ?? tasks[0]?.key ?? ""}
+                    className="w-full"
+                  >
+                    <NativeSelectOption value="" disabled>
+                      选择任务
+                    </NativeSelectOption>
+                    {tasks
+                      .map((task) => ({ value: task.key, label: `${task.key} — ${task.description}` }))
+                      .map(({ value, label }) => (
+                        <NativeSelectOption key={value} value={value}>
+                          {label}
+                        </NativeSelectOption>
+                      ))}
+                  </NativeSelect>
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="scheduled-jobs-scheduleType">调度方式</FieldLabel>
+                  <NativeSelect
+                    id="scheduled-jobs-scheduleType"
+                    name="scheduleType"
+                    required
+                    value={scheduleType}
+                    onChange={(e) => setScheduleType(e.target.value === "cron" ? "cron" : "duration")}
+                    className="w-full"
+                  >
+                    {scheduleTypeOptions.map(({ value, label }) => (
+                      <NativeSelectOption key={value} value={value}>
+                        {label}
+                      </NativeSelectOption>
+                    ))}
+                  </NativeSelect>
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="scheduled-jobs-expression">
+                    {scheduleType === "cron" ? "Cron 表达式" : "执行间隔"}
+                  </FieldLabel>
+                  <Input
+                    id="scheduled-jobs-expression"
+                    name="expression"
+                    required
+                    defaultValue={editingJob?.expression ?? "5m"}
+                    placeholder={scheduleType === "cron" ? "*/5 * * * *" : "5m"}
+                  />
+                  <FieldDescription>
+                    {scheduleType === "cron"
+                      ? "使用标准五段 cron，例如：*/5 * * * *"
+                      : "使用 Go duration，例如：5m、1h、24h"}
+                  </FieldDescription>
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="scheduled-jobs-description">说明</FieldLabel>
+                  <Textarea
+                    id="scheduled-jobs-description"
+                    name="description"
+                    defaultValue={editingJob?.description ?? ""}
+                    rows={3}
+                    placeholder={"说明该任务的用途（可选）"}
+                  />
+                </Field>
+                <Field orientation="horizontal">
+                  <Switch
+                    id="scheduled-jobs-enabled"
+                    name="enabled"
+                    defaultChecked={editingJob?.enabled ?? true}
+                  />
+                  <FieldLabel htmlFor="scheduled-jobs-enabled">启用状态</FieldLabel>
+                </Field>
+              </FieldGroup>
+            </fieldset>
+          </form>
+          <DialogFooter>
+            <DialogClose render={<Button variant="outline" disabled={saving} />}>取消</DialogClose>
+            <Button type="submit" form="job-form" disabled={saving}>
+              {saving && <Spinner />}保存
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

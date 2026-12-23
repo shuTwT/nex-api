@@ -1,5 +1,15 @@
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogClose,
+} from "@/components/ui/dialog";
+import { Spinner } from "@/components/ui/spinner";
 import { useState } from "react";
-import { Modal } from "antd";
+
 import { api, isOk } from "@/lib/api";
 import { toast } from "sonner";
 
@@ -36,8 +46,19 @@ export function DeleteSubscriptionPlanDialog({
   }
 
   return (
-    <Modal open={open} title="删除订阅计划" okText="删除" okButtonProps={{ danger: true, loading: isDeleting }} cancelButtonProps={{ disabled: isDeleting }} onCancel={() => onOpenChange(false)} onOk={handleDelete} destroyOnHidden>
-      <p>您确定要删除订阅计划 &quot;{planTitle}&quot; 吗？此操作无法撤销。</p>
-    </Modal>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-[520px]">
+        <DialogHeader>
+          <DialogTitle className="pr-6">删除订阅计划</DialogTitle>
+        </DialogHeader>
+        <p>您确定要删除订阅计划 &quot;{planTitle}&quot; 吗？此操作无法撤销。</p>
+        <DialogFooter>
+          <DialogClose render={<Button variant="outline" disabled={isDeleting} />}>取消</DialogClose>
+          <Button variant="destructive" onClick={handleDelete} disabled={isDeleting}>
+            {isDeleting && <Spinner />}删除
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

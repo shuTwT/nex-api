@@ -1,6 +1,14 @@
+import { Alert, AlertTitle, AlertAction } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle, CardAction } from "@/components/ui/card";
+import { Empty, EmptyHeader, EmptyDescription } from "@/components/ui/empty";
+import { Progress } from "@/components/ui/progress";
+import { Spinner } from "@/components/ui/spinner";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router";
-import { Alert, Button, Card, Empty, Progress, Segmented, Tag, Typography, theme } from "antd";
+
 import {
   Activity,
   Coins,
@@ -44,24 +52,25 @@ function Metric({
   value: string;
   children: ReactNode;
 }) {
-  const { token } = theme.useToken();
   return (
-    <Card size="small">
-      <div className="sm:p-2">
-        <div className="flex items-center justify-between gap-1">
-          <Typography.Text type="secondary">{title}</Typography.Text>
-          <Icon className="hidden sm:block" size={17} color={token.colorPrimary} />
+    <Card size="sm">
+      <CardContent className="min-w-0">
+        <div className="sm:p-2">
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-muted-foreground">{title}</span>
+            <Icon className="hidden sm:block" size={17} color={"var(--primary)"} />
+          </div>
+          <div className="my-2 text-xl font-semibold tabular-nums tracking-tight [overflow-wrap:anywhere] md:text-2xl">
+            {value}
+          </div>
+          <div
+            className="flex flex-wrap gap-x-3 gap-y-1 text-xs"
+            style={{ color: "var(--muted-foreground)" }}
+          >
+            {children}
+          </div>
         </div>
-        <div className="my-2 text-xl font-semibold tabular-nums tracking-tight [overflow-wrap:anywhere] md:text-2xl">
-          {value}
-        </div>
-        <div
-          className="flex flex-wrap gap-x-3 gap-y-1 text-xs"
-          style={{ color: token.colorTextSecondary }}
-        >
-          {children}
-        </div>
-      </div>
+      </CardContent>
     </Card>
   );
 }
@@ -74,126 +83,129 @@ function Ranking({
   users?: boolean;
   platform?: boolean;
 }) {
-  const { token } = theme.useToken();
   return (
-    <Card
-      className="min-w-0"
-      title={users ? "用户消耗排行" : platform ? "热门 API" : "常用 API"}
-      extra={<Typography.Text type="secondary">近 7 天</Typography.Text>}
-    >
-      {!rows.length ? (
-        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无排行数据" />
-      ) : (
-        <ol className="grid gap-3">
-          {rows.map((row, i) => (
-            <li key={row.id} className="flex min-w-0 items-center gap-3">
-              <span
-                className="font-medium tabular-nums"
-                style={{ color: i < 3 ? token.colorPrimary : token.colorTextSecondary }}
-              >
-                0{i + 1}
-              </span>
-              <div className="min-w-0 flex-1">
-                <div className="flex justify-between gap-2">
-                  <span className="truncate" title={row.name}>
-                    {row.name || "已删除"}
-                  </span>
-                  <strong className="shrink-0 tabular-nums">
-                    {num.format(row.value)} {users ? "积分" : "次"}
-                  </strong>
+    <Card className="min-w-0">
+      <CardHeader className="flex flex-wrap items-center justify-between gap-2">
+        <CardTitle>{users ? "用户消耗排行" : platform ? "热门 API" : "常用 API"}</CardTitle>
+        <CardAction>{<span className="text-muted-foreground">近 7 天</span>}</CardAction>
+      </CardHeader>
+      <CardContent className="min-w-0">
+        {!rows.length ? (
+          <Empty>
+            <EmptyHeader>
+              <EmptyDescription>暂无排行数据</EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        ) : (
+          <ol className="grid gap-3">
+            {rows.map((row, i) => (
+              <li key={row.id} className="flex min-w-0 items-center gap-3">
+                <span
+                  className="font-medium tabular-nums"
+                  style={{ color: i < 3 ? "var(--primary)" : "var(--muted-foreground)" }}
+                >
+                  0{i + 1}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex justify-between gap-2">
+                    <span className="truncate" title={row.name}>
+                      {row.name || "已删除"}
+                    </span>
+                    <strong className="shrink-0 tabular-nums">
+                      {num.format(row.value)} {users ? "积分" : "次"}
+                    </strong>
+                  </div>
+                  <Progress
+                    className="w-full"
+                    aria-label="消耗占比"
+                    value={Math.max(0, Math.min(100, (row.value / rows[0].value) * 100 || 0))}
+                  />
                 </div>
-                <Progress
-                  className="block"
-                  size="small"
-                  showInfo={false}
-                  percent={(row.value / rows[0].value) * 100}
-                  strokeColor={users ? token.cyan6 : token.colorPrimary}
-                />
-              </div>
-            </li>
-          ))}
-        </ol>
-      )}
+              </li>
+            ))}
+          </ol>
+        )}
+      </CardContent>
     </Card>
   );
 }
 function Trend({ days, metric }: { days: Day[]; metric: "calls" | "credits" | "revenueCents" }) {
-  const { token } = theme.useToken();
   const revenue = metric === "revenueCents";
   const title = revenue ? "收入趋势" : metric === "calls" ? "调用量趋势" : "积分消耗趋势";
   const values = days.map((d) => d[metric]);
   const total = values.reduce((a, b) => a + b, 0);
   const unit = revenue ? "元" : metric === "calls" ? "次" : "积分";
   return (
-    <Card
-      title={title}
-      className="min-w-0"
-      extra={<Typography.Text type="secondary">近 7 天</Typography.Text>}
-    >
-      <div className="mb-4 flex items-baseline gap-2">
-        <strong className="text-xl tabular-nums">
-          {revenue ? money.format(total / 100) : num.format(total) + " " + unit}
-        </strong>
-        <Typography.Text type="secondary">累计</Typography.Text>
-      </div>
-      <UsageTrendChart
-        label={title}
-        values={values.map((v) => (revenue ? v / 100 : v))}
-        labels={days.map((d) => d.date.slice(5).replace("-", "/"))}
-        unit={unit}
-        color={revenue ? token.cyan6 : token.colorPrimary}
-      />
+    <Card className="min-w-0">
+      <CardHeader className="flex flex-wrap items-center justify-between gap-2">
+        <CardTitle>{title}</CardTitle>
+        <CardAction>{<span className="text-muted-foreground">近 7 天</span>}</CardAction>
+      </CardHeader>
+      <CardContent className="min-w-0">
+        <div className="mb-4 flex items-baseline gap-2">
+          <strong className="text-xl tabular-nums">
+            {revenue ? money.format(total / 100) : num.format(total) + " " + unit}
+          </strong>
+          <span className="text-muted-foreground">累计</span>
+        </div>
+        <UsageTrendChart
+          label={title}
+          values={values.map((v) => (revenue ? v / 100 : v))}
+          labels={days.map((d) => d.date.slice(5).replace("-", "/"))}
+          unit={unit}
+          color={revenue ? "#0d9488" : "#3b82f6"}
+        />
+      </CardContent>
     </Card>
   );
 }
 function Recent({ rows, platform }: { rows: Overview["recent"]; platform: boolean }) {
-  const { token } = theme.useToken();
   return (
-    <Card
-      title={platform ? "异常调用记录" : "最近调用记录"}
-      extra={<Typography.Text type="secondary">最近 10 条</Typography.Text>}
-    >
-      {!rows.length ? (
-        <Empty
-          image={Empty.PRESENTED_IMAGE_SIMPLE}
-          description={platform ? "暂无失败调用" : "暂无调用记录"}
-        />
-      ) : (
-        rows.map((r, i) => (
-          <div
-            key={r.id}
-            className="flex flex-wrap items-center justify-between gap-2 py-3"
-            style={{ borderTop: i ? "1px solid " + token.colorBorderSecondary : undefined }}
-          >
-            <div className="min-w-0">
-              <div className="truncate font-medium" title={r.apiName}>
-                {r.apiName || "已删除 API"}
-              </div>
-              <Typography.Text type="secondary" className="text-xs">
-                {new Date(r.createdAt).toLocaleString("zh-CN")}
-              </Typography.Text>
-            </div>
-            <div className="flex flex-wrap items-center gap-1">
-              <Tag
-                color={
-                  r.status === "success" ? "success" : r.status === "reserved" ? "processing" : "error"
-                }
-              >
-                {r.status === "success"
-                  ? "已结算"
-                  : r.status === "reserved"
-                    ? "预扣中"
-                    : "失败 · 未计费"}
-              </Tag>
-              {!platform && (
-                <span className="tabular-nums">
-                  {num.format(r.status === "failed" ? 0 : r.credits)} 积分
+    <Card>
+      <CardHeader className="flex flex-wrap items-center justify-between gap-2">
+        <CardTitle>{platform ? "异常调用记录" : "最近调用记录"}</CardTitle>
+        <CardAction>{<span className="text-muted-foreground">最近 10 条</span>}</CardAction>
+      </CardHeader>
+      <CardContent className="min-w-0">
+        {!rows.length ? (
+          <Empty>
+            <EmptyHeader>
+              <EmptyDescription>{platform ? "暂无失败调用" : "暂无调用记录"}</EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        ) : (
+          rows.map((r, i) => (
+            <div
+              key={r.id}
+              className="flex flex-wrap items-center justify-between gap-2 py-3"
+              style={{ borderTop: i ? "1px solid " + "var(--border)" : undefined }}
+            >
+              <div className="min-w-0">
+                <div className="truncate font-medium" title={r.apiName}>
+                  {r.apiName || "已删除 API"}
+                </div>
+                <span className="text-xs text-muted-foreground">
+                  {new Date(r.createdAt).toLocaleString("zh-CN")}
                 </span>
-              )}
+              </div>
+              <div className="flex flex-wrap items-center gap-1">
+                <Badge
+                  variant={
+                    r.status === "default" ? "default" : r.status === "reserved" ? "outline" : "destructive"
+                  }
+                >
+                  {r.status === "success" ? "已结算" : r.status === "reserved" ? "预扣中" : "失败 · 未计费"}
+                </Badge>
+                {!platform && (
+                  <span className="tabular-nums">
+                    {num.format(r.status === "failed" ? 0 : r.credits)} 积分
+                  </span>
+                )}
+              </div>
             </div>
-          </div>
-        ))
-      )}
+          ))
+        )}
+      </CardContent>
     </Card>
   );
 }
@@ -238,21 +250,24 @@ function Content({ data }: { data: Overview }) {
         )}
       </div>
       {p && (
-        <Card size="small">
-          <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span>
-                待支付订单 <Tag>{num.format(p.pendingOrders)}</Tag>
-              </span>
-              <span className="inline-flex items-center gap-2">
-                <Ticket size={18} />
-                待处理工单 <Tag color={p.pendingTickets ? "gold" : "default"}>{p.pendingTickets}</Tag>
-              </span>
+        <Card size="sm">
+          <CardContent className="min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span>
+                  待支付订单 <Badge variant={"secondary"}>{num.format(p.pendingOrders)}</Badge>
+                </span>
+                <span className="inline-flex items-center gap-2">
+                  <Ticket size={18} />
+                  待处理工单{" "}
+                  <Badge variant={p.pendingTickets ? "outline" : "outline"}>{p.pendingTickets}</Badge>
+                </span>
+              </div>
+              <Link className="inline-flex items-center gap-1" to="/console/tickets">
+                工单中心 <ArrowUpRight size={15} />
+              </Link>
             </div>
-            <Link className="inline-flex items-center gap-1" to="/console/tickets">
-              工单中心 <ArrowUpRight size={15} />
-            </Link>
-          </div>
+          </CardContent>
         </Card>
       )}
       {me && <PlanUsage summary={me} />}
@@ -311,35 +326,45 @@ export default function ConsoleDashboardPage() {
         }
       >
         {isAdmin && (
-          <Segmented
-            aria-label="概览范围"
-            options={[
-              { label: "平台概览", value: "platform" },
-              { label: "个人概览", value: "personal" },
-            ]}
-            value={scope}
-            onChange={(v) => setPersonal(v === "personal")}
-          />
+          <Tabs value={scope} onValueChange={(v) => setPersonal(v === "personal")}>
+            <TabsList aria-label={"概览范围"}>
+              {[
+                { label: "平台概览", value: "platform" },
+                { label: "个人概览", value: "personal" },
+              ].map((option) => (
+                <TabsTrigger key={option.value} value={option.value}>
+                  {option.label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
         )}
         <Button
-          aria-label="刷新概览"
-          title="刷新概览"
-          loading={loading}
-          icon={<RefreshCw size={16} />}
+          aria-label={"刷新概览"}
+          title={"刷新概览"}
           onClick={() => refresh((v) => v + 1)}
-        />
+          variant="outline"
+          size="icon-sm"
+          disabled={loading}
+        >
+          {loading ? <Spinner /> : <RefreshCw />}
+        </Button>
       </ConsolePageHeader>
       {loading ? (
         <ConsolePageLoading />
       ) : result?.data ? (
         <Content data={result.data} />
       ) : (
-        <Alert
-          type="error"
-          showIcon
-          title="概览加载失败"
-          action={<Button onClick={() => refresh((v) => v + 1)}>重试</Button>}
-        />
+        <Alert variant="destructive">
+          <AlertTitle>概览加载失败</AlertTitle>
+          <AlertAction>
+            {
+              <Button onClick={() => refresh((v) => v + 1)} variant="outline">
+                重试
+              </Button>
+            }
+          </AlertAction>
+        </Alert>
       )}
     </div>
   );

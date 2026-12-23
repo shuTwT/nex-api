@@ -1,5 +1,10 @@
+import { Alert, AlertTitle } from "@/components/ui/alert";
+import { Checkbox } from "@/components/ui/checkbox";
+import { FieldGroup, Field, FieldLabel, FieldDescription } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useState } from "react";
-import { Alert, Checkbox, Form, Input, InputNumber, Select } from "antd";
+
 import { api, isOk } from "@/lib/api";
 
 interface SubscriptionPlan {
@@ -31,11 +36,7 @@ interface SubscriptionPlanValues {
   isActive: boolean;
 }
 
-export function SubscriptionPlanForm({
-  plan,
-  onSuccess,
-  formId,
-}: SubscriptionPlanFormProps) {
+export function SubscriptionPlanForm({ plan, onSuccess, formId }: SubscriptionPlanFormProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const isEdit = !!plan;
@@ -43,7 +44,11 @@ export function SubscriptionPlanForm({
   async function handleFinish(values: SubscriptionPlanValues) {
     setIsLoading(true);
     setError(null);
-    const body = { ...values, creditResetCycle: plan?.creditResetCycle ?? "month", sortOrder: values.sortOrder ?? 0 };
+    const body = {
+      ...values,
+      creditResetCycle: plan?.creditResetCycle ?? "month",
+      sortOrder: values.sortOrder ?? 0,
+    };
     try {
       const result = isEdit
         ? await api.subscription_plans_id_route_put({ id: plan!.id! }, body)
@@ -58,85 +63,140 @@ export function SubscriptionPlanForm({
   }
 
   return (
-    <Form<SubscriptionPlanValues>
+    <form
       id={formId}
-      layout="vertical"
-      onFinish={handleFinish}
-      disabled={isLoading}
-      initialValues={{
-        title: plan?.title ?? "",
-        price: plan?.price ?? 0,
-        totalCredits: plan?.totalCredits ?? 0,
-        qpsLimit: plan?.qpsLimit ?? 0,
-        sortOrder: plan?.sortOrder ?? 0,
-        validityDuration: plan?.validityDuration ?? 30,
-        validityUnit: plan?.validityUnit ?? "day",
-        isActive: plan?.isActive ?? true,
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (isLoading) return;
+        const data = new FormData(event.currentTarget);
+        void handleFinish({
+          title: String(data.get("title") ?? ""),
+          price: Number(data.get("price")),
+          totalCredits: Number(data.get("totalCredits")),
+          qpsLimit: Number(data.get("qpsLimit")),
+          sortOrder: data.get("sortOrder") ? Number(data.get("sortOrder")) : undefined,
+          validityDuration: Number(data.get("validityDuration")),
+          validityUnit: String(data.get("validityUnit") ?? ""),
+          isActive: data.has("isActive"),
+          creditResetCycle: plan?.creditResetCycle ?? "month",
+        });
       }}
     >
-      <div className="grid gap-x-4 md:grid-cols-2">
-        <Form.Item
-          name="title"
-          label="套餐标题"
-          rules={[{ required: true, message: "请输入套餐标题" }]}
-        >
-          <Input placeholder="例如：基础版、专业版" />
-        </Form.Item>
-        <Form.Item
-          name="price"
-          label="价格"
-          rules={[{ required: true, message: "请输入价格" }]}
-        >
-          <InputNumber
-            min={0}
-            step={0.01}
-            className="w-full"
-            placeholder="例如：99.99"
-          />
-        </Form.Item>
-        <Form.Item
-          name="totalCredits"
-          label="开通时发放的积分"
-          rules={[{ required: true, message: "请输入总积分" }]}
-        >
-          <InputNumber min={0} className="w-full" placeholder="例如：1000" />
-        </Form.Item>
-        <Form.Item name="qpsLimit" label="QPS 上限" extra="0 表示使用默认值。仅记录套餐权益，暂未启用限流。" rules={[{required:true,message:"请输入 QPS 上限"}]}>
-          <InputNumber min={0} precision={0} className="w-full" />
-        </Form.Item>
-        <Form.Item name="sortOrder" label="排序">
-          <InputNumber
-            min={0}
-            className="w-full"
-            placeholder="数字越小越靠前"
-          />
-        </Form.Item>
-        <Form.Item
-          name="validityDuration"
-          label="有效期时长"
-          rules={[{ required: true, message: "请输入有效期时长" }]}
-        >
-          <InputNumber min={1} className="w-full" placeholder="例如：30" />
-        </Form.Item>
-        <Form.Item
-          name="validityUnit"
-          label="有效期单位"
-          rules={[{ required: true, message: "请选择有效期单位" }]}
-        >
-          <Select
-            options={[
-              { value: "day", label: "天" },
-              { value: "week", label: "周" },
-              { value: "month", label: "月" },
-              { value: "year", label: "年" },
-            ]}
-          />
-        </Form.Item>
-      </div>
-      <Form.Item name="isActive" valuePropName="checked">
-        <Checkbox>启用</Checkbox>
-      </Form.Item>
-      {error && <Alert type="error" message={error} showIcon />}
-    </Form>
+      <fieldset disabled={isLoading} className="min-w-0 min-h-0">
+        <FieldGroup>
+          <div className="grid gap-4 md:grid-cols-2">
+            <Field>
+              <FieldLabel htmlFor="subscription-plan-title">套餐标题</FieldLabel>
+              <Input
+                id="subscription-plan-title"
+                name="title"
+                required
+                defaultValue={plan?.title ?? ""}
+                placeholder={"例如：基础版、专业版"}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="subscription-plan-price">价格</FieldLabel>
+              <Input
+                id="subscription-plan-price"
+                name="price"
+                required
+                defaultValue={plan?.price ?? 0}
+                type="number"
+                min={0}
+                step={0.01}
+                className={"w-full"}
+                placeholder={"例如：99.99"}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="subscription-plan-totalCredits">开通时发放的积分</FieldLabel>
+              <Input
+                id="subscription-plan-totalCredits"
+                name="totalCredits"
+                required
+                defaultValue={plan?.totalCredits ?? 0}
+                type="number"
+                min={0}
+                className={"w-full"}
+                placeholder={"例如：1000"}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="subscription-plan-qpsLimit">QPS 上限</FieldLabel>
+              <Input
+                id="subscription-plan-qpsLimit"
+                name="qpsLimit"
+                required
+                defaultValue={plan?.qpsLimit ?? 0}
+                type="number"
+                min={0}
+                className={"w-full"}
+              />
+              <FieldDescription>0 表示使用默认值。仅记录套餐权益，暂未启用限流。</FieldDescription>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="subscription-plan-sortOrder">排序</FieldLabel>
+              <Input
+                id="subscription-plan-sortOrder"
+                name="sortOrder"
+                defaultValue={plan?.sortOrder ?? 0}
+                type="number"
+                min={0}
+                className={"w-full"}
+                placeholder={"数字越小越靠前"}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="subscription-plan-validityDuration">有效期时长</FieldLabel>
+              <Input
+                id="subscription-plan-validityDuration"
+                name="validityDuration"
+                required
+                defaultValue={plan?.validityDuration ?? 30}
+                type="number"
+                min={1}
+                className={"w-full"}
+                placeholder={"例如：30"}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="subscription-plan-validityUnit">有效期单位</FieldLabel>
+              <NativeSelect
+                id="subscription-plan-validityUnit"
+                name="validityUnit"
+                required
+                defaultValue={plan?.validityUnit ?? "day"}
+                className="w-full"
+              >
+                {[
+                  { value: "day", label: "天" },
+                  { value: "week", label: "周" },
+                  { value: "month", label: "月" },
+                  { value: "year", label: "年" },
+                ].map(({ value, label }) => (
+                  <NativeSelectOption key={value} value={value}>
+                    {label}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </Field>
+          </div>
+          <Field orientation="horizontal">
+            <Checkbox
+              id="subscription-plan-isActive"
+              name="isActive"
+              defaultChecked={plan?.isActive ?? true}
+            />
+            <FieldLabel htmlFor="subscription-plan-isActive">启用</FieldLabel>
+          </Field>
+          {error && (
+            <Alert variant="destructive">
+              <AlertTitle>{error}</AlertTitle>
+            </Alert>
+          )}
+        </FieldGroup>
+      </fieldset>
+    </form>
   );
 }

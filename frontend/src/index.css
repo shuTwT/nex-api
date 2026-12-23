@@ -168,14 +168,3 @@
   --http-read: oklch(0.8 0.13 165);
   --http-write: oklch(0.82 0.12 65);
 }
-
-/* 卡头空间不足时让操作区换行，避免挤掉标题。 */
-.console-content .ant-card-head-wrapper {
-  flex-wrap: wrap;
-  gap: 8px;
-  padding-block: 8px;
-}
-
-.console-content .ant-card-head-title {
-  flex-basis: auto;
-}

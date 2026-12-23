@@ -1,12 +1,15 @@
+import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Spinner } from "@/components/ui/spinner";
+import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
+import { Pagination } from "@/components/pagination";
 import { useEffect, useState, useCallback, useTransition } from "react";
-import { Alert, Button, Card, Input, Select, Space, Table, Tag, Typography } from "antd";
-import {
-  Key,
-  Plus,
-  Search,
-  AlertCircle,
-  CheckCircle,
-} from "lucide-react";
+
+import { Key, Plus, Search, AlertCircle, CheckCircle } from "lucide-react";
 import { ConsolePageHeader } from "@/components/console-page-header";
 import { api, responseData, isOk, pageData } from "@/lib/api";
 import { TokenFormDialog } from "@/components/token-form-dialog";
@@ -172,7 +175,7 @@ export default function TokensPage() {
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <ConsolePageHeader title="令牌管理" subtitle="管理您的 API 访问令牌">
-        <Button className="gap-2 cursor-pointer" onClick={handleAddToken}>
+        <Button onClick={handleAddToken} className="gap-2 cursor-pointer">
           <Plus className="h-4 w-4" />
           创建令牌
         </Button>
@@ -184,137 +187,176 @@ export default function TokensPage() {
           const colorClasses = {
             green: "bg-green-50 text-green-600",
             orange: "bg-orange-50 text-orange-600",
-            red: "bg-red-50 text-red-600",
-            blue: "bg-blue-50 text-blue-600",
+            red: "bg-red-50 text-destructive",
+            blue: "bg-blue-50 text-primary",
           };
 
           return (
             <Card key={stat.title} className="hover:shadow-md transition-shadow cursor-pointer">
+              <CardContent className="min-w-0">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm text-slate-500">{stat.title}</p>
-                    <p className="text-2xl font-bold text-slate-900 mt-1">{stat.value}</p>
+                    <p className="text-sm text-muted-foreground">{stat.title}</p>
+                    <p className="text-2xl font-bold text-foreground mt-1">{stat.value}</p>
                   </div>
-                  <div className={`h-10 w-10 rounded-lg flex items-center justify-center ${colorClasses[stat.color as keyof typeof colorClasses]}`}>
+                  <div
+                    className={`h-10 w-10 rounded-lg flex items-center justify-center ${colorClasses[stat.color as keyof typeof colorClasses]}`}
+                  >
                     <Icon className="h-5 w-5" />
                   </div>
                 </div>
+              </CardContent>
             </Card>
           );
         })}
       </div>
 
-      <Alert
-        type="warning"
-        showIcon
-        title="安全提示"
-        description="请妥善保管您的 API 令牌，不要在公开场合分享。令牌创建后只会显示一次，请及时复制保存。如果令牌泄露，请立即删除并创建新令牌。"
-      />
+      <Alert>
+        <AlertTitle>安全提示</AlertTitle>
+        <AlertDescription>
+          请妥善保管您的 API
+          令牌，不要在公开场合分享。令牌创建后只会显示一次，请及时复制保存。如果令牌泄露，请立即删除并创建新令牌。
+        </AlertDescription>
+      </Alert>
 
       <Card>
-        <div className="flex flex-wrap items-center gap-2">
-          <Input
-            prefix={<Search size={16} />}
-            style={{ width: 280, maxWidth: "100%" }}
-            placeholder="搜索令牌名称..."
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-          />
-          <Select value={statusFilter} onChange={setStatusFilter} className="w-[120px]" options={[{ value: "all", label: "全部" }, { value: "active", label: "活跃" }, { value: "inactive", label: "已停用" }]} />
-          <div className="flex gap-2">
-            <Button onClick={handleQuery}>查询</Button>
-            <Button onClick={handleReset}>重置</Button>
+        <CardContent className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <Input
+              placeholder={"搜索令牌名称..."}
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              type="search"
+              className="max-w-full sm:w-64"
+            />
+            <NativeSelect
+              aria-label="状态"
+              className="w-[120px]"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+            >
+              {[
+                { value: "all", label: "全部" },
+                { value: "active", label: "活跃" },
+                { value: "inactive", label: "已停用" },
+              ].map(({ value, label }) => (
+                <NativeSelectOption key={value} value={value}>
+                  {label}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+            <div className="flex gap-2">
+              <Button onClick={handleQuery}>查询</Button>
+              <Button onClick={handleReset} variant="outline">
+                重置
+              </Button>
+            </div>
           </div>
-        </div>
+        </CardContent>
       </Card>
 
-      <Card title="令牌列表" size="small">
-        <Table<Token>
-          rowKey="id"
-          size="medium"
-          loading={isLoading}
-          dataSource={tokens}
-          scroll={{ x: 1000 }}
-          locale={{ emptyText: "没有找到令牌" }}
-          pagination={{
-            current: currentPage,
-            pageSize,
-            total,
-            showSizeChanger: true,
-            showTotal: (count) => "共 " + count + " 条",
-            onChange: (page, size) => {
-              setCurrentPage(size === pageSize ? page : 1);
+      <Card size="sm">
+        <CardHeader className="flex flex-wrap items-center justify-between gap-2">
+          <CardTitle>令牌列表</CardTitle>
+        </CardHeader>
+        <CardContent className="min-w-0">
+          <Table aria-busy={isLoading} className="min-w-[1000px]">
+            <TableHeader>
+              <TableRow>
+                <TableHead className="max-w-0 truncate">令牌名称 / 脱敏标识</TableHead>
+                <TableHead className="w-[90px]">权限</TableHead>
+                <TableHead className="w-[90px]">状态</TableHead>
+                <TableHead className="w-[160px]">创建时间</TableHead>
+                <TableHead className="w-[160px]">最后使用</TableHead>
+                <TableHead className="w-[160px]">过期时间</TableHead>
+                <TableHead className="w-[160px]">操作</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {isLoading ? (
+                <TableRow>
+                  <TableCell colSpan={7} className="h-28">
+                    <Spinner className="mx-auto" aria-label="加载中" />
+                  </TableCell>
+                </TableRow>
+              ) : !tokens.length ? (
+                <TableRow>
+                  <TableCell colSpan={7} className="h-28 text-center text-muted-foreground">
+                    没有找到令牌
+                  </TableCell>
+                </TableRow>
+              ) : (
+                tokens.map((token) => (
+                  <TableRow key={token.id}>
+                    <TableCell className="max-w-0 truncate">
+                      <div>
+                        <div className="truncate" title={token.name}>
+                          {token.name}
+                        </div>
+                        <span className="font-mono text-xs text-muted-foreground">{token.tokenMasked}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="w-[90px]">
+                      {permissionLabels[token.permissions] ?? token.permissions}
+                    </TableCell>
+                    <TableCell className="w-[90px]">
+                      {!token.isActive ? (
+                        <Badge variant="secondary">已停用</Badge>
+                      ) : isTokenExpired(token.expiresAt) ? (
+                        <Badge variant="destructive">已过期</Badge>
+                      ) : (
+                        <Badge>活跃</Badge>
+                      )}
+                    </TableCell>
+                    <TableCell className="w-[160px]">
+                      {new Date(token.createdAt).toLocaleString("zh-CN")}
+                    </TableCell>
+                    <TableCell className="w-[160px]">
+                      {token.lastUsedAt ? new Date(token.lastUsedAt).toLocaleString("zh-CN") : "从未使用"}
+                    </TableCell>
+                    <TableCell className="w-[160px]">
+                      {token.expiresAt ? (
+                        <span className={isTokenExpired(token.expiresAt) ? "text-destructive" : undefined}>
+                          {new Date(token.expiresAt).toLocaleString("zh-CN")}
+                        </span>
+                      ) : (
+                        "永不过期"
+                      )}
+                    </TableCell>
+                    <TableCell className="w-[160px]">
+                      <div className="flex items-center">
+                        <Button onClick={() => handleEditToken(token)} variant="link" size="sm">
+                          编辑
+                        </Button>
+                        <Button
+                          onClick={() => handleToggleStatus(token.id)}
+                          variant="link"
+                          size="sm"
+                          disabled={isPending}
+                        >
+                          {token.isActive ? "停用" : "启用"}
+                        </Button>
+                        <Button onClick={() => handleDeleteToken(token)} variant="destructive" size="sm">
+                          删除
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+          <Pagination
+            currentPage={currentPage}
+            pageSize={pageSize}
+            total={total}
+            onPageChange={setCurrentPage}
+            onPageSizeChange={(size) => {
               setPageSize(size);
-            },
-          }}
-          columns={[
-            {
-              title: "令牌名称 / 脱敏标识",
-              key: "token",
-              ellipsis: true,
-              render: (_, token) => (
-                <div>
-                  <div className="truncate" title={token.name}>{token.name}</div>
-                  <Typography.Text type="secondary" className="font-mono text-xs">
-                    {token.tokenMasked}
-                  </Typography.Text>
-                </div>
-              ),
-            },
-            {
-              title: "权限",
-              dataIndex: "permissions",
-              width: 90,
-              render: (permissions) => permissionLabels[permissions] ?? permissions,
-            },
-            {
-              title: "状态",
-              key: "status",
-              width: 90,
-              render: (_, token) => {
-                if (!token.isActive) return <Tag>已停用</Tag>;
-                if (isTokenExpired(token.expiresAt)) return <Tag color="red">已过期</Tag>;
-                return <Tag color="green">活跃</Tag>;
-              },
-            },
-            {
-              title: "创建时间",
-              dataIndex: "createdAt",
-              width: 160,
-              render: (date) => new Date(date).toLocaleString("zh-CN"),
-            },
-            {
-              title: "最后使用",
-              dataIndex: "lastUsedAt",
-              width: 160,
-              render: (date) => date ? new Date(date).toLocaleString("zh-CN") : "从未使用",
-            },
-            {
-              title: "过期时间",
-              dataIndex: "expiresAt",
-              width: 160,
-              render: (date) => date ? (
-                <Typography.Text type={isTokenExpired(date) ? "danger" : undefined}>
-                  {new Date(date).toLocaleString("zh-CN")}
-                </Typography.Text>
-              ) : "永不过期",
-            },
-            {
-              title: "操作",
-              key: "actions",
-              width: 160,
-              render: (_, token) => (
-                <Space size={0}>
-                  <Button type="link" size="small" onClick={() => handleEditToken(token)}>编辑</Button>
-                  <Button type="link" size="small" disabled={isPending} onClick={() => handleToggleStatus(token.id)}>
-                    {token.isActive ? "停用" : "启用"}
-                  </Button>
-                  <Button type="link" size="small" danger onClick={() => handleDeleteToken(token)}>删除</Button>
-                </Space>
-              ),
-            },
-          ]}
-        />
+              setCurrentPage(1);
+            }}
+          />
+        </CardContent>
       </Card>
 
       <TokenFormDialog

@@ -1,27 +1,15 @@
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Spinner } from "@/components/ui/spinner";
+import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
+import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
+import { Pagination } from "@/components/pagination";
 import { useCallback, useEffect, useState } from "react";
-import {
-  Button,
-  Card,
-  Flex,
-  Input,
-  Select,
-  Space,
-  Statistic,
-  Table,
-  Tag,
-  Tooltip,
-  Typography,
-} from "antd";
-import {
-  AlertCircle,
-  Clock,
-  Download,
-  FileText,
-  Info,
-  RefreshCw,
-  Search,
-  User,
-} from "lucide-react";
+
+import { AlertCircle, Clock, Download, FileText, Info, RefreshCw, Search, User } from "lucide-react";
 import { ConsolePageHeader } from "@/components/console-page-header";
 import { api, responseData, isOk, pageData } from "@/lib/api";
 import { config } from "@/lib/config";
@@ -79,9 +67,7 @@ export default function AuditLogsPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [isLoading, setIsLoading] = useState(true);
-  const [deletingAuditLog, setDeletingAuditLog] = useState<AuditLog | null>(
-    null,
-  );
+  const [deletingAuditLog, setDeletingAuditLog] = useState<AuditLog | null>(null);
 
   const loadLogs = useCallback(async () => {
     setIsLoading(true);
@@ -102,22 +88,12 @@ export default function AuditLogsPage() {
       }
     }
     setIsLoading(false);
-  }, [
-    appliedEndDate,
-    appliedLevel,
-    appliedSearch,
-    appliedStartDate,
-    appliedStatus,
-    currentPage,
-    pageSize,
-  ]);
+  }, [appliedEndDate, appliedLevel, appliedSearch, appliedStartDate, appliedStatus, currentPage, pageSize]);
   useEffect(() => {
     void loadLogs();
   }, [loadLogs]);
   const loadStats = useCallback(async () => {
-    const data = responseData<AuditLogStats>(
-      await api.audit_logs_stats_route_get(),
-    );
+    const data = responseData<AuditLogStats>(await api.audit_logs_stats_route_get());
     if (data) setStats(data);
   }, []);
   useEffect(() => {
@@ -206,199 +182,203 @@ export default function AuditLogsPage() {
   ];
 
   return (
-    <Flex vertical gap={24}>
+    <div className="flex flex-col gap-6">
       <ConsolePageHeader title="审计日志" subtitle="查看系统操作记录和安全日志">
-        <Button
-          icon={<RefreshCw size={16} />}
-          onClick={() => void loadLogs()}
-        >
+        <Button onClick={() => void loadLogs()} variant="outline">
+          <RefreshCw />
           刷新
         </Button>
-        <Button
-          icon={<Download size={16} />}
-          onClick={() => void handleExport()}
-        >
+        <Button onClick={() => void handleExport()} variant="outline">
+          <Download />
           导出
         </Button>
       </ConsolePageHeader>
       <div className="grid gap-4 md:grid-cols-4">
         {statsCards.map((stat) => (
           <Card key={stat.title}>
-            <Statistic
-              title={stat.title}
-              value={stat.value}
-              prefix={<span style={{ color: stat.color }}>{stat.icon}</span>}
-            />
+            <CardContent className="min-w-0">
+              <div className="flex flex-col gap-2">
+                <span className="text-sm text-muted-foreground">{stat.title}</span>
+                <div className="flex items-center gap-2 text-2xl font-semibold tabular-nums">
+                  {<span style={{ color: stat.color }}>{stat.icon}</span>}
+                  {stat.value.toLocaleString()}
+                </div>
+              </div>
+            </CardContent>
           </Card>
         ))}
       </div>
       <Card>
-        <Space wrap>
-          <Input
-            prefix={<Search size={16} />}
-            placeholder="搜索操作、资源或详情..."
-            value={searchInput}
-            onChange={(event) => setSearchInput(event.target.value)}
-            style={{ width: 250 }}
-            onPressEnter={handleQuery}
-          />
-          <Select
-            value={levelFilter}
-            onChange={setLevelFilter}
-            style={{ width: 120 }}
-            options={[
-              { value: "all", label: "全部级别" },
-              { value: "info", label: "信息" },
-              { value: "warning", label: "警告" },
-              { value: "error", label: "错误" },
-            ]}
-          />
-          <Select
-            value={statusFilter}
-            onChange={setStatusFilter}
-            style={{ width: 110 }}
-            options={[
-              { value: "all", label: "全部" },
-              { value: "success", label: "成功" },
-              { value: "error", label: "失败" },
-            ]}
-          />
-          <Input
-            type="datetime-local"
-            value={startDateInput}
-            onChange={(event) => setStartDateInput(event.target.value)}
-            style={{ width: 210 }}
-            aria-label="开始时间"
-          />
-          <Input
-            type="datetime-local"
-            value={endDateInput}
-            onChange={(event) => setEndDateInput(event.target.value)}
-            style={{ width: 210 }}
-            aria-label="结束时间"
-          />
-          <Button type="primary" size="medium" onClick={handleQuery}>
-            查询
-          </Button>
-          <Button size="medium" onClick={handleReset}>重置</Button>
-        </Space>
+        <CardContent className="min-w-0">
+          <div className="flex items-center flex-wrap gap-2">
+            <Input
+              placeholder={"搜索操作、资源或详情..."}
+              value={searchInput}
+              onChange={(event) => setSearchInput(event.target.value)}
+              type="search"
+              className="max-w-full sm:w-64"
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.nativeEvent.isComposing) handleQuery();
+              }}
+            />
+            <NativeSelect
+              aria-label="级别"
+              className="w-[120px]"
+              value={levelFilter}
+              onChange={(e) => setLevelFilter(e.target.value)}
+            >
+              {[
+                { value: "all", label: "全部级别" },
+                { value: "info", label: "信息" },
+                { value: "warning", label: "警告" },
+                { value: "error", label: "错误" },
+              ].map(({ value, label }) => (
+                <NativeSelectOption key={value} value={value}>
+                  {label}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+            <NativeSelect
+              aria-label="状态"
+              className="w-[110px]"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+            >
+              {[
+                { value: "all", label: "全部" },
+                { value: "success", label: "成功" },
+                { value: "error", label: "失败" },
+              ].map(({ value, label }) => (
+                <NativeSelectOption key={value} value={value}>
+                  {label}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+            <Input
+              type={"datetime-local"}
+              value={startDateInput}
+              onChange={(event) => setStartDateInput(event.target.value)}
+              aria-label={"开始时间"}
+              className="w-full sm:w-[220px]"
+            />
+            <Input
+              type={"datetime-local"}
+              value={endDateInput}
+              onChange={(event) => setEndDateInput(event.target.value)}
+              aria-label={"结束时间"}
+              className="w-full sm:w-[220px]"
+            />
+            <Button onClick={handleQuery}>查询</Button>
+            <Button onClick={handleReset} variant="outline">
+              重置
+            </Button>
+          </div>
+        </CardContent>
       </Card>
-      <Card title="日志列表">
-        <Table<AuditLog>
-          rowKey="id"
-          loading={isLoading}
-          dataSource={logs}
-          scroll={{ x: 1350 }}
-          locale={{
-            emptyText: (
-              <Flex vertical align="center" gap={12}>
-                <FileText size={40} color="#bfbfbf" />
-                <Typography.Text type="secondary">
-                  没有找到审计日志
-                </Typography.Text>
-              </Flex>
-            ),
-          }}
-          pagination={{
-            current: pagination?.page ?? currentPage,
-            pageSize: pagination?.limit ?? pageSize,
-            total: pagination?.total ?? 0,
-            showSizeChanger: true,
-            showTotal: (total) => `共 ${total} 条`,
-            onChange: (page, size) => {
-              if (size !== pageSize) {
-                setPageSize(size);
-                setCurrentPage(1);
-              } else setCurrentPage(page);
-            },
-          }}
-          columns={[
-            {
-              title: "时间",
-              dataIndex: "createdAt",
-              width: 180,
-              render: (createdAt) => (
-                <Space size={4}>
-                  <Clock size={16} color="#8c8c8c" />
-                  {new Date(createdAt).toLocaleString("zh-CN")}
-                </Space>
-              ),
-            },
-            {
-              title: "用户",
-              key: "user",
-              width: 170,
-              render: (_, log) => (
-                <Space size={4}>
-                  <User size={16} color="#8c8c8c" />
-                  {log.user?.email || log.user?.name || "系统"}
-                </Space>
-              ),
-            },
-            { title: "操作", dataIndex: "action", width: 150 },
-            { title: "资源", dataIndex: "resource", width: 140 },
-            {
-              title: "详情",
-              dataIndex: "details",
-              width: 220,
-              ellipsis: true,
-              render: (details) => (
-                <Tooltip title={details || "-"}>{details || "-"}</Tooltip>
-              ),
-            },
-            {
-              title: "IP 地址",
-              dataIndex: "ipAddress",
-              width: 130,
-              render: (ipAddress) => (
-                <Typography.Text code>{ipAddress || "-"}</Typography.Text>
-              ),
-            },
-            {
-              title: "级别",
-              dataIndex: "level",
-              width: 90,
-              render: (level) => (
-                <Tag
-                  color={
-                    level === "info"
-                      ? "blue"
-                      : level === "warning"
-                        ? "orange"
-                        : "error"
-                  }
-                >
-                  {level === "info"
-                    ? "信息"
-                    : level === "warning"
-                      ? "警告"
-                      : "错误"}
-                </Tag>
-              ),
-            },
-            {
-              title: "状态",
-              dataIndex: "status",
-              width: 90,
-              render: (status) => (
-                <Tag color={status === "success" ? "success" : "error"}>
-                  {status === "success" ? "成功" : "失败"}
-                </Tag>
-              ),
-            },
-            {
-              title: "操作",
-              key: "actions",
-              fixed: "right",
-              width: 84,
-              render: (_, log) => (
-                <Button type="link" size="small" danger onClick={() => setDeletingAuditLog(log)}>
-                  删除
-                </Button>
-              ),
-            },
-          ]}
-        />
+      <Card>
+        <CardHeader className="flex flex-wrap items-center justify-between gap-2">
+          <CardTitle>日志列表</CardTitle>
+        </CardHeader>
+        <CardContent className="min-w-0">
+          <Table aria-busy={isLoading} className="min-w-[1350px]">
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-[180px]">时间</TableHead>
+                <TableHead className="w-[170px]">用户</TableHead>
+                <TableHead className="w-[150px]">操作</TableHead>
+                <TableHead className="w-[140px]">资源</TableHead>
+                <TableHead className="w-[220px]">详情</TableHead>
+                <TableHead className="w-[130px]">IP 地址</TableHead>
+                <TableHead className="w-[90px]">级别</TableHead>
+                <TableHead className="w-[90px]">状态</TableHead>
+                <TableHead className="w-[84px]">操作</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {isLoading ? (
+                <TableRow>
+                  <TableCell colSpan={9} className="h-28">
+                    <Spinner className="mx-auto" aria-label="加载中" />
+                  </TableCell>
+                </TableRow>
+              ) : !logs.length ? (
+                <TableRow>
+                  <TableCell colSpan={9} className="h-28 text-center text-muted-foreground">
+                    <div className="flex flex-col items-center gap-3">
+                      <FileText size={40} color="#bfbfbf" />
+                      <span className="text-muted-foreground">没有找到审计日志</span>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ) : (
+                logs.map((log) => (
+                  <TableRow key={log.id}>
+                    <TableCell className="w-[180px]">
+                      <div className="flex items-center gap-1">
+                        <Clock size={16} color="#8c8c8c" />
+                        {new Date(log.createdAt).toLocaleString("zh-CN")}
+                      </div>
+                    </TableCell>
+                    <TableCell className="w-[170px]">
+                      <div className="flex items-center gap-1">
+                        <User size={16} color="#8c8c8c" />
+                        {log.user?.email || log.user?.name || "系统"}
+                      </div>
+                    </TableCell>
+                    <TableCell className="w-[150px]">{log.action}</TableCell>
+                    <TableCell className="w-[140px]">{log.resource}</TableCell>
+                    <TableCell className="w-[220px]" title={log.details ?? undefined}>
+                      <Tooltip>
+                        <TooltipTrigger
+                          render={<span className="inline-block max-w-full truncate align-middle" />}
+                        >
+                          {log.details || "-"}
+                        </TooltipTrigger>
+                        <TooltipContent className="break-all">{log.details || "-"}</TooltipContent>
+                      </Tooltip>
+                    </TableCell>
+                    <TableCell className="w-[130px]">
+                      <code className="rounded bg-muted px-1 font-mono text-xs">{log.ipAddress || "-"}</code>
+                    </TableCell>
+                    <TableCell className="w-[90px]">
+                      <Badge
+                        variant={
+                          log.level === "info"
+                            ? "default"
+                            : log.level === "warning"
+                              ? "outline"
+                              : "destructive"
+                        }
+                      >
+                        {log.level === "info" ? "信息" : log.level === "warning" ? "警告" : "错误"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="w-[90px]">
+                      <Badge variant={log.status === "default" ? "default" : "destructive"}>
+                        {log.status === "success" ? "成功" : "失败"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="w-[84px]">
+                      <Button onClick={() => setDeletingAuditLog(log)} variant="destructive" size="sm">
+                        删除
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+          <Pagination
+            currentPage={pagination?.page ?? currentPage}
+            pageSize={pagination?.limit ?? pageSize}
+            total={pagination?.total ?? 0}
+            onPageChange={setCurrentPage}
+            onPageSizeChange={(size) => {
+              setPageSize(size);
+              setCurrentPage(1);
+            }}
+          />
+        </CardContent>
       </Card>
       {deletingAuditLog && (
         <DeleteAuditLogDialog
@@ -409,6 +389,6 @@ export default function AuditLogsPage() {
           onSuccess={refresh}
         />
       )}
-    </Flex>
+    </div>
   );
 }

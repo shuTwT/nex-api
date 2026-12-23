@@ -1,5 +1,8 @@
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Spinner } from "@/components/ui/spinner";
 import { useState } from "react";
-import { Button, Modal, Typography } from "antd";
+
 import { api, isOk } from "@/lib/api";
 
 interface DeleteAdvertisementDialogProps {
@@ -35,18 +38,24 @@ export function DeleteAdvertisementDialog({
   }
 
   return (
-    <Modal
-      open={open}
-      title="删除广告"
-      onCancel={() => onOpenChange(false)}
-      footer={[
-        <Button key="cancel" onClick={() => onOpenChange(false)} disabled={isLoading}>取消</Button>,
-        <Button key="delete" danger type="primary" onClick={handleDelete} loading={isLoading}>删除</Button>,
-      ]}
-    >
-          <Typography.Paragraph>
-            确定要删除广告 <span className="font-medium text-slate-900">{advertisementTitle}</span> 吗？此操作无法撤销。
-          </Typography.Paragraph>
-    </Modal>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-[520px]">
+        <DialogHeader>
+          <DialogTitle className="pr-6">删除广告</DialogTitle>
+        </DialogHeader>
+        <p>
+          确定要删除广告 <span className="font-medium text-foreground">{advertisementTitle}</span>{" "}
+          吗？此操作无法撤销。
+        </p>
+        <DialogFooter>
+          <Button onClick={() => onOpenChange(false)} variant="outline" disabled={isLoading}>
+            取消
+          </Button>
+          <Button onClick={handleDelete} variant="destructive" disabled={isLoading}>
+            {isLoading ? <Spinner /> : null}删除
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

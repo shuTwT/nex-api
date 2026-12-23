@@ -1,5 +1,8 @@
 import { useMemo, useState } from "react";
-import { Button, Empty, Input, Popover } from "antd";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
+import { Empty, EmptyHeader, EmptyDescription } from "@/components/ui/empty";
 import { ChevronDown, X } from "lucide-react";
 import { ICON_REGISTRY, getIcon } from "@/lib/lucide-icons";
 
@@ -9,7 +12,6 @@ interface IconPickerProps {
   disabled?: boolean;
 }
 
-// antd Form.Item 会自动注入 value/onChange，可像 Input 一样直接使用。
 export function IconPicker({ value, onChange, disabled }: IconPickerProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -18,9 +20,7 @@ export function IconPicker({ value, onChange, disabled }: IconPickerProps) {
     const keyword = search.trim().toLowerCase();
     if (!keyword) return ICON_REGISTRY;
     return ICON_REGISTRY.filter(
-      (entry) =>
-        entry.name.toLowerCase().includes(keyword) ||
-        entry.keywords.includes(keyword),
+      (entry) => entry.name.toLowerCase().includes(keyword) || entry.keywords.includes(keyword),
     );
   }, [search]);
 
@@ -33,73 +33,63 @@ export function IconPicker({ value, onChange, disabled }: IconPickerProps) {
   }
 
   return (
-    <Popover
-      open={open}
-      onOpenChange={close}
-      trigger="click"
-      placement="bottomLeft"
-      arrow={false}
-      content={
-        <div className="w-[320px]">
+    <div className="flex gap-2">
+      <Popover open={open} onOpenChange={close}>
+        <PopoverTrigger
+          render={
+            <Button type="button" disabled={disabled} variant="outline" className="flex-1 justify-between" />
+          }
+        >
+          <SelectedIcon />
+          {hasValue ? value : "点击选择图标"}
+          <ChevronDown />
+        </PopoverTrigger>
+        <PopoverContent align="start" className="w-80 max-w-[90vw]">
           <Input
-            allowClear
+            type="search"
             placeholder="搜索图标名称或用途，如 zap / 闪电"
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            className="mb-2"
+            onChange={(e) => setSearch(e.target.value)}
           />
-          <div className="grid max-h-60 grid-cols-8 gap-1 overflow-y-auto pr-1">
-            {filtered.map((entry) => {
-              const Icon = entry.icon;
-              const selected = entry.name === value;
-              return (
-                <button
-                  key={entry.name}
-                  type="button"
-                  title={`${entry.name} · ${entry.keywords.split(" ").slice(-2).join(" ")}`}
-                  onClick={() => {
-                    onChange?.(entry.name);
-                    close(false);
-                  }}
-                  className={`flex h-9 w-9 items-center justify-center rounded-md border transition-colors ${
-                    selected
-                      ? "border-cyan-500 bg-cyan-50 text-cyan-600"
-                      : "border-transparent text-slate-700 hover:border-slate-200 hover:bg-slate-100"
-                  }`}
-                >
-                  <Icon size={18} />
-                </button>
-              );
-            })}
+          <div className="grid max-h-60 grid-cols-7 gap-1 overflow-y-auto">
+            {filtered.map(({ name, icon: Icon, keywords }) => (
+              <Button
+                key={name}
+                type="button"
+                size="icon"
+                variant={value === name ? "secondary" : "ghost"}
+                aria-label={name}
+                title={name + " · " + keywords}
+                onClick={() => {
+                  onChange?.(name);
+                  close(false);
+                }}
+              >
+                <Icon />
+              </Button>
+            ))}
           </div>
-          {filtered.length === 0 && (
-            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有匹配的图标" className="my-4" />
+          {!filtered.length && (
+            <Empty>
+              <EmptyHeader>
+                <EmptyDescription>没有匹配的图标</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           )}
-        </div>
-      }
-    >
-      <Button disabled={disabled} className="w-full justify-between [&>span]:w-full">
-        <span className="flex items-center justify-between">
-          <span className="flex items-center gap-2">
-            <SelectedIcon size={16} className="text-cyan-600" />
-            <span className={hasValue ? "font-mono text-xs" : "text-slate-400"}>
-              {hasValue ? value : "点击选择图标"}
-            </span>
-          </span>
-          {hasValue ? (
-            <X
-              size={14}
-              className="text-slate-400 hover:text-slate-600"
-              onClick={(event) => {
-                event.stopPropagation();
-                onChange?.("");
-              }}
-            />
-          ) : (
-            <ChevronDown size={14} className="text-slate-400" />
-          )}
-        </span>
-      </Button>
-    </Popover>
+        </PopoverContent>
+      </Popover>
+      {hasValue && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label="清除图标"
+          disabled={disabled}
+          onClick={() => onChange?.("")}
+        >
+          <X />
+        </Button>
+      )}
+    </div>
   );
 }

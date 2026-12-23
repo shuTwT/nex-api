@@ -10,8 +10,8 @@ import {
   Filler,
   type TooltipItem,
 } from "chart.js";
+import { useTheme } from "@/providers/theme";
 import { Line } from "react-chartjs-2";
-import { theme } from "antd";
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend, Filler);
 
@@ -23,7 +23,8 @@ interface UsageTrendChartProps {
   color: string;
 }
 export function UsageTrendChart({ labels, values, unit, label, color }: UsageTrendChartProps) {
-  const { token } = theme.useToken();
+  const { resolvedTheme } = useTheme();
+  const dark = resolvedTheme === "dark";
   const chartData = {
     labels,
     datasets: [{ label, data: values, borderColor: color, backgroundColor: color + "15", fill: true }],
@@ -52,6 +53,7 @@ export function UsageTrendChart({ labels, values, unit, label, color }: UsageTre
     },
     scales: {
       x: {
+        ticks: { color: dark ? "#a1a1aa" : "#52525b" },
         display: true,
         grid: {
           display: false,
@@ -61,9 +63,10 @@ export function UsageTrendChart({ labels, values, unit, label, color }: UsageTre
         display: true,
         beginAtZero: true,
         grid: {
-          color: token.colorBorderSecondary,
+          color: dark ? "#ffffff20" : "#00000015",
         },
         ticks: {
+          color: dark ? "#a1a1aa" : "#52525b",
           precision: unit === "元" ? 2 : 0,
           callback: function (value: string | number) {
             return `${value} ${unit}`;

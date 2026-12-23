@@ -1,5 +1,16 @@
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle, CardAction } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Spinner } from "@/components/ui/spinner";
+import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
+import { Copy } from "lucide-react";
+import { Pagination } from "@/components/pagination";
 import { useEffect, useState, useCallback } from "react";
-import { Button, Card, Input, Modal, Select, Space, Table, Tag, Typography } from "antd";
+
 import { Plus, Trash2, Download, Search } from "lucide-react";
 import { ConsolePageHeader } from "@/components/console-page-header";
 import { api, responseData, isOk, pageData } from "@/lib/api";
@@ -146,152 +157,246 @@ export default function RedemptionCodesPage() {
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <ConsolePageHeader title="兑换码管理" subtitle="生成和管理兑换码">
-        <Button
-          className="gap-2 cursor-pointer"
-          onClick={() => setShowForm(true)}
-        >
+        <Button onClick={() => setShowForm(true)} className="gap-2 cursor-pointer">
           <Plus className="h-4 w-4" />
           生成兑换码
         </Button>
       </ConsolePageHeader>
 
       <Card>
-        <div className="flex flex-wrap items-center gap-2">
-          <Input
-            prefix={<Search size={16} />}
-            style={{ width: 280, maxWidth: "100%" }}
-            placeholder="搜索兑换码..."
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-          />
-          <Select value={typeFilter} onChange={setTypeFilter} className="w-[120px]" options={[{ value: "all", label: "全部" }, { value: "subscription", label: "订阅" }, { value: "quota", label: "积分" }]} />
-          <Select value={statusFilter} onChange={setStatusFilter} className="w-[130px]" options={[{ value: "all", label: "全部" }, { value: "false", label: "未使用" }, { value: "true", label: "已使用" }]} />
-          <div className="flex gap-2">
-            <Button onClick={handleQuery}>查询</Button>
-            <Button onClick={handleReset}>重置</Button>
-          </div>
-        </div>
-      </Card>
-
-      <Card
-        title="兑换码列表"
-        extra={
-          <Space wrap>
-            {selectedIds.length > 0 && (
-              <Button danger size="small" icon={<Trash2 size={16} />} onClick={handleBatchDelete}>
-                删除选中 ({selectedIds.length})
+        <CardContent className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <Input
+              placeholder={"搜索兑换码..."}
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              type="search"
+              className="max-w-full sm:w-64"
+            />
+            <NativeSelect
+              aria-label="类型"
+              className="w-[120px]"
+              value={typeFilter}
+              onChange={(e) => setTypeFilter(e.target.value)}
+            >
+              {[
+                { value: "all", label: "全部" },
+                { value: "subscription", label: "订阅" },
+                { value: "quota", label: "积分" },
+              ].map(({ value, label }) => (
+                <NativeSelectOption key={value} value={value}>
+                  {label}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+            <NativeSelect
+              aria-label="状态"
+              className="w-[130px]"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+            >
+              {[
+                { value: "all", label: "全部" },
+                { value: "false", label: "未使用" },
+                { value: "true", label: "已使用" },
+              ].map(({ value, label }) => (
+                <NativeSelectOption key={value} value={value}>
+                  {label}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+            <div className="flex gap-2">
+              <Button onClick={handleQuery}>查询</Button>
+              <Button onClick={handleReset} variant="outline">
+                重置
               </Button>
-            )}
-            <Button size="small" icon={<Download size={16} />} onClick={handleExport}>
-              导出
-            </Button>
-          </Space>
-        }
-      >
-        <Table<RedemptionCode>
-          rowKey="id"
-          size="medium"
-          loading={isLoading}
-          dataSource={codes}
-          scroll={{ x: 1050 }}
-          locale={{ emptyText: "暂无兑换码" }}
-          rowSelection={{
-            selectedRowKeys: selectedIds,
-            onChange: (keys) => setSelectedIds(keys.map(String)),
-          }}
-          pagination={{
-            current: currentPage,
-            pageSize,
-            total,
-            showSizeChanger: true,
-            showTotal: (count) => "共 " + count + " 条",
-            onChange: (page, size) => {
-              setCurrentPage(size === pageSize ? page : 1);
-              setPageSize(size);
-              setSelectedIds([]);
-            },
-          }}
-          columns={[
-            {
-              title: "兑换码",
-              dataIndex: "code",
-              render: (_, { code, isUsed }) => (
-                <Typography.Text
-                  delete={isUsed}
-                  type={isUsed ? "secondary" : undefined}
-                  copyable={!isUsed && {
-                    text: code,
-                    tooltips: ["复制兑换码", "已复制"],
-                    onCopy: () => toast.success("兑换码已复制"),
-                  }}
-                >
-                  <span className="font-mono">{code}</span>
-                </Typography.Text>
-              ),
-            },
-            {
-              title: "类型",
-              dataIndex: "type",
-              width: 84,
-              render: (type) => type === "subscription"
-                ? <Tag color="blue">订阅</Tag>
-                : <Tag color="purple">积分</Tag>,
-            },
-            {
-              title: "内容",
-              key: "content",
-              width: 150,
-              ellipsis: true,
-              render: (_, record) => record.type === "subscription"
-                ? record.planName || "-"
-                : record.credits != null ? record.credits.toLocaleString() + " 积分" : "-",
-            },
-            {
-              title: "过期时间",
-              dataIndex: "expiresAt",
-              width: 185,
-              render: (_, record) => record.expiresAt ? (
-                <Typography.Text type={isExpired(record) ? "danger" : undefined}>
-                  {new Date(record.expiresAt).toLocaleString("zh-CN")}
-                </Typography.Text>
-              ) : "永久",
-            },
-            {
-              title: "状态",
-              key: "status",
-              width: 90,
-              render: (_, record) => {
-                if (record.isUsed) return <Tag color="green">已使用</Tag>;
-                if (isExpired(record)) return <Tag color="red">已过期</Tag>;
-                return <Tag>未使用</Tag>;
-              },
-            },
-            {
-              title: "创建时间",
-              dataIndex: "createdAt",
-              width: 185,
-              render: (date) => new Date(date).toLocaleString("zh-CN"),
-            },
-            {
-              title: "操作",
-              key: "actions",
-              width: 76,
-              render: (_, { id, code, isUsed }) => !isUsed && (
-                <Button type="link" size="small" danger onClick={() => setDeletingCode({ id, code })}>
-                  删除
-                </Button>
-              ),
-            },
-          ]}
-        />
+            </div>
+          </div>
+        </CardContent>
       </Card>
 
-      <Modal open={showForm} title="生成兑换码" onCancel={() => setShowForm(false)} destroyOnHidden footer={[<Button key="cancel" onClick={() => setShowForm(false)}>取消</Button>, <Button key="submit" type="primary" htmlType="submit" form="redemption-code-form">生成</Button>]}>
-          <RedemptionCodeForm
-            onSuccess={handleCreateSuccess}
-            formId="redemption-code-form"
+      <Card>
+        <CardHeader className="flex flex-wrap items-center justify-between gap-2">
+          <CardTitle>兑换码列表</CardTitle>
+          <CardAction>
+            {
+              <div className="flex items-center flex-wrap gap-2">
+                {selectedIds.length > 0 && (
+                  <Button onClick={handleBatchDelete} variant="destructive" size="sm">
+                    <Trash2 />
+                    删除选中 ({selectedIds.length})
+                  </Button>
+                )}
+                <Button onClick={handleExport} variant="outline" size="sm">
+                  <Download />
+                  导出
+                </Button>
+              </div>
+            }
+          </CardAction>
+        </CardHeader>
+        <CardContent className="min-w-0">
+          <Table aria-busy={isLoading} className="min-w-[1050px]">
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-10">
+                  <Checkbox
+                    aria-label="全选本页"
+                    checked={codes.length > 0 && selectedIds.length === codes.length}
+                    indeterminate={selectedIds.length > 0 && selectedIds.length < codes.length}
+                    disabled={isLoading || !codes.length}
+                    onCheckedChange={(checked) => setSelectedIds(checked ? codes.map((row) => row.id) : [])}
+                  />
+                </TableHead>
+                <TableHead>兑换码</TableHead>
+                <TableHead className="w-[84px]">类型</TableHead>
+                <TableHead className="w-[150px]">内容</TableHead>
+                <TableHead className="w-[185px]">过期时间</TableHead>
+                <TableHead className="w-[90px]">状态</TableHead>
+                <TableHead className="w-[185px]">创建时间</TableHead>
+                <TableHead className="w-[76px]">操作</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {isLoading ? (
+                <TableRow>
+                  <TableCell colSpan={8} className="h-28">
+                    <Spinner className="mx-auto" aria-label="加载中" />
+                  </TableCell>
+                </TableRow>
+              ) : !codes.length ? (
+                <TableRow>
+                  <TableCell colSpan={8} className="h-28 text-center text-muted-foreground">
+                    暂无兑换码
+                  </TableCell>
+                </TableRow>
+              ) : (
+                codes.map((record) => (
+                  <TableRow key={record.id}>
+                    <TableCell>
+                      <Checkbox
+                        aria-label={"选择" + record.code}
+                        checked={selectedIds.includes(record.id)}
+                        disabled={isLoading}
+                        onCheckedChange={(checked) =>
+                          setSelectedIds((ids) =>
+                            checked ? [...ids, record.id] : ids.filter((id) => id !== record.id),
+                          )
+                        }
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <span className="inline-flex max-w-full items-center gap-1">
+                        <span className={record.isUsed ? "line-through text-muted-foreground" : undefined}>
+                          <span className="font-mono">{record.code}</span>
+                        </span>
+                        {!record.isUsed && (
+                          <Button
+                            size="icon-xs"
+                            variant="ghost"
+                            title="复制兑换码"
+                            aria-label="复制兑换码"
+                            onClick={() =>
+                              navigator.clipboard.writeText(record.code).then(
+                                () => toast.success("兑换码已复制"),
+                                () => toast.error("复制失败"),
+                              )
+                            }
+                          >
+                            <Copy />
+                          </Button>
+                        )}
+                      </span>
+                    </TableCell>
+                    <TableCell className="w-[84px]">
+                      {record.type === "subscription" ? (
+                        <Badge variant={"default"}>订阅</Badge>
+                      ) : (
+                        <Badge variant={"outline"}>积分</Badge>
+                      )}
+                    </TableCell>
+                    <TableCell className="w-[150px]">
+                      {record.type === "subscription"
+                        ? record.planName || "-"
+                        : record.credits != null
+                          ? record.credits.toLocaleString() + " 积分"
+                          : "-"}
+                    </TableCell>
+                    <TableCell className="w-[185px]">
+                      {record.expiresAt ? (
+                        <span className={isExpired(record) ? "text-destructive" : undefined}>
+                          {new Date(record.expiresAt).toLocaleString("zh-CN")}
+                        </span>
+                      ) : (
+                        "永久"
+                      )}
+                    </TableCell>
+                    <TableCell className="w-[90px]">
+                      {record.isUsed ? (
+                        <Badge>已使用</Badge>
+                      ) : isExpired(record) ? (
+                        <Badge variant="destructive">已过期</Badge>
+                      ) : (
+                        <Badge variant="secondary">未使用</Badge>
+                      )}
+                    </TableCell>
+                    <TableCell className="w-[185px]">
+                      {new Date(record.createdAt).toLocaleString("zh-CN")}
+                    </TableCell>
+                    <TableCell className="w-[76px]">
+                      {!record.isUsed && (
+                        <Button
+                          onClick={() => setDeletingCode({ id: record.id, code: record.code })}
+                          variant="destructive"
+                          size="sm"
+                        >
+                          删除
+                        </Button>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+          <Pagination
+            currentPage={currentPage}
+            pageSize={pageSize}
+            total={total}
+            onPageChange={(page) => {
+              setCurrentPage(page);
+              setSelectedIds([]);
+            }}
+            onPageSizeChange={(size) => {
+              setPageSize(size);
+              setCurrentPage(1);
+              setSelectedIds([]);
+            }}
           />
-      </Modal>
+        </CardContent>
+      </Card>
+
+      <Dialog
+        open={showForm}
+        onOpenChange={(open) => {
+          if (!open) setShowForm(false);
+        }}
+      >
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-[520px]">
+          <DialogHeader>
+            <DialogTitle className="pr-6">生成兑换码</DialogTitle>
+          </DialogHeader>
+          <RedemptionCodeForm onSuccess={handleCreateSuccess} formId="redemption-code-form" />
+          <DialogFooter>
+            <Button onClick={() => setShowForm(false)} variant="outline">
+              取消
+            </Button>
+            <Button form={"redemption-code-form"} type="submit">
+              生成
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {deletingCode && (
         <DeleteRedemptionCodeDialog

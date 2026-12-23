@@ -1,5 +1,9 @@
+import { Alert, AlertTitle } from "@/components/ui/alert";
+import { FieldGroup, Field, FieldLabel, FieldDescription } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useEffect, useState } from "react";
-import { Alert, Form, Input, InputNumber, Select } from "antd";
+
 import { api, responseData, isOk } from "@/lib/api";
 
 interface RedemptionCodeFormProps {
@@ -14,16 +18,12 @@ interface RedemptionCodeValues {
   expiresAt?: string;
 }
 
-export function RedemptionCodeForm({
-  onSuccess,
-  formId,
-}: RedemptionCodeFormProps) {
-  const [form] = Form.useForm<RedemptionCodeValues>();
+export function RedemptionCodeForm({ onSuccess, formId }: RedemptionCodeFormProps) {
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [plans, setPlans] = useState<{ id: string; title: string }[]>([]);
   const [plansLoading, setPlansLoading] = useState(true);
-  const type = Form.useWatch("type", form) ?? "subscription";
+  const [type, setType] = useState<RedemptionCodeValues["type"]>("subscription");
 
   useEffect(() => {
     async function loadPlans() {
@@ -45,8 +45,7 @@ export function RedemptionCodeForm({
     };
     if (values.type === "subscription") body.planId = values.planId ?? "";
     if (values.type === "quota") body.credits = values.credits ?? 0;
-    if (values.expiresAt)
-      body.expiresAt = new Date(values.expiresAt).toISOString();
+    if (values.expiresAt) body.expiresAt = new Date(values.expiresAt).toISOString();
     try {
       const result = await api.redemption_codes_route_post(body);
       if (isOk(result)) onSuccess();
@@ -59,88 +58,124 @@ export function RedemptionCodeForm({
   }
 
   return (
-    <Form<RedemptionCodeValues>
+    <form
       id={formId}
-      form={form}
-      layout="vertical"
-      onFinish={handleFinish}
-      disabled={isLoading}
-      initialValues={{ type: "subscription", count: 1 }}
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (isLoading) return;
+        const data = new FormData(event.currentTarget);
+        if (type === "subscription" && !data.get("planId")) {
+          setError("请选择订阅计划");
+          return;
+        }
+        void handleFinish({
+          type,
+          count: Number(data.get("count")),
+          planId: String(data.get("planId") ?? ""),
+          credits: Number(data.get("credits")),
+          expiresAt: String(data.get("expiresAt") ?? ""),
+        });
+      }}
     >
-      <div className="grid gap-x-4 md:grid-cols-2">
-        <Form.Item
-          name="type"
-          label="兑换码类型"
-          rules={[{ required: true, message: "请选择兑换码类型" }]}
-        >
-          <Select
-            options={[
-              { value: "subscription", label: "订阅" },
-              { value: "quota", label: "积分" },
-            ]}
-          />
-        </Form.Item>
-        <Form.Item
-          name="count"
-          label="生成数量"
-          rules={[{ required: true, message: "请输入生成数量" }]}
-        >
-          <InputNumber
-            min={1}
-            max={1000}
-            className="w-full"
-            placeholder="1-1000"
-          />
-        </Form.Item>
-        {type === "subscription" && (
-          <Form.Item
-            name="planId"
-            label="订阅计划"
-            className="md:col-span-2"
-            rules={[{ required: true, message: "请选择订阅计划" }]}
-            extra={
-              plans.length === 0 && !plansLoading
-                ? "暂无可用的订阅计划，请先创建订阅计划"
-                : undefined
-            }
-          >
-            <Select
-              disabled={plansLoading}
-              placeholder={plansLoading ? "加载中..." : "选择订阅计划"}
-              options={plans.map((plan) => ({
-                value: plan.id,
-                label: plan.title,
-              }))}
-            />
-          </Form.Item>
-        )}
-        {type === "quota" && (
-          <Form.Item
-            name="credits"
-            label="积分数量"
-            className="md:col-span-2"
-            rules={[{ required: true, message: "请输入积分数量" }]}
-          >
-            <InputNumber
-              min={1}
-              className="w-full"
-              placeholder="请输入积分数量"
-            />
-          </Form.Item>
-        )}
-        <Form.Item
-          name="expiresAt"
-          label="过期时间"
-          extra="留空则为永久有效"
-          className="md:col-span-2"
-        >
-          <Input
-            type="datetime-local"
-            min={new Date().toISOString().slice(0, 16)}
-          />
-        </Form.Item>
-      </div>
-      {error && <Alert type="error" message={error} showIcon />}
-    </Form>
+      <fieldset disabled={isLoading} className="min-w-0 min-h-0">
+        <FieldGroup>
+          <div className="grid gap-4 md:grid-cols-2">
+            <Field>
+              <FieldLabel htmlFor="redemption-code-type">兑换码类型</FieldLabel>
+              <NativeSelect
+                id="redemption-code-type"
+                name="type"
+                required
+                value={type}
+                onChange={(e) => setType(e.target.value === "quota" ? "quota" : "subscription")}
+                className="w-full"
+              >
+                {[
+                  { value: "subscription", label: "订阅" },
+                  { value: "quota", label: "积分" },
+                ].map(({ value, label }) => (
+                  <NativeSelectOption key={value} value={value}>
+                    {label}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="redemption-code-count">生成数量</FieldLabel>
+              <Input
+                id="redemption-code-count"
+                name="count"
+                required
+                defaultValue={1}
+                type="number"
+                min={1}
+                max={1000}
+                className={"w-full"}
+                placeholder={"1-1000"}
+              />
+            </Field>
+            {type === "subscription" && (
+              <Field className="md:col-span-2">
+                <FieldLabel htmlFor="redemption-code-planId">订阅计划</FieldLabel>
+                <NativeSelect
+                  id="redemption-code-planId"
+                  name="planId"
+                  required
+                  defaultValue=""
+                  disabled={plansLoading}
+                  className="w-full"
+                >
+                  <NativeSelectOption value="" disabled>
+                    {plansLoading ? "加载中..." : "选择订阅计划"}
+                  </NativeSelectOption>
+                  {plans
+                    .map((plan) => ({
+                      value: plan.id,
+                      label: plan.title,
+                    }))
+                    .map(({ value, label }) => (
+                      <NativeSelectOption key={value} value={value}>
+                        {label}
+                      </NativeSelectOption>
+                    ))}
+                </NativeSelect>
+                <FieldDescription>
+                  {plans.length === 0 && !plansLoading ? "暂无可用的订阅计划，请先创建订阅计划" : undefined}
+                </FieldDescription>
+              </Field>
+            )}
+            {type === "quota" && (
+              <Field className="md:col-span-2">
+                <FieldLabel htmlFor="redemption-code-credits">积分数量</FieldLabel>
+                <Input
+                  id="redemption-code-credits"
+                  name="credits"
+                  required
+                  type="number"
+                  min={1}
+                  className={"w-full"}
+                  placeholder={"请输入积分数量"}
+                />
+              </Field>
+            )}
+            <Field className="md:col-span-2">
+              <FieldLabel htmlFor="redemption-code-expiresAt">过期时间</FieldLabel>
+              <Input
+                id="redemption-code-expiresAt"
+                name="expiresAt"
+                type={"datetime-local"}
+                min={new Date().toISOString().slice(0, 16)}
+              />
+              <FieldDescription>留空则为永久有效</FieldDescription>
+            </Field>
+          </div>
+          {error && (
+            <Alert variant="destructive">
+              <AlertTitle>{error}</AlertTitle>
+            </Alert>
+          )}
+        </FieldGroup>
+      </fieldset>
+    </form>
   );
 }
