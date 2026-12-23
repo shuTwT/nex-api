@@ -40,6 +40,7 @@ var envBindings = []envBinding{
 	{key: "server.max_body_bytes", names: []string{"SERVER_MAX_BODY_BYTES", "MAX_BODY_BYTES"}},
 	{key: "server.max_header_bytes", names: []string{"SERVER_MAX_HEADER_BYTES", "MAX_HEADER_BYTES"}},
 	{key: "server.cors_origins", names: []string{"SERVER_CORS_ORIGINS", "CORS_ORIGINS"}},
+	{key: "database.auto_migrate", names: []string{"DB_AUTO_MIGRATE"}},
 	{key: "database.url", names: []string{"DATABASE_URL"}},
 	{key: "database.max_open_conns", names: []string{"DATABASE_MAX_OPEN_CONNS"}},
 	{key: "database.max_idle_conns", names: []string{"DATABASE_MAX_IDLE_CONNS"}},
@@ -177,6 +178,7 @@ func newViper() (*viper.Viper, error) {
 	v.SetDefault("server.max_body_bytes", int64(10<<20))
 	v.SetDefault("server.max_header_bytes", 1<<20)
 	v.SetDefault("server.cors_origins", []string{"http://localhost:3000"})
+	v.SetDefault("database.auto_migrate", true)
 	v.SetDefault("database.url", "file:./data/dev.db")
 	v.SetDefault("database.max_open_conns", 10)
 	v.SetDefault("database.max_idle_conns", 5)

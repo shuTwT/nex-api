@@ -35,6 +35,7 @@ type Server struct {
 }
 
 type Database struct {
+	AutoMigrate     bool          `mapstructure:"auto_migrate"`
 	URL             string        `mapstructure:"url"`
 	MaxOpenConns    int           `mapstructure:"max_open_conns"`
 	MaxIdleConns    int           `mapstructure:"max_idle_conns"`

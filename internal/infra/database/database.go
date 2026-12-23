@@ -3,7 +3,6 @@ package database
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"fmt"
 	"log/slog"
 	"os"
@@ -17,13 +16,13 @@ import (
 	"github.com/shuTwT/nex-api/ent"
 	"github.com/shuTwT/nex-api/internal/infra/config"
 	"github.com/shuTwT/nex-api/internal/infra/database/dbversion"
+	"github.com/shuTwT/nex-api/migrations"
 )
 
 // Open 打开数据库并返回 Ent client。
 //
 // 当前仅链接 SQLite(modernc.org/sqlite,纯 Go 驱动,无 cgo 依赖)。
-// 全新的 SQLite 数据库会在启动时自动创建 schema;已存在的数据库由
-// atlas 迁移(migrations/)管理,启动时不做任何改动。
+// 空库使用 Ent 初始化，已有库在启动服务前检查并应用内嵌的 Atlas 迁移。
 func Open(ctx context.Context, cfg config.Database, logger *slog.Logger) (*ent.Client, error) {
 	scheme, dsn := splitDatabaseDSN(cfg.URL)
 	switch scheme {
@@ -52,8 +51,10 @@ func splitDatabaseDSN(raw string) (scheme, dsn string) {
 }
 
 func openSQLite(ctx context.Context, cfg config.Database, dsn string, logger *slog.Logger) (*ent.Client, error) {
-	// 必须在打开连接之前判断:SQLite 首次打开/Ping 会创建文件。
-	newDatabase := isNewSQLiteFile(dsn)
+	dir, err := migrations.Directory(dbversion.EntBaseline)
+	if err != nil {
+		return nil, fmt.Errorf("validate embedded migrations: %w", err)
+	}
 	if err := ensureSQLiteParentDirectory(dsn); err != nil {
 		return nil, err
 	}
@@ -73,7 +74,12 @@ func openSQLite(ctx context.Context, cfg config.Database, dsn string, logger *sl
 
 	client := ent.NewClient(ent.Driver(entsql.OpenDB(dialect.SQLite, db)))
 
-	if newDatabase {
+	var empty bool
+	if err := db.QueryRowContext(ctx, "SELECT NOT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name NOT GLOB 'sqlite_*')").Scan(&empty); err != nil {
+		_ = client.Close()
+		return nil, fmt.Errorf("inspect sqlite database: %w", err)
+	}
+	if empty {
 		if err := client.Schema.Create(ctx); err != nil {
 			_ = client.Close()
 			return nil, fmt.Errorf("create sqlite schema: %w", err)
@@ -83,8 +89,9 @@ func openSQLite(ctx context.Context, cfg config.Database, dsn string, logger *sl
 			return nil, fmt.Errorf("stamp sqlite schema: %w", err)
 		}
 		logger.Info("created database schema for new sqlite database")
-	} else {
-		logger.Info("database already exists; schema is managed by atlas migrations")
+	} else if err := dbversion.Upgrade(ctx, db, dir, cfg.AutoMigrate, logger); err != nil {
+		_ = client.Close()
+		return nil, fmt.Errorf("check sqlite migrations: %w", err)
 	}
 	return client, nil
 }
@@ -116,17 +123,6 @@ func withSQLiteFK(dsn string) string {
 		sep = "&"
 	}
 	return dsn + sep + "_fk=1"
-}
-
-// isNewSQLiteFile 判断 DSN 指向的 SQLite 文件是否尚不存在(全新库)。
-// 内存库始终返回 false。
-func isNewSQLiteFile(dsn string) bool {
-	path := sqliteFilePath(dsn)
-	if path == "" {
-		return false
-	}
-	_, err := os.Stat(path)
-	return errors.Is(err, os.ErrNotExist)
 }
 
 // sqliteFilePath 从 SQLite DSN 中解析出数据库文件路径。

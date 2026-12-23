@@ -1,4 +1,4 @@
-package tools
+package dbversion
 
 import (
 	"context"
@@ -12,7 +12,7 @@ import (
 )
 
 type revisionStore struct {
-	db *sql.DB
+	db connection
 }
 
 func (s *revisionStore) Ident() *migrate.TableIdent {

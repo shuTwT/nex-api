@@ -9,7 +9,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"modernc.org/sqlite"
+	"github.com/shuTwT/nex-api/internal/infra/database/dbversion"
+	_ "modernc.org/sqlite"
 )
 
 func copySQLiteDatabase(ctx context.Context, source, destination string) (err error) {
@@ -85,33 +86,7 @@ func copySQLiteDatabase(ctx context.Context, source, destination string) (err er
 	}
 	writeLockHeld = true
 
-	if err := connection.Raw(func(driverConnection any) error {
-		backuper, ok := driverConnection.(interface {
-			NewBackup(string) (*sqlite.Backup, error)
-		})
-		if !ok {
-			return errors.New("sqlite driver does not expose online backup")
-		}
-		backup, err := backuper.NewBackup(temporaryPath)
-		if err != nil {
-			return fmt.Errorf("start online backup: %w", err)
-		}
-		more, stepErr := backup.Step(-1)
-		if stepErr != nil {
-			return fmt.Errorf("copy sqlite pages: %w", stepErr)
-		}
-		if more {
-			return errors.New("sqlite online backup did not finish")
-		}
-		destinationConnection, commitErr := backup.Commit()
-		if destinationConnection != nil {
-			commitErr = errors.Join(commitErr, destinationConnection.Close())
-		}
-		if commitErr != nil {
-			return fmt.Errorf("finish online backup: %w", commitErr)
-		}
-		return nil
-	}); err != nil {
+	if err := dbversion.Backup(connection, temporaryPath); err != nil {
 		return err
 	}
 	if err := syncFile(temporaryPath); err != nil {

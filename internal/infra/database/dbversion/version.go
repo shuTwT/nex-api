@@ -12,7 +12,13 @@ import (
 // EntBaseline corresponds to the schema created by ent/migrate.
 const EntBaseline = "20261223100000"
 
-func Ensure(ctx context.Context, db *sql.DB) error {
+type connection interface {
+	ExecContext(context.Context, string, ...any) (sql.Result, error)
+	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
+	QueryRowContext(context.Context, string, ...any) *sql.Row
+}
+
+func Ensure(ctx context.Context, db connection) error {
 	_, err := db.ExecContext(ctx, `
 		CREATE TABLE IF NOT EXISTS "atlas_schema_revisions" (
 			version TEXT NOT NULL PRIMARY KEY,

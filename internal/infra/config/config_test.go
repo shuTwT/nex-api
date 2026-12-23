@@ -135,3 +135,21 @@ func TestConfig_Redacted_hides_credentials(t *testing.T) {
 		t.Fatalf("expected redacted session secret, got %q", redacted["auth.session_secret"])
 	}
 }
+
+func TestDatabaseAutoMigrate(t *testing.T) {
+	v, err := newViper()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !v.GetBool("database.auto_migrate") {
+		t.Fatal("automatic migration should default to enabled")
+	}
+	t.Setenv("DB_AUTO_MIGRATE", "false")
+	cfg, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Database.AutoMigrate {
+		t.Fatal("DB_AUTO_MIGRATE=false ignored")
+	}
+}
