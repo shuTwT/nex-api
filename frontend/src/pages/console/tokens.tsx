@@ -1,10 +1,9 @@
 import { useEffect, useState, useCallback, useTransition } from "react";
-import { Button, Card, Input, Select, Space, Table, Tag, Typography } from "antd";
+import { Alert, Button, Card, Input, Select, Space, Table, Tag, Typography } from "antd";
 import {
   Key,
   Plus,
   Search,
-  Shield,
   AlertCircle,
   CheckCircle,
 } from "lucide-react";
@@ -205,18 +204,12 @@ export default function TokensPage() {
         })}
       </div>
 
-      <Card
-        size="small"
-        title={
-          <span className="flex items-center gap-2">
-            <Shield size={18} className="text-orange-500" />
-            安全提示
-          </span>
-        }
-      >
-        请妥善保管您的 API 令牌，不要在公开场合分享。令牌创建后只会显示一次，请及时复制保存。
-        如果令牌泄露，请立即删除并创建新令牌。
-      </Card>
+      <Alert
+        type="warning"
+        showIcon
+        title="安全提示"
+        description="请妥善保管您的 API 令牌，不要在公开场合分享。令牌创建后只会显示一次，请及时复制保存。如果令牌泄露，请立即删除并创建新令牌。"
+      />
 
       <Card>
         <div className="flex flex-wrap items-center gap-2">
