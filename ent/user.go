@@ -45,6 +45,8 @@ type User struct {
 
 // UserEdges holds the relations/edges for other nodes in the graph.
 type UserEdges struct {
+	// Tickets holds the value of the tickets edge.
+	Tickets []*Ticket `json:"tickets,omitempty"`
 	// Subscriptions holds the value of the subscriptions edge.
 	Subscriptions []*Subscription `json:"subscriptions,omitempty"`
 	// ApiUsage holds the value of the apiUsage edge.
@@ -61,13 +63,22 @@ type UserEdges struct {
 	Payments []*Payment `json:"payments,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [7]bool
+	loadedTypes [8]bool
+}
+
+// TicketsOrErr returns the Tickets value or an error if the edge
+// was not loaded in eager-loading.
+func (e UserEdges) TicketsOrErr() ([]*Ticket, error) {
+	if e.loadedTypes[0] {
+		return e.Tickets, nil
+	}
+	return nil, &NotLoadedError{edge: "tickets"}
 }
 
 // SubscriptionsOrErr returns the Subscriptions value or an error if the edge
 // was not loaded in eager-loading.
 func (e UserEdges) SubscriptionsOrErr() ([]*Subscription, error) {
-	if e.loadedTypes[0] {
+	if e.loadedTypes[1] {
 		return e.Subscriptions, nil
 	}
 	return nil, &NotLoadedError{edge: "subscriptions"}
@@ -76,7 +87,7 @@ func (e UserEdges) SubscriptionsOrErr() ([]*Subscription, error) {
 // ApiUsageOrErr returns the ApiUsage value or an error if the edge
 // was not loaded in eager-loading.
 func (e UserEdges) ApiUsageOrErr() ([]*ApiUsage, error) {
-	if e.loadedTypes[1] {
+	if e.loadedTypes[2] {
 		return e.ApiUsage, nil
 	}
 	return nil, &NotLoadedError{edge: "apiUsage"}
@@ -85,7 +96,7 @@ func (e UserEdges) ApiUsageOrErr() ([]*ApiUsage, error) {
 // AccountsOrErr returns the Accounts value or an error if the edge
 // was not loaded in eager-loading.
 func (e UserEdges) AccountsOrErr() ([]*Account, error) {
-	if e.loadedTypes[2] {
+	if e.loadedTypes[3] {
 		return e.Accounts, nil
 	}
 	return nil, &NotLoadedError{edge: "accounts"}
@@ -94,7 +105,7 @@ func (e UserEdges) AccountsOrErr() ([]*Account, error) {
 // SessionsOrErr returns the Sessions value or an error if the edge
 // was not loaded in eager-loading.
 func (e UserEdges) SessionsOrErr() ([]*Session, error) {
-	if e.loadedTypes[3] {
+	if e.loadedTypes[4] {
 		return e.Sessions, nil
 	}
 	return nil, &NotLoadedError{edge: "sessions"}
@@ -103,7 +114,7 @@ func (e UserEdges) SessionsOrErr() ([]*Session, error) {
 // ApiTokensOrErr returns the ApiTokens value or an error if the edge
 // was not loaded in eager-loading.
 func (e UserEdges) ApiTokensOrErr() ([]*ApiToken, error) {
-	if e.loadedTypes[4] {
+	if e.loadedTypes[5] {
 		return e.ApiTokens, nil
 	}
 	return nil, &NotLoadedError{edge: "apiTokens"}
@@ -112,7 +123,7 @@ func (e UserEdges) ApiTokensOrErr() ([]*ApiToken, error) {
 // AuditLogsOrErr returns the AuditLogs value or an error if the edge
 // was not loaded in eager-loading.
 func (e UserEdges) AuditLogsOrErr() ([]*AuditLog, error) {
-	if e.loadedTypes[5] {
+	if e.loadedTypes[6] {
 		return e.AuditLogs, nil
 	}
 	return nil, &NotLoadedError{edge: "auditLogs"}
@@ -121,7 +132,7 @@ func (e UserEdges) AuditLogsOrErr() ([]*AuditLog, error) {
 // PaymentsOrErr returns the Payments value or an error if the edge
 // was not loaded in eager-loading.
 func (e UserEdges) PaymentsOrErr() ([]*Payment, error) {
-	if e.loadedTypes[6] {
+	if e.loadedTypes[7] {
 		return e.Payments, nil
 	}
 	return nil, &NotLoadedError{edge: "payments"}
@@ -230,6 +241,11 @@ func (_m *User) assignValues(columns []string, values []any) error {
 // This includes values selected through modifiers, order, etc.
 func (_m *User) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
+}
+
+// QueryTickets queries the "tickets" edge of the User entity.
+func (_m *User) QueryTickets() *TicketQuery {
+	return NewUserClient(_m.config).QueryTickets(_m)
 }
 
 // QuerySubscriptions queries the "subscriptions" edge of the User entity.

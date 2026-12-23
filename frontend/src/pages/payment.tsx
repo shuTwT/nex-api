@@ -13,12 +13,12 @@ interface PaymentState {
   transactionId?: string;
   status: string;
   method?: string;
+  type?: string;
   qrcodeUrl?: string;
   payUrl?: string;
   expiredAt?: string | number;
   paidAt?: string | number;
   createdAt?: string | number;
-  plan?: { title?: string };
 }
 
 export default function PaymentPage() {
@@ -58,6 +58,10 @@ export default function PaymentPage() {
   }, [outTradeNo]);
 
   useEffect(() => {
+    if (payment?.status === "paid" && outTradeNo) {
+      const timer = setTimeout(() => navigate("/payment/result?outTradeNo=" + outTradeNo, { replace: true }), 1000);
+      return () => clearTimeout(timer);
+    }
     if (payment && payment.status === "pending" && outTradeNo) {
       const interval = setInterval(async () => {
         const result = await api.payment_outtradeno_status_route_get({ outTradeNo });
@@ -65,11 +69,6 @@ export default function PaymentPage() {
         if (isOk(result) && data) {
           if (data.status !== "pending") {
             setPayment(data);
-            if (data.status === "paid") {
-              setTimeout(() => {
-                navigate(`/payment/result?outTradeNo=${outTradeNo}&status=success`);
-              }, 2000);
-            }
           }
         }
       }, 3000);
@@ -156,8 +155,8 @@ export default function PaymentPage() {
         <CardContent className="space-y-6">
           <div className="bg-slate-50 rounded-lg p-4 space-y-3">
             <div className="flex justify-between">
-              <span className="text-slate-600">订阅计划</span>
-              <span className="font-semibold">{payment?.plan?.title || "自定义计划"}</span>
+              <span className="text-slate-600">订单类型</span>
+              <span className="font-semibold">{payment?.type === "recharge" ? "积分充值" : "订阅计划"}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-slate-600">支付金额</span>
@@ -169,7 +168,8 @@ export default function PaymentPage() {
                 {payment?.method === "wechat" && "微信支付"}
                 {payment?.method === "alipay" && "支付宝"}
                 {payment?.method === "mock" && "模拟支付"}
-                {!["wechat", "alipay", "mock"].includes(payment?.method ?? "") && (payment?.method || "未知")}
+                {payment?.method === "free" && "0 元支付"}
+                {!["wechat", "alipay", "mock", "free"].includes(payment?.method ?? "") && (payment?.method || "未知")}
               </span>
             </div>
             <div className="flex justify-between">
@@ -268,8 +268,8 @@ export default function PaymentPage() {
             返回定价页面
           </Button>
           {payment?.status === "pending" && (
-            <Button variant="ghost" onClick={() => navigate("/console/membership")}>
-              查看我的订阅
+            <Button variant="ghost" onClick={() => navigate(payment.type === "recharge" ? "/console/wallet" : "/console/membership")}>
+              {payment.type === "recharge" ? "查看钱包" : "查看我的订阅"}
             </Button>
           )}
         </CardFooter>

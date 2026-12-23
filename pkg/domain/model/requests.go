@@ -33,9 +33,6 @@ type RechargePaymentCreateReq struct {
 	Credits int     `json:"credits"`
 	Method  string  `json:"method"`
 }
-type MembershipSubscribeReq struct {
-	PlanID string `json:"planId"`
-}
 type RedemptionCodeReq struct {
 	Code string `json:"code"`
 }

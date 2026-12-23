@@ -70,45 +70,6 @@ func (s *MembershipService) CurrentSubscription(ctx context.Context, userID stri
 	return s.Current(ctx, userID)
 }
 
-func (s *MembershipService) Subscribe(ctx context.Context, userID, planID string) (*ent.Subscription, error) {
-	if err := validateContext(ctx); err != nil {
-		return nil, err
-	}
-	if err := validateUserID(userID); err != nil {
-		return nil, err
-	}
-	if strings.TrimSpace(planID) == "" {
-		return nil, appRuntime.NewValidationError(appRuntime.FieldError{Field: "planId", Reason: "required"})
-	}
-	now := s.clock.Now().UTC()
-	var created *ent.Subscription
-	err := runTransaction(ctx, s.client, func(tx *ent.Tx) error {
-		plan, err := tx.SubscriptionPlan.Get(ctx, planID)
-		if ent.IsNotFound(err) {
-			return fmt.Errorf("subscription plan %q: %w", planID, appRuntime.ErrNotFound)
-		}
-		if err != nil {
-			return fmt.Errorf("get subscription plan %q: %w", planID, err)
-		}
-		if !plan.IsActive {
-			return appRuntime.NewError(appRuntime.KindInvalidInput, "plan_inactive", "subscription plan is inactive", appRuntime.ErrConflict)
-		}
-		created, err = activateSubscription(ctx, tx, userID, plan, plan.Price, now)
-		if err != nil {
-			return err
-		}
-		return writeAudit(ctx, tx, userID, "subscribe", "subscription", created.ID, map[string]string{"planId": plan.ID}, now)
-	})
-	if err != nil {
-		return nil, err
-	}
-	return created.Unwrap(), nil
-}
-
-func (s *MembershipService) SubscribePlan(ctx context.Context, userID, planID string) (*ent.Subscription, error) {
-	return s.Subscribe(ctx, userID, planID)
-}
-
 func calculateEndDate(start time.Time, unit string, duration int) (time.Time, error) {
 	if duration < 1 {
 		return time.Time{}, appRuntime.NewValidationError(appRuntime.FieldError{Field: "validityDuration", Reason: "must be positive"})

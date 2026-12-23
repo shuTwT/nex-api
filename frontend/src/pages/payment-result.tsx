@@ -10,6 +10,7 @@ interface PaymentInfo {
   amount: number;
   transactionId?: string;
   status: string;
+  type?: string;
 }
 
 export default function PaymentResultPage() {
@@ -17,7 +18,6 @@ export default function PaymentResultPage() {
   const navigate = useNavigate();
   // 易支付同步回跳使用下划线参数名 out_trade_no，与站内跳转的 outTradeNo 兼容
   const outTradeNo = searchParams.get("outTradeNo") ?? searchParams.get("out_trade_no");
-  const status = searchParams.get("status");
 
   const [loading, setLoading] = useState(true);
   const [payment, setPayment] = useState<PaymentInfo | null>(null);
@@ -55,14 +55,25 @@ export default function PaymentResultPage() {
     );
   }
 
-  const isSuccess = status === "success" || payment?.status === "paid";
+  const isSuccess = payment?.status === "paid";
+  const isRecharge = payment?.type === "recharge";
+  const isPending = payment?.status === "pending";
+  const title = !payment
+    ? "无法获取订单"
+    : isPending
+      ? "等待支付确认"
+      : isSuccess
+        ? "支付成功！"
+        : "支付未完成";
 
   return (
     <div className="container px-4 py-16 md:px-6 mx-auto">
       <Card className="max-w-md mx-auto">
         <CardContent className="text-center space-y-6">
           <div className="flex justify-center">
-            {isSuccess ? (
+            {isPending ? (
+              <Loader2 className="h-20 w-20 animate-spin text-cyan-500" />
+            ) : isSuccess ? (
               <CheckCircle2 className="h-20 w-20 text-green-500" />
             ) : (
               <XCircle className="h-20 w-20 text-red-500" />
@@ -70,13 +81,15 @@ export default function PaymentResultPage() {
           </div>
 
           <div className="space-y-2">
-            <h2 className="text-2xl font-bold">
-              {isSuccess ? "支付成功！" : "支付失败"}
-            </h2>
+            <h2 className="text-2xl font-bold">{title}</h2>
             <p className="text-slate-600">
               {isSuccess
-                ? "感谢您的购买，您的订阅已激活"
-                : "支付过程中出现问题，请重试"}
+                ? isRecharge
+                  ? "充值积分已到账"
+                  : "您的订阅已激活"
+                : isPending
+                  ? "请返回订单查看最新支付状态"
+                  : "请稍后重试"}
             </p>
           </div>
 
@@ -101,17 +114,21 @@ export default function PaymentResultPage() {
 
           <div className="flex flex-col gap-3">
             <Button
-              onClick={() => navigate("/console/membership")}
+              onClick={() =>
+                navigate(
+                  isPending
+                    ? "/payment?outTradeNo=" + outTradeNo
+                    : isRecharge
+                      ? "/console/wallet"
+                      : "/console/membership",
+                )
+              }
               className="w-full"
               size="lg"
             >
-              查看我的订阅
+              {isPending ? "查看订单" : isRecharge ? "查看钱包" : "查看我的订阅"}
             </Button>
-            <Button
-              variant="outline"
-              onClick={() => navigate("/pricing")}
-              className="w-full"
-            >
+            <Button variant="outline" onClick={() => navigate("/pricing")} className="w-full">
               返回定价页面
             </Button>
           </div>

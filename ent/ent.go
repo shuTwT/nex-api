@@ -28,6 +28,8 @@ import (
 	"github.com/shuTwT/nex-api/ent/subscription"
 	"github.com/shuTwT/nex-api/ent/subscriptionplan"
 	"github.com/shuTwT/nex-api/ent/systemsetting"
+	"github.com/shuTwT/nex-api/ent/ticket"
+	"github.com/shuTwT/nex-api/ent/ticketmessage"
 	"github.com/shuTwT/nex-api/ent/user"
 	"github.com/shuTwT/nex-api/ent/verificationtoken"
 )
@@ -106,6 +108,8 @@ func checkColumn(t, c string) error {
 			subscription.Table:      subscription.ValidColumn,
 			subscriptionplan.Table:  subscriptionplan.ValidColumn,
 			systemsetting.Table:     systemsetting.ValidColumn,
+			ticket.Table:            ticket.ValidColumn,
+			ticketmessage.Table:     ticketmessage.ValidColumn,
 			user.Table:              user.ValidColumn,
 			verificationtoken.Table: verificationtoken.ValidColumn,
 		})

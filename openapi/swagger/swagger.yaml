@@ -526,11 +526,6 @@ definitions:
       name:
         type: string
     type: object
-  model.MembershipSubscribeReq:
-    properties:
-      planId:
-        type: string
-    type: object
   model.PasswordUpdateReq:
     properties:
       currentPassword:
@@ -578,6 +573,8 @@ definitions:
       status:
         $ref: '#/definitions/pay.PaymentState'
       transactionId:
+        type: string
+      type:
         type: string
       userId:
         type: string
@@ -962,6 +959,73 @@ definitions:
           $ref: '#/definitions/model.SystemSettingUpdateDTO'
         type: array
     type: object
+  model.TicketCreateReq:
+    properties:
+      body:
+        type: string
+      category:
+        type: string
+      reference:
+        type: string
+      subject:
+        type: string
+    type: object
+  model.TicketEvent:
+    properties:
+      action:
+        type: string
+      body:
+        type: string
+      createdAt:
+        type: string
+      id:
+        type: integer
+      staff:
+        type: boolean
+    type: object
+  model.TicketEventReq:
+    properties:
+      action:
+        type: string
+      body:
+        type: string
+    type: object
+  model.TicketPage:
+    properties:
+      counts:
+        additionalProperties:
+          type: integer
+        type: object
+      list:
+        items:
+          $ref: '#/definitions/model.TicketResp'
+        type: array
+      total:
+        type: integer
+    type: object
+  model.TicketResp:
+    properties:
+      category:
+        type: string
+      createdAt:
+        type: string
+      id:
+        type: integer
+      messages:
+        items:
+          $ref: '#/definitions/model.TicketEvent'
+        type: array
+      owner:
+        type: string
+      reference:
+        type: string
+      status:
+        type: string
+      subject:
+        type: string
+      updatedAt:
+        type: string
+    type: object
   model.TokenCreateReq:
     properties:
       expiresAt:
@@ -1180,11 +1244,13 @@ definitions:
     - wechat
     - alipay
     - mock
+    - free
     type: string
     x-enum-varnames:
     - PaymentMethodWeChat
     - PaymentMethodAlipay
     - PaymentMethodMock
+    - PaymentMethodFree
   pay.PaymentState:
     enum:
     - pending
@@ -3055,47 +3121,6 @@ paths:
       summary: GET /api/membership/plans
       tags:
       - membership
-  /api/membership/subscribe:
-    post:
-      consumes:
-      - application/json
-      operationId: membership_subscribe_route_post
-      parameters:
-      - description: request payload
-        in: body
-        name: body
-        required: true
-        schema:
-          $ref: '#/definitions/model.MembershipSubscribeReq'
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            allOf:
-            - $ref: '#/definitions/main.SwaggerEnvelope'
-            - properties:
-                data:
-                  $ref: '#/definitions/model.SubscriptionResp'
-              type: object
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/main.SwaggerEnvelope'
-        "401":
-          description: Unauthorized
-          schema:
-            $ref: '#/definitions/main.SwaggerEnvelope'
-        "500":
-          description: Internal Server Error
-          schema:
-            $ref: '#/definitions/main.SwaggerEnvelope'
-      security:
-      - SessionCookie: []
-      summary: POST /api/membership/subscribe
-      tags:
-      - membership
   /api/payment/{outTradeNo}:
     get:
       operationId: payment_outtradeno_route_get
@@ -4899,6 +4924,131 @@ paths:
       summary: GET /api/system/initialized
       tags:
       - system
+  /api/tickets:
+    get:
+      operationId: tickets_list
+      parameters:
+      - description: Page number
+        in: query
+        name: page
+        type: integer
+      - description: Subject, requester, reference or ticket number
+        in: query
+        name: search
+        type: string
+      - description: Ticket status
+        in: query
+        name: status
+        type: string
+      - description: Ticket category
+        in: query
+        name: category
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/main.SwaggerEnvelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.TicketPage'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: List tickets
+      tags:
+      - tickets
+    post:
+      consumes:
+      - application/json
+      operationId: tickets_create
+      parameters:
+      - description: Issue details
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/model.TicketCreateReq'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/main.SwaggerEnvelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.TicketResp'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: Create ticket
+      tags:
+      - tickets
+  /api/tickets/{id}:
+    get:
+      operationId: tickets_get
+      parameters:
+      - description: Ticket number
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/main.SwaggerEnvelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.TicketResp'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: Get ticket with conversation
+      tags:
+      - tickets
+  /api/tickets/{id}/events:
+    post:
+      consumes:
+      - application/json
+      operationId: tickets_event
+      parameters:
+      - description: Ticket number
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Action and message
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/model.TicketEventReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/main.SwaggerEnvelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.TicketResp'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: Reply, close or reopen a ticket
+      tags:
+      - tickets
   /api/tokens:
     get:
       operationId: tokens_route_get

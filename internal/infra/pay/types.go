@@ -21,6 +21,7 @@ const (
 	PaymentMethodWeChat PaymentMethod = "wechat"
 	PaymentMethodAlipay PaymentMethod = "alipay"
 	PaymentMethodMock   PaymentMethod = "mock"
+	PaymentMethodFree   PaymentMethod = "free"
 )
 
 type PaymentState string

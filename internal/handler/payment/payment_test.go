@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/md5"
 	"encoding/hex"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -18,6 +19,7 @@ import (
 	"github.com/shuTwT/nex-api/ent/enttest"
 	"github.com/shuTwT/nex-api/ent/payment"
 	pay "github.com/shuTwT/nex-api/internal/infra/pay"
+	serviceauth "github.com/shuTwT/nex-api/internal/service/auth"
 	servicepayment "github.com/shuTwT/nex-api/internal/service/payment"
 )
 
@@ -191,5 +193,38 @@ func TestEpayCallbackRejectsBadSignature(t *testing.T) {
 	}
 	if record.Status != "pending" {
 		t.Fatalf("forged callback must not change status, got %s", record.Status)
+	}
+}
+
+func TestZeroPriceOrderAndResult(t *testing.T) {
+	ctx := t.Context()
+	db := enttest.Open(t, "sqlite3", "file:"+t.TempDir()+"/orders.db?_fk=1")
+	t.Cleanup(func() { _ = db.Close() })
+	db.User.Create().SetID("u1").SetUsername("test").SetEmail("test@example.com").SetPassword("redacted").SetCredits(0).SaveX(ctx)
+	db.SubscriptionPlan.Create().SetID("free1").SetTitle("Free").SetPrice(0).SetTotalCredits(10).SetValidityUnit("month").SetValidityDuration(1).SetIsActive(true).SaveX(ctx)
+	svc, err := servicepayment.NewService(db, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	mux := chi.NewRouter()
+	if err := RegisterServiceRoutes(mux, svc); err != nil {
+		t.Fatal(err)
+	}
+	ctx = serviceauth.WithAuthContext(ctx, serviceauth.AuthContext{User: serviceauth.User{ID: "u1", Role: "user"}})
+	post := httptest.NewRequestWithContext(ctx, http.MethodPost, "/api/payment/orders", strings.NewReader("{\"planId\":\"free1\",\"method\":\"free\"}"))
+	post.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, post)
+	var created struct {
+		Data servicepayment.CreatePaymentResult
+	}
+	if rec.Code != http.StatusCreated || json.Unmarshal(rec.Body.Bytes(), &created) != nil || created.Data.OutTradeNo == "" {
+		t.Fatal(rec.Code, rec.Body.String())
+	}
+	rec = httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequestWithContext(ctx, http.MethodGet, "/api/payment/"+created.Data.OutTradeNo, nil))
+	var result struct{ Data servicepayment.PaymentView }
+	if rec.Code != http.StatusOK || json.Unmarshal(rec.Body.Bytes(), &result) != nil || result.Data.Status != pay.PaymentStatePaid || result.Data.Amount != 0 || result.Data.Type != "subscription" {
+		t.Fatal(rec.Code, rec.Body.String())
 	}
 }

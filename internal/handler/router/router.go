@@ -23,6 +23,7 @@ import (
 	"github.com/shuTwT/nex-api/internal/handler/schedule"
 	"github.com/shuTwT/nex-api/internal/handler/settings"
 	"github.com/shuTwT/nex-api/internal/handler/system"
+	"github.com/shuTwT/nex-api/internal/handler/tickets"
 	"github.com/shuTwT/nex-api/internal/handler/upload"
 	serviceaccounts "github.com/shuTwT/nex-api/internal/service/accounts"
 	serviceads "github.com/shuTwT/nex-api/internal/service/ads"
@@ -39,6 +40,7 @@ import (
 	servicesettings "github.com/shuTwT/nex-api/internal/service/settings"
 	"github.com/shuTwT/nex-api/internal/service/stats"
 	servicesystem "github.com/shuTwT/nex-api/internal/service/system"
+	servicetickets "github.com/shuTwT/nex-api/internal/service/tickets"
 	serviceupload "github.com/shuTwT/nex-api/internal/service/upload"
 )
 
@@ -51,6 +53,7 @@ type Dependencies struct {
 	Audit         *serviceaccounts.AuditService
 	APIService    *servicecatalog.APIService
 	Payment       *servicepayment.Service
+	Tickets       *servicetickets.Service
 	Schedule      *serviceschedule.Service
 	Transforms    servicegateway.Transformer
 	Accountant    servicegateway.Accountant
@@ -146,6 +149,8 @@ func BuildRouter(ctx context.Context, cfg Config, deps Dependencies) (chi.Router
 	if err := membership.RegisterServiceRoutes(mux, deps.Plans, deps.Membership, deps.Redemption); err != nil {
 		return nil, fmt.Errorf("router: membership: %w", err)
 	}
+
+	tickets.RegisterRoutes(mux, deps.Tickets)
 
 	// --- oauth ---
 	if err := oauth.RegisterRoutes(mux, deps.OAuthService, deps.SessionIssuer, cfg.OAuth); err != nil {

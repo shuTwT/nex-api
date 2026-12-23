@@ -577,23 +577,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/membership/subscribe": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** POST /api/membership/subscribe */
-        post: operations["membership_subscribe_route_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/payment/{outTradeNo}": {
         parameters: {
             query?: never;
@@ -1167,6 +1150,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List tickets */
+        get: operations["tickets_list"];
+        put?: never;
+        /** Create ticket */
+        post: operations["tickets_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tickets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get ticket with conversation */
+        get: operations["tickets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tickets/{id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reply, close or reopen a ticket */
+        post: operations["tickets_event"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tokens": {
         parameters: {
             query?: never;
@@ -1638,9 +1673,6 @@ export interface components {
             id?: string;
             name?: string;
         };
-        "model.MembershipSubscribeReq": {
-            planId?: string;
-        };
         "model.PasswordUpdateReq": {
             currentPassword?: string;
             newPassword?: string;
@@ -1666,6 +1698,7 @@ export interface components {
             qrcodeUrl?: string;
             status?: components["schemas"]["pay.PaymentState"];
             transactionId?: string;
+            type?: string;
             userId?: string;
         };
         "model.PaymentSettingsResp": {
@@ -1864,6 +1897,41 @@ export interface components {
         "model.SystemSettingsUpdateReq": {
             settings?: components["schemas"]["model.SystemSettingUpdateDTO"][];
         };
+        "model.TicketCreateReq": {
+            body?: string;
+            category?: string;
+            reference?: string;
+            subject?: string;
+        };
+        "model.TicketEvent": {
+            action?: string;
+            body?: string;
+            createdAt?: string;
+            id?: number;
+            staff?: boolean;
+        };
+        "model.TicketEventReq": {
+            action?: string;
+            body?: string;
+        };
+        "model.TicketPage": {
+            counts?: {
+                [key: string]: number;
+            };
+            list?: components["schemas"]["model.TicketResp"][];
+            total?: number;
+        };
+        "model.TicketResp": {
+            category?: string;
+            createdAt?: string;
+            id?: number;
+            messages?: components["schemas"]["model.TicketEvent"][];
+            owner?: string;
+            reference?: string;
+            status?: string;
+            subject?: string;
+            updatedAt?: string;
+        };
         "model.TokenCreateReq": {
             expiresAt?: string;
             name?: string;
@@ -1974,7 +2042,7 @@ export interface components {
             usernameField?: string;
         };
         /** @enum {string} */
-        "pay.PaymentMethod": "wechat" | "alipay" | "mock";
+        "pay.PaymentMethod": "wechat" | "alipay" | "mock" | "free";
         /** @enum {string} */
         "pay.PaymentState": "pending" | "paid" | "cancelled" | "failed" | "expired";
         "schedule.TaskDescriptor": {
@@ -4525,60 +4593,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["main.SwaggerEnvelope"] & {
                         data?: components["schemas"]["model.SubscriptionPlanResp"][];
-                    };
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["main.SwaggerEnvelope"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["main.SwaggerEnvelope"];
-                };
-            };
-            /** @description Internal Server Error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["main.SwaggerEnvelope"];
-                };
-            };
-        };
-    };
-    membership_subscribe_route_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description request payload */
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["model.MembershipSubscribeReq"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["main.SwaggerEnvelope"] & {
-                        data?: components["schemas"]["model.SubscriptionResp"];
                     };
                 };
             };
@@ -7241,6 +7255,119 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["main.SwaggerEnvelope"];
+                };
+            };
+        };
+    };
+    tickets_list: {
+        parameters: {
+            query?: {
+                /** @description Page number */
+                page?: number;
+                /** @description Subject, requester, reference or ticket number */
+                search?: string;
+                /** @description Ticket status */
+                status?: string;
+                /** @description Ticket category */
+                category?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["main.SwaggerEnvelope"] & {
+                        data?: components["schemas"]["model.TicketPage"];
+                    };
+                };
+            };
+        };
+    };
+    tickets_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Issue details */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["model.TicketCreateReq"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["main.SwaggerEnvelope"] & {
+                        data?: components["schemas"]["model.TicketResp"];
+                    };
+                };
+            };
+        };
+    };
+    tickets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Ticket number */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["main.SwaggerEnvelope"] & {
+                        data?: components["schemas"]["model.TicketResp"];
+                    };
+                };
+            };
+        };
+    };
+    tickets_event: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Ticket number */
+                id: number;
+            };
+            cookie?: never;
+        };
+        /** @description Action and message */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["model.TicketEventReq"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["main.SwaggerEnvelope"] & {
+                        data?: components["schemas"]["model.TicketResp"];
+                    };
                 };
             };
         };

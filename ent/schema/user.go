@@ -45,6 +45,7 @@ func (User) Indexes() []ent.Index {
 
 func (User) Edges() []ent.Edge {
 	return []ent.Edge{
+		edge.To("tickets", Ticket.Type).StorageKey(edge.Symbol("Ticket_userId_fkey")).Annotations(entsql.OnDelete(entsql.Cascade)),
 		edge.To("subscriptions", Subscription.Type).
 			StorageKey(edge.Symbol("Subscription_userId_fkey")).
 			Annotations(entsql.OnDelete(entsql.Restrict)),

@@ -11,9 +11,7 @@ import { InitializationGuard } from "@/components/initialization-guard";
  * module is loaded on demand and React Router handles the Suspense boundary.
  */
 
-const lazyRoute = (
-  importer: () => Promise<{ default: React.ComponentType }>,
-): Pick<RouteObject, "lazy"> => ({
+const lazyRoute = (importer: () => Promise<{ default: React.ComponentType }>): Pick<RouteObject, "lazy"> => ({
   lazy: async () => {
     const module = await importer();
     return { Component: module.default };
@@ -103,6 +101,14 @@ const consoleRoutes: RouteObject[] = [
   {
     path: "personal",
     ...lazyRoute(() => import("@/pages/console/personal")),
+  },
+  {
+    path: "tickets",
+    ...lazyRoute(() => import("@/pages/console/tickets")),
+  },
+  {
+    path: "wallet",
+    ...lazyRoute(() => import("@/pages/console/wallet")),
   },
   {
     path: "membership",

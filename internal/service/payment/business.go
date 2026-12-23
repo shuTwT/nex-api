@@ -8,9 +8,10 @@ import (
 	"strings"
 	"time"
 
-	appRuntime "github.com/shuTwT/nex-api/internal/service/apierror"
 	"github.com/shuTwT/nex-api/ent"
 	"github.com/shuTwT/nex-api/ent/subscription"
+	pay "github.com/shuTwT/nex-api/internal/infra/pay"
+	appRuntime "github.com/shuTwT/nex-api/internal/service/apierror"
 )
 
 type paymentMetadata struct {
@@ -38,6 +39,33 @@ func (s *Service) grantBusinessValue(ctx context.Context, tx *ent.Tx, record *en
 	}
 }
 
+// Zero-value orders settle locally. The payment, subscription and credits
+// become visible together, without creating a third-party charge.
+func (s *Service) settleFreeSubscription(ctx context.Context, userID, planID string) (CreatePaymentResult, error) {
+	now := s.clock.Now().UTC()
+	tradeNo := newTradeNo()
+	metadata, err := json.Marshal(map[string]string{"type": "subscription", "planId": planID})
+	if err != nil {
+		return CreatePaymentResult{}, err
+	}
+	var order *ent.Payment
+	err = runTransaction(ctx, s.client, func(tx *ent.Tx) error {
+		var err error
+		order, err = tx.Payment.Create().SetUserId(userID).SetOutTradeNo(tradeNo).
+			SetMethod(string(pay.PaymentMethodFree)).SetAmount(0).SetCurrency("CNY").
+			SetStatus(string(pay.PaymentStatePaid)).SetPaidAt(now).SetMetadata(string(metadata)).
+			SetCreatedAt(now).SetUpdatedAt(now).Save(ctx)
+		if err != nil {
+			return fmt.Errorf("store zero-value payment: %w", err)
+		}
+		return s.grantBusinessValue(ctx, tx, order, now)
+	})
+	if err != nil {
+		return CreatePaymentResult{}, err
+	}
+	return CreatePaymentResult{Success: true, PaymentID: order.ID, OutTradeNo: tradeNo}, nil
+}
+
 func activatePaidSubscription(ctx context.Context, tx *ent.Tx, record *ent.Payment, planID string, now time.Time) error {
 	if planID == "" {
 		return appRuntime.NewValidationError(appRuntime.FieldError{Field: "planId", Reason: "required"})
@@ -48,6 +76,18 @@ func activatePaidSubscription(ctx context.Context, tx *ent.Tx, record *ent.Payme
 	}
 	if err != nil {
 		return fmt.Errorf("load paid subscription plan: %w", err)
+	}
+	if record.Method == string(pay.PaymentMethodFree) {
+		if !plan.IsActive || plan.Price != 0 {
+			return appRuntime.NewError(appRuntime.KindConflict, "plan_changed", "plan is no longer free and active", appRuntime.ErrConflict)
+		}
+		active, err := tx.Subscription.Query().Where(subscription.UserId(record.UserId), subscription.PlanId(plan.ID), subscription.IsActive(true), subscription.EndDateGTE(now)).Exist(ctx)
+		if err != nil {
+			return err
+		}
+		if active {
+			return appRuntime.NewError(appRuntime.KindConflict, "already_subscribed", "subscription is already active", appRuntime.ErrConflict)
+		}
 	}
 	if _, err := tx.Subscription.Update().Where(subscription.UserId(record.UserId), subscription.IsActive(true)).SetIsActive(false).SetUpdatedAt(now).Save(ctx); err != nil {
 		return fmt.Errorf("deactivate subscription: %w", err)

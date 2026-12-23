@@ -30,6 +30,7 @@ import (
 	servicesettings "github.com/shuTwT/nex-api/internal/service/settings"
 	"github.com/shuTwT/nex-api/internal/service/stats"
 	servicesystem "github.com/shuTwT/nex-api/internal/service/system"
+	servicetickets "github.com/shuTwT/nex-api/internal/service/tickets"
 	serviceupload "github.com/shuTwT/nex-api/internal/service/upload"
 )
 
@@ -108,6 +109,7 @@ func buildServices(ctx context.Context, cfg config.Config, logger *slog.Logger) 
 		return deps, nil, fmt.Errorf("create payment service: %w", err)
 	}
 	deps.Payment = paymentService
+	deps.Tickets = servicetickets.NewService(client)
 	// --- scheduled jobs ---
 	scheduleManager, err = schedule.NewScheduleManager(logger)
 	if err != nil {

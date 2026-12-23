@@ -670,6 +670,74 @@ var (
 			},
 		},
 	}
+	// TicketColumns holds the columns for the "Ticket" table.
+	TicketColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "subject", Type: field.TypeString},
+		{Name: "category", Type: field.TypeString},
+		{Name: "reference", Type: field.TypeString, Default: ""},
+		{Name: "status", Type: field.TypeString},
+		{Name: "createdAt", Type: field.TypeTime},
+		{Name: "updatedAt", Type: field.TypeTime},
+		{Name: "userId", Type: field.TypeString},
+	}
+	// TicketTable holds the schema information for the "Ticket" table.
+	TicketTable = &schema.Table{
+		Name:       "Ticket",
+		Columns:    TicketColumns,
+		PrimaryKey: []*schema.Column{TicketColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "Ticket_userId_fkey",
+				Columns:    []*schema.Column{TicketColumns[7]},
+				RefColumns: []*schema.Column{UserColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "Ticket_user_updated_idx",
+				Unique:  false,
+				Columns: []*schema.Column{TicketColumns[7], TicketColumns[6]},
+			},
+			{
+				Name:    "Ticket_status_updated_idx",
+				Unique:  false,
+				Columns: []*schema.Column{TicketColumns[4], TicketColumns[6]},
+			},
+		},
+	}
+	// TicketMessageColumns holds the columns for the "TicketMessage" table.
+	TicketMessageColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt, Increment: true},
+		{Name: "authorId", Type: field.TypeString},
+		{Name: "staff", Type: field.TypeBool},
+		{Name: "action", Type: field.TypeString},
+		{Name: "body", Type: field.TypeString},
+		{Name: "createdAt", Type: field.TypeTime},
+		{Name: "ticketId", Type: field.TypeInt},
+	}
+	// TicketMessageTable holds the schema information for the "TicketMessage" table.
+	TicketMessageTable = &schema.Table{
+		Name:       "TicketMessage",
+		Columns:    TicketMessageColumns,
+		PrimaryKey: []*schema.Column{TicketMessageColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "TicketMessage_ticketId_fkey",
+				Columns:    []*schema.Column{TicketMessageColumns[6]},
+				RefColumns: []*schema.Column{TicketColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "TicketMessage_ticket_id_idx",
+				Unique:  false,
+				Columns: []*schema.Column{TicketMessageColumns[6], TicketMessageColumns[0]},
+			},
+		},
+	}
 	// UserColumns holds the columns for the "User" table.
 	UserColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeString},
@@ -739,6 +807,8 @@ var (
 		SubscriptionTable,
 		SubscriptionPlanTable,
 		SystemSettingTable,
+		TicketTable,
+		TicketMessageTable,
 		UserTable,
 		VerificationTokenTable,
 	}
@@ -805,6 +875,14 @@ func init() {
 	}
 	SystemSettingTable.Annotation = &entsql.Annotation{
 		Table: "SystemSetting",
+	}
+	TicketTable.ForeignKeys[0].RefTable = UserTable
+	TicketTable.Annotation = &entsql.Annotation{
+		Table: "Ticket",
+	}
+	TicketMessageTable.ForeignKeys[0].RefTable = TicketTable
+	TicketMessageTable.Annotation = &entsql.Annotation{
+		Table: "TicketMessage",
 	}
 	UserTable.Annotation = &entsql.Annotation{
 		Table: "User",

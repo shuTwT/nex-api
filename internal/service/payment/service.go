@@ -94,9 +94,7 @@ func (s *Service) createPayment(ctx context.Context, input createPaymentInput) (
 	if strings.TrimSpace(input.ReturnURL) == "" {
 		input.ReturnURL = strings.TrimRight(s.appURL, "/") + "/payment/result"
 	}
-	// The epay aggregator caps out_trade_no at 32 characters (and WeChat at 32
-	// bytes), so the order number is 28 hex digits after the PAY- prefix.
-	outTradeNo := "PAY-" + strings.ToUpper(strings.ReplaceAll(uuid.NewString(), "-", ""))[:28]
+	outTradeNo := newTradeNo()
 	createdAt := s.clock.Now().UTC()
 	expiredAt := createdAt.Add(2 * time.Hour)
 	if _, isEpay := provider.(*pay.EpayProvider); isEpay {
@@ -125,6 +123,11 @@ func (s *Service) createPayment(ctx context.Context, input createPaymentInput) (
 	return CreatePaymentResult{Success: true, PaymentID: created.ID, OutTradeNo: created.OutTradeNo, QRCodeURL: created.QrcodeUrl, PayURL: created.PayUrl}, nil
 }
 
+// Channel order numbers are limited to 32 characters.
+func newTradeNo() string {
+	return "PAY-" + strings.ToUpper(strings.ReplaceAll(uuid.NewString(), "-", ""))[:28]
+}
+
 func (s *Service) CreateSubscriptionPayment(ctx context.Context, userID, planID string, method pay.PaymentMethod, clientIP string) (CreatePaymentResult, error) {
 	plan, err := s.client.SubscriptionPlan.Get(ctx, planID)
 	if ent.IsNotFound(err) {
@@ -135,6 +138,12 @@ func (s *Service) CreateSubscriptionPayment(ctx context.Context, userID, planID 
 	}
 	if !plan.IsActive {
 		return CreatePaymentResult{}, appRuntime.NewError(appRuntime.KindInvalidInput, "plan_inactive", "subscription plan is inactive", appRuntime.ErrConflict)
+	}
+	if plan.Price == 0 {
+		return s.settleFreeSubscription(ctx, userID, planID)
+	}
+	if method == pay.PaymentMethodFree {
+		return CreatePaymentResult{}, appRuntime.NewValidationError(appRuntime.FieldError{Field: "method", Reason: "a paid plan requires a payment channel"})
 	}
 	return s.createPayment(ctx, createPaymentInput{UserID: userID, Amount: plan.Price, Currency: "CNY", Method: method, PlanID: plan.ID, Subject: plan.Title, ClientIP: clientIP, Metadata: map[string]json.RawMessage{"type": json.RawMessage(`"subscription"`), "planId": json.RawMessage(fmt.Sprintf("%q", plan.ID))}})
 }
@@ -174,7 +183,7 @@ func (s *Service) QueryPayment(ctx context.Context, outTradeNo string) (PaymentV
 	if err != nil {
 		return PaymentView{}, fmt.Errorf("get payment before query: %w", err)
 	}
-	if current.Method == string(pay.PaymentMethodMock) {
+	if current.Method == string(pay.PaymentMethodFree) || current.Method == string(pay.PaymentMethodMock) {
 		return paymentView(current), nil
 	}
 	provider, _, err := s.resolveProvider(ctx, pay.PaymentMethod(current.Method))
@@ -305,6 +314,10 @@ func (s *Service) Settings(ctx context.Context) (PaymentSettings, error) {
 
 func paymentView(record *ent.Payment) PaymentView {
 	view := PaymentView{ID: record.ID, UserID: record.UserId, OutTradeNo: record.OutTradeNo, TransactionID: record.TransactionId, Method: pay.PaymentMethod(record.Method), Amount: record.Amount, Currency: record.Currency, Status: pay.PaymentState(record.Status), QRCodeURL: record.QrcodeUrl, PayURL: record.PayUrl, CreatedAt: record.CreatedAt}
+	var metadata paymentMetadata
+	if json.Unmarshal([]byte(record.Metadata), &metadata) == nil {
+		view.Type = metadata.Type
+	}
 	if !record.PaidAt.IsZero() {
 		value := record.PaidAt
 		view.PaidAt = &value

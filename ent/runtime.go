@@ -22,6 +22,8 @@ import (
 	"github.com/shuTwT/nex-api/ent/subscription"
 	"github.com/shuTwT/nex-api/ent/subscriptionplan"
 	"github.com/shuTwT/nex-api/ent/systemsetting"
+	"github.com/shuTwT/nex-api/ent/ticket"
+	"github.com/shuTwT/nex-api/ent/ticketmessage"
 	"github.com/shuTwT/nex-api/ent/user"
 )
 
@@ -335,6 +337,28 @@ func init() {
 	systemsettingDescID := systemsettingFields[0].Descriptor()
 	// systemsetting.DefaultID holds the default value on creation for the id field.
 	systemsetting.DefaultID = systemsettingDescID.Default.(func() string)
+	ticketFields := schema.Ticket{}.Fields()
+	_ = ticketFields
+	// ticketDescReference is the schema descriptor for reference field.
+	ticketDescReference := ticketFields[3].Descriptor()
+	// ticket.DefaultReference holds the default value on creation for the reference field.
+	ticket.DefaultReference = ticketDescReference.Default.(string)
+	// ticketDescCreatedAt is the schema descriptor for createdAt field.
+	ticketDescCreatedAt := ticketFields[5].Descriptor()
+	// ticket.DefaultCreatedAt holds the default value on creation for the createdAt field.
+	ticket.DefaultCreatedAt = ticketDescCreatedAt.Default.(func() time.Time)
+	// ticketDescUpdatedAt is the schema descriptor for updatedAt field.
+	ticketDescUpdatedAt := ticketFields[6].Descriptor()
+	// ticket.DefaultUpdatedAt holds the default value on creation for the updatedAt field.
+	ticket.DefaultUpdatedAt = ticketDescUpdatedAt.Default.(func() time.Time)
+	// ticket.UpdateDefaultUpdatedAt holds the default value on update for the updatedAt field.
+	ticket.UpdateDefaultUpdatedAt = ticketDescUpdatedAt.UpdateDefault.(func() time.Time)
+	ticketmessageFields := schema.TicketMessage{}.Fields()
+	_ = ticketmessageFields
+	// ticketmessageDescCreatedAt is the schema descriptor for createdAt field.
+	ticketmessageDescCreatedAt := ticketmessageFields[5].Descriptor()
+	// ticketmessage.DefaultCreatedAt holds the default value on creation for the createdAt field.
+	ticketmessage.DefaultCreatedAt = ticketmessageDescCreatedAt.Default.(func() time.Time)
 	userFields := schema.User{}.Fields()
 	_ = userFields
 	// userDescRole is the schema descriptor for role field.

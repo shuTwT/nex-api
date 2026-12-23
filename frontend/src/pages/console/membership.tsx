@@ -63,28 +63,10 @@ export default function MembershipPage() {
     if (methodsData) setPaymentMethods(["alipay", "wechat", "mock"].filter(method => methodsData.includes(method)));
     setIsLoading(false);
   }
-  async function handlePayment(plan: SubscriptionPlan) {
-    // 免费计划不走支付下单，直接调用后端订阅接口开通
-    if (plan.price === 0) {
-      setIsProcessing(true);
-      try {
-        const result = await api.membership_subscribe_route_post({
-          planId: plan.id,
-        });
-        if (isOk(result)) {
-          toast.success("订阅成功");
-          await loadData();
-        } else toast.error(result.msg || "订阅失败");
-      } catch {
-        toast.error("订阅失败，请重试");
-      } finally {
-        setIsProcessing(false);
-      }
-      return;
-    }
-    if (!paymentMethods.length)
+  function handlePayment(plan: SubscriptionPlan) {
+    if (plan.price !== 0 && !paymentMethods.length)
       return toast.error("暂无可用支付方式，请先在系统设置中配置支付渠道");
-    setPaymentMethod(paymentMethods[0]);
+    setPaymentMethod(plan.price === 0 ? "free" : paymentMethods[0]);
     setPendingPlan(plan);
     setShowPaymentDialog(true);
   }
@@ -99,6 +81,10 @@ export default function MembershipPage() {
       const data = responseData<{ outTradeNo: string }>(result);
       if (isOk(result) && data) {
         setShowPaymentDialog(false);
+        if (method === "free") {
+          navigate("/payment/result?outTradeNo=" + data.outTradeNo);
+          return;
+        }
         toast.success("支付订单已创建");
         navigate(`/payment?outTradeNo=${data.outTradeNo}`);
       } else toast.error(result.msg || "创建支付订单失败");
@@ -193,7 +179,7 @@ export default function MembershipPage() {
                     </Typography.Text>
                   </Typography.Title>
                   <Typography.Paragraph type="secondary">
-                    开通后到账 {plan.totalCredits.toLocaleString()} 积分
+                    开通后到账 {(plan.totalCredits ?? 0).toLocaleString()} 积分
                   </Typography.Paragraph>
                   {[
                     `有效期 ${plan.validityDuration} ${validityUnitLabels[plan.validityUnit]}`,
@@ -223,7 +209,7 @@ export default function MembershipPage() {
                     ) : isCurrentPlan ? (
                       "当前计划"
                     ) : plan.price === 0 ? (
-                      "免费订阅"
+                      "0 元订阅"
                     ) : (
                       "立即订阅"
                     )}
@@ -236,9 +222,9 @@ export default function MembershipPage() {
       </div>
       <Modal
         open={showPaymentDialog}
-        title="选择支付方式"
+        title={pendingPlan?.price === 0 ? "确认 0 元订单" : "选择支付方式"}
         onCancel={() => setShowPaymentDialog(false)}
-        okText="确认支付"
+        okText={pendingPlan?.price === 0 ? "确认支付 ¥0" : "确认支付"}
         cancelText="取消"
         confirmLoading={isProcessing}
         onOk={() => handleConfirmPayment(paymentMethod)}
@@ -253,12 +239,16 @@ export default function MembershipPage() {
             </>
           )}
         </Typography.Paragraph>
-        <PaymentMethodPicker
-          available={paymentMethods}
-          value={paymentMethod}
-          onChange={setPaymentMethod}
-          disabled={isProcessing}
-        />
+        {pendingPlan?.price === 0 ? (
+          <Typography.Text type="secondary">确认后生成 0 元支付订单并开通订阅，无需实际扣款。</Typography.Text>
+        ) : (
+          <PaymentMethodPicker
+            available={paymentMethods}
+            value={paymentMethod}
+            onChange={setPaymentMethod}
+            disabled={isProcessing}
+          />
+        )}
       </Modal>
     </div>
   );

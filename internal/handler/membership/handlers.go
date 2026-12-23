@@ -10,7 +10,6 @@ import (
 	appRuntime "github.com/shuTwT/nex-api/internal/pkg/utils/httpkit"
 	serviceauthz "github.com/shuTwT/nex-api/internal/service/authz"
 	servicemembership "github.com/shuTwT/nex-api/internal/service/membership"
-	"github.com/shuTwT/nex-api/pkg/domain/model"
 )
 
 type Handler struct {
@@ -43,7 +42,6 @@ func RegisterRoutes(r chi.Router, handler *Handler) error {
 	r.Method(http.MethodDelete, "/api/subscription-plans/{id}", admin(http.HandlerFunc(h.deletePlan)))
 	r.Get("/api/membership/plans", h.membershipPlans)
 	r.Method(http.MethodGet, "/api/membership/current", user(http.HandlerFunc(h.currentMembership)))
-	r.Method(http.MethodPost, "/api/membership/subscribe", user(http.HandlerFunc(h.subscribe)))
 	r.Method(http.MethodGet, "/api/redemption-codes", admin(http.HandlerFunc(h.listCodes)))
 	r.Method(http.MethodPost, "/api/redemption-codes", admin(http.HandlerFunc(h.createCodes)))
 	r.Method(http.MethodDelete, "/api/redemption-codes/{id}", admin(http.HandlerFunc(h.deleteCode)))
@@ -108,39 +106,6 @@ func (h *Handler) currentMembership(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	appRuntime.WriteData(w, http.StatusOK, current)
-}
-
-// subscribe handles POST /api/membership/subscribe.
-//
-// @Summary POST /api/membership/subscribe
-// @ID membership_subscribe_route_post
-// @Tags membership
-// @Accept json
-// @Produce json
-// @Param body body model.MembershipSubscribeReq true "request payload"
-// @Security SessionCookie
-// @Success 200 {object} main.SwaggerEnvelope{data=model.SubscriptionResp}
-// @Failure 400 {object} main.SwaggerEnvelope
-// @Failure 401 {object} main.SwaggerEnvelope
-// @Failure 500 {object} main.SwaggerEnvelope
-// @Router /api/membership/subscribe [post]
-func (h *Handler) subscribe(w http.ResponseWriter, r *http.Request) {
-	body, err := appRuntime.DecodeJSONValue[model.MembershipSubscribeReq](r)
-	if err != nil {
-		appRuntime.WriteError(w, r, err)
-		return
-	}
-	principal, err := serviceauthz.RequestPrincipal(r.Context())
-	if err != nil {
-		appRuntime.WriteError(w, r, err)
-		return
-	}
-	subscription, err := h.membership.Subscribe(r.Context(), principal.UserID, body.PlanID)
-	if err != nil {
-		appRuntime.WriteError(w, r, err)
-		return
-	}
-	appRuntime.WriteData(w, http.StatusCreated, subscription)
 }
 
 func planFilter(r *http.Request) (servicemembership.PlanListFilter, error) {

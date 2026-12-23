@@ -374,18 +374,6 @@
       "id": "membership/plans"
     },
     {
-      "path": "/api/membership/subscribe",
-      "handlers": [
-        {
-          "method": "POST",
-          "auth": "user",
-          "mediaType": "application/json",
-          "responseClass": "json"
-        }
-      ],
-      "id": "membership/subscribe"
-    },
-    {
       "path": "/api/payment/:outTradeNo/cancel",
       "handlers": [
         {
@@ -950,6 +938,48 @@
         }
       ],
       "id": "v1/[alias]"
+    },
+    {
+      "path": "/api/tickets",
+      "handlers": [
+        {
+          "method": "GET",
+          "auth": "user",
+          "mediaType": "application/json",
+          "responseClass": "json"
+        },
+        {
+          "method": "POST",
+          "auth": "user",
+          "mediaType": "application/json",
+          "responseClass": "json"
+        }
+      ],
+      "id": "tickets"
+    },
+    {
+      "path": "/api/tickets/:id",
+      "handlers": [
+        {
+          "method": "GET",
+          "auth": "user",
+          "mediaType": "application/json",
+          "responseClass": "json"
+        }
+      ],
+      "id": "tickets/[id]"
+    },
+    {
+      "path": "/api/tickets/:id/events",
+      "handlers": [
+        {
+          "method": "POST",
+          "auth": "user",
+          "mediaType": "application/json",
+          "responseClass": "json"
+        }
+      ],
+      "id": "tickets/[id]/events"
     }
   ]
 }

@@ -41,55 +41,6 @@ type fixedClock struct{ now time.Time }
 
 func (c fixedClock) Now() time.Time { return c.now }
 
-func TestMembershipService_subscribe_concurrentlyLeavesOneActiveSubscription(t *testing.T) {
-	client, now := newMembershipClient(t)
-	seedMembershipUser(t, client, "user-1", 100)
-	seedPlan(t, client, "plan-1", "Starter", 25, 1, "month")
-	service, err := NewMembershipService(client, fixedClock{now})
-	if err != nil {
-		t.Fatal(err)
-	}
-	const attempts = 12
-	errs := make(chan error, attempts)
-	var wg sync.WaitGroup
-	for range attempts {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			_, err := service.Subscribe(context.Background(), "user-1", "plan-1")
-			errs <- err
-		}()
-	}
-	wg.Wait()
-	close(errs)
-	for err := range errs {
-		if err != nil {
-			t.Fatalf("concurrent subscribe: %v", err)
-		}
-	}
-	active, err := client.Subscription.Query().Where(subscription.UserId("user-1"), subscription.IsActive(true)).Count(context.Background())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if active != 1 {
-		t.Fatalf("active subscriptions = %d", active)
-	}
-	user, err := client.User.Get(context.Background(), "user-1")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if user.Credits != 100+attempts*25 {
-		t.Fatalf("credits = %d", user.Credits)
-	}
-	audits, err := client.AuditLog.Query().Count(context.Background())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if audits != attempts {
-		t.Fatalf("audit events = %d", audits)
-	}
-}
-
 func TestRedemptionService_redeem_concurrentlyClaimsCodeOnce(t *testing.T) {
 	client, now := newMembershipClient(t)
 	seedMembershipUser(t, client, "user-1", 100)

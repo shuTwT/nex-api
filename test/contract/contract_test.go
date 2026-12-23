@@ -10,8 +10,8 @@ import (
 )
 
 const (
-	wantRoutes   = 66
-	wantHandlers = 91
+	wantRoutes   = 68
+	wantHandlers = 94
 )
 
 type manifestDocument struct {

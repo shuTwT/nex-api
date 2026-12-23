@@ -2162,51 +2162,6 @@ paths:
       summary: GET /api/membership/plans
       tags:
         - membership
-  /api/membership/subscribe:
-    post:
-      operationId: membership_subscribe_route_post
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/model.MembershipSubscribeReq"
-        description: request payload
-        required: true
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: "#/components/schemas/main.SwaggerEnvelope"
-                  - properties:
-                      data:
-                        $ref: "#/components/schemas/model.SubscriptionResp"
-                    type: object
-        "400":
-          description: Bad Request
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/main.SwaggerEnvelope"
-        "401":
-          description: Unauthorized
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/main.SwaggerEnvelope"
-        "500":
-          description: Internal Server Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/main.SwaggerEnvelope"
-      security:
-        - SessionCookie: []
-      summary: POST /api/membership/subscribe
-      tags:
-        - membership
   "/api/payment/{outTradeNo}":
     get:
       operationId: payment_outtradeno_route_get
@@ -4315,6 +4270,134 @@ paths:
       summary: GET /api/system/initialized
       tags:
         - system
+  /api/tickets:
+    get:
+      operationId: tickets_list
+      parameters:
+        - description: Page number
+          in: query
+          name: page
+          schema:
+            type: integer
+        - description: Subject, requester, reference or ticket number
+          in: query
+          name: search
+          schema:
+            type: string
+        - description: Ticket status
+          in: query
+          name: status
+          schema:
+            type: string
+        - description: Ticket category
+          in: query
+          name: category
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/main.SwaggerEnvelope"
+                  - properties:
+                      data:
+                        $ref: "#/components/schemas/model.TicketPage"
+                    type: object
+      security:
+        - SessionCookie: []
+      summary: List tickets
+      tags:
+        - tickets
+    post:
+      operationId: tickets_create
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/model.TicketCreateReq"
+        description: Issue details
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/main.SwaggerEnvelope"
+                  - properties:
+                      data:
+                        $ref: "#/components/schemas/model.TicketResp"
+                    type: object
+      security:
+        - SessionCookie: []
+      summary: Create ticket
+      tags:
+        - tickets
+  "/api/tickets/{id}":
+    get:
+      operationId: tickets_get
+      parameters:
+        - description: Ticket number
+          in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/main.SwaggerEnvelope"
+                  - properties:
+                      data:
+                        $ref: "#/components/schemas/model.TicketResp"
+                    type: object
+      security:
+        - SessionCookie: []
+      summary: Get ticket with conversation
+      tags:
+        - tickets
+  "/api/tickets/{id}/events":
+    post:
+      operationId: tickets_event
+      parameters:
+        - description: Ticket number
+          in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/model.TicketEventReq"
+        description: Action and message
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/main.SwaggerEnvelope"
+                  - properties:
+                      data:
+                        $ref: "#/components/schemas/model.TicketResp"
+                    type: object
+      security:
+        - SessionCookie: []
+      summary: Reply, close or reopen a ticket
+      tags:
+        - tickets
   /api/tokens:
     get:
       operationId: tokens_route_get
@@ -5934,11 +6017,6 @@ components:
         name:
           type: string
       type: object
-    model.MembershipSubscribeReq:
-      properties:
-        planId:
-          type: string
-      type: object
     model.PasswordUpdateReq:
       properties:
         currentPassword:
@@ -5986,6 +6064,8 @@ components:
         status:
           $ref: "#/components/schemas/pay.PaymentState"
         transactionId:
+          type: string
+        type:
           type: string
         userId:
           type: string
@@ -6370,6 +6450,73 @@ components:
             $ref: "#/components/schemas/model.SystemSettingUpdateDTO"
           type: array
       type: object
+    model.TicketCreateReq:
+      properties:
+        body:
+          type: string
+        category:
+          type: string
+        reference:
+          type: string
+        subject:
+          type: string
+      type: object
+    model.TicketEvent:
+      properties:
+        action:
+          type: string
+        body:
+          type: string
+        createdAt:
+          type: string
+        id:
+          type: integer
+        staff:
+          type: boolean
+      type: object
+    model.TicketEventReq:
+      properties:
+        action:
+          type: string
+        body:
+          type: string
+      type: object
+    model.TicketPage:
+      properties:
+        counts:
+          additionalProperties:
+            type: integer
+          type: object
+        list:
+          items:
+            $ref: "#/components/schemas/model.TicketResp"
+          type: array
+        total:
+          type: integer
+      type: object
+    model.TicketResp:
+      properties:
+        category:
+          type: string
+        createdAt:
+          type: string
+        id:
+          type: integer
+        messages:
+          items:
+            $ref: "#/components/schemas/model.TicketEvent"
+          type: array
+        owner:
+          type: string
+        reference:
+          type: string
+        status:
+          type: string
+        subject:
+          type: string
+        updatedAt:
+          type: string
+      type: object
     model.TokenCreateReq:
       properties:
         expiresAt:
@@ -6588,11 +6735,13 @@ components:
         - wechat
         - alipay
         - mock
+        - free
       type: string
       x-enum-varnames:
         - PaymentMethodWeChat
         - PaymentMethodAlipay
         - PaymentMethodMock
+        - PaymentMethodFree
     pay.PaymentState:
       enum:
         - pending

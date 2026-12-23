@@ -7,6 +7,7 @@ import (
 )
 
 type PaymentResp struct {
+	Type          string            `json:"type,omitempty"`
 	ID            string            `json:"id"`
 	UserID        string            `json:"userId"`
 	OutTradeNo    string            `json:"outTradeNo"`

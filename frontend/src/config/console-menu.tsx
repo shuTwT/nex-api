@@ -8,6 +8,8 @@ import {
   Key,
   Sliders,
   User,
+  Wallet,
+  Ticket as TicketIcon,
   CreditCard,
   Megaphone,
   Ticket,
@@ -33,6 +35,18 @@ export const consoleMenuItems: MenuItem[] = [
     name: "个人中心",
     icon: User,
     href: "/console/personal",
+    adminOnly: false,
+  },
+  {
+    name: "工单中心",
+    icon: TicketIcon,
+    href: "/console/tickets",
+    adminOnly: false,
+  },
+  {
+    name: "钱包",
+    icon: Wallet,
+    href: "/console/wallet",
     adminOnly: false,
   },
   {

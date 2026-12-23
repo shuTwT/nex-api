@@ -75,7 +75,7 @@ export default function PricingPage() {
                 </CardHeader>
                 <CardContent className="flex flex-col gap-2">
                   <p className="text-3xl font-semibold">¥{plan.price.toLocaleString()}</p>
-                  <p>开通后到账 {plan.totalCredits.toLocaleString()} 积分</p>
+                  <p>开通后到账 {(plan.totalCredits ?? 0).toLocaleString()} 积分</p>
                 </CardContent>
                 <CardFooter>
                   <Button asChild variant="outline">
@@ -100,7 +100,7 @@ export default function PricingPage() {
         {isAuthenticated && (
           <div className="flex gap-3">
             <Button asChild>
-              <Link to="/console/personal">充值或兑换</Link>
+              <Link to="/console/wallet">充值或兑换</Link>
             </Button>
             <Button variant="outline" asChild>
               <Link to="/console/usage">查看用量</Link>

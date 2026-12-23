@@ -336,3 +336,54 @@ func TestEpayOrderUsesGatewayMetadataAndShortTradeNo(t *testing.T) {
 		t.Fatalf("metadata = %v", metadata)
 	}
 }
+
+func TestZeroPriceSubscriptionSettlesOnceWithoutProvider(t *testing.T) {
+	ctx := t.Context()
+	db := newPaymentTestClient(t)
+	s, err := NewService(db, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan := db.SubscriptionPlan.Create().SetTitle("Free").SetPrice(0).SetTotalCredits(25).SetValidityDuration(1).SetValidityUnit("month").SetIsActive(true).SaveX(ctx)
+	const attempts = 6
+	results := make(chan CreatePaymentResult, attempts)
+	for range attempts {
+		go func() {
+			result, err := s.CreateSubscriptionPayment(ctx, "u-1", plan.ID, pay.PaymentMethodFree, "")
+			if err != nil && !strings.Contains(err.Error(), "already active") {
+				t.Errorf("order: %v", err)
+			}
+			results <- result
+		}()
+	}
+	var order CreatePaymentResult
+	for range attempts {
+		if result := <-results; result.Success {
+			order = result
+		}
+	}
+	view, err := s.QueryPayment(ctx, order.OutTradeNo)
+	if err != nil || view.Method != pay.PaymentMethodFree || view.Amount != 0 || view.Status != pay.PaymentStatePaid || view.PaidAt == nil || view.Type != "subscription" {
+		t.Fatalf("payment: %+v, %v", view, err)
+	}
+	sub := db.Subscription.Query().OnlyX(ctx)
+	if sub.PaymentId != order.PaymentID || !sub.IsActive || sub.PlanId != plan.ID || db.User.GetX(ctx, "u-1").Credits != 1025 || db.Payment.Query().CountX(ctx) != 1 {
+		t.Fatalf("unexpected subscription or repeated grant: %+v", sub)
+	}
+}
+
+func TestPaidPlanRequiresChannel(t *testing.T) {
+	ctx := t.Context()
+	db := newPaymentTestClient(t)
+	s, err := NewService(db, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan := db.SubscriptionPlan.Create().SetTitle("Paid").SetPrice(10).SetTotalCredits(25).SetValidityDuration(1).SetValidityUnit("month").SetIsActive(true).SaveX(ctx)
+	if _, err := s.CreateSubscriptionPayment(ctx, "u-1", plan.ID, pay.PaymentMethodFree, ""); err == nil {
+		t.Fatal("expected a payment channel to be required")
+	}
+	if db.Payment.Query().ExistX(ctx) || db.Subscription.Query().ExistX(ctx) || db.User.GetX(ctx, "u-1").Credits != 1000 {
+		t.Fatal("unexpected payment or grant")
+	}
+}
