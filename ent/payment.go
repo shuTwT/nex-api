@@ -23,6 +23,8 @@ type Payment struct {
 	UserId string `json:"userId,omitempty"`
 	// OutTradeNo holds the value of the "outTradeNo" field.
 	OutTradeNo string `json:"outTradeNo,omitempty"`
+	// ConfirmationId holds the value of the "confirmationId" field.
+	ConfirmationId string `json:"-"`
 	// TransactionId holds the value of the "transactionId" field.
 	TransactionId string `json:"transactionId,omitempty"`
 	// Method holds the value of the "method" field.
@@ -105,7 +107,7 @@ func (*Payment) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullFloat64)
 		case payment.FieldCallbackVersion:
 			values[i] = new(sql.NullInt64)
-		case payment.FieldID, payment.FieldUserId, payment.FieldOutTradeNo, payment.FieldTransactionId, payment.FieldMethod, payment.FieldCurrency, payment.FieldStatus, payment.FieldQrcodeUrl, payment.FieldPayUrl, payment.FieldNotifyUrl, payment.FieldMetadata, payment.FieldCallbackKey:
+		case payment.FieldID, payment.FieldUserId, payment.FieldOutTradeNo, payment.FieldConfirmationId, payment.FieldTransactionId, payment.FieldMethod, payment.FieldCurrency, payment.FieldStatus, payment.FieldQrcodeUrl, payment.FieldPayUrl, payment.FieldNotifyUrl, payment.FieldMetadata, payment.FieldCallbackKey:
 			values[i] = new(sql.NullString)
 		case payment.FieldPaidAt, payment.FieldExpiredAt, payment.FieldCancelledAt, payment.FieldCallbackProcessedAt, payment.FieldCreatedAt, payment.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -141,6 +143,12 @@ func (_m *Payment) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field outTradeNo", values[i])
 			} else if value.Valid {
 				_m.OutTradeNo = value.String
+			}
+		case payment.FieldConfirmationId:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field confirmationId", values[i])
+			} else if value.Valid {
+				_m.ConfirmationId = value.String
 			}
 		case payment.FieldTransactionId:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -295,6 +303,9 @@ func (_m *Payment) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("outTradeNo=")
 	builder.WriteString(_m.OutTradeNo)
+	builder.WriteString(", ")
+	builder.WriteString("confirmationId=")
+	builder.WriteString(_m.ConfirmationId)
 	builder.WriteString(", ")
 	builder.WriteString("transactionId=")
 	builder.WriteString(_m.TransactionId)

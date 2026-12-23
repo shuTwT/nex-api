@@ -23,6 +23,7 @@ import (
 	"github.com/shuTwT/nex-api/ent/creditallocation"
 	"github.com/shuTwT/nex-api/ent/creditledger"
 	"github.com/shuTwT/nex-api/ent/payment"
+	"github.com/shuTwT/nex-api/ent/paymentprofile"
 	"github.com/shuTwT/nex-api/ent/predicate"
 	"github.com/shuTwT/nex-api/ent/redemptioncode"
 	"github.com/shuTwT/nex-api/ent/scheduledjob"
@@ -57,6 +58,7 @@ const (
 	TypeCreditAllocation  = "CreditAllocation"
 	TypeCreditLedger      = "CreditLedger"
 	TypePayment           = "Payment"
+	TypePaymentProfile    = "PaymentProfile"
 	TypeRedemptionCode    = "RedemptionCode"
 	TypeScheduledJob      = "ScheduledJob"
 	TypeSession           = "Session"
@@ -10152,6 +10154,7 @@ type PaymentMutation struct {
 	typ                 string
 	id                  *string
 	outTradeNo          *string
+	confirmationId      *string
 	transactionId       *string
 	method              *string
 	amount              *float64
@@ -10355,6 +10358,55 @@ func (m *PaymentMutation) OldOutTradeNo(ctx context.Context) (v string, err erro
 // ResetOutTradeNo resets all changes to the "outTradeNo" field.
 func (m *PaymentMutation) ResetOutTradeNo() {
 	m.outTradeNo = nil
+}
+
+// SetConfirmationId sets the "confirmationId" field.
+func (m *PaymentMutation) SetConfirmationId(s string) {
+	m.confirmationId = &s
+}
+
+// ConfirmationId returns the value of the "confirmationId" field in the mutation.
+func (m *PaymentMutation) ConfirmationId() (r string, exists bool) {
+	v := m.confirmationId
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldConfirmationId returns the old "confirmationId" field's value of the Payment entity.
+// If the Payment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentMutation) OldConfirmationId(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldConfirmationId is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldConfirmationId requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldConfirmationId: %w", err)
+	}
+	return oldValue.ConfirmationId, nil
+}
+
+// ClearConfirmationId clears the value of the "confirmationId" field.
+func (m *PaymentMutation) ClearConfirmationId() {
+	m.confirmationId = nil
+	m.clearedFields[payment.FieldConfirmationId] = struct{}{}
+}
+
+// ConfirmationIdCleared returns if the "confirmationId" field was cleared in this mutation.
+func (m *PaymentMutation) ConfirmationIdCleared() bool {
+	_, ok := m.clearedFields[payment.FieldConfirmationId]
+	return ok
+}
+
+// ResetConfirmationId resets all changes to the "confirmationId" field.
+func (m *PaymentMutation) ResetConfirmationId() {
+	m.confirmationId = nil
+	delete(m.clearedFields, payment.FieldConfirmationId)
 }
 
 // SetTransactionId sets the "transactionId" field.
@@ -11252,12 +11304,15 @@ func (m *PaymentMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *PaymentMutation) Fields() []string {
-	fields := make([]string, 0, 19)
+	fields := make([]string, 0, 20)
 	if m.user != nil {
 		fields = append(fields, payment.FieldUserId)
 	}
 	if m.outTradeNo != nil {
 		fields = append(fields, payment.FieldOutTradeNo)
+	}
+	if m.confirmationId != nil {
+		fields = append(fields, payment.FieldConfirmationId)
 	}
 	if m.transactionId != nil {
 		fields = append(fields, payment.FieldTransactionId)
@@ -11322,6 +11377,8 @@ func (m *PaymentMutation) Field(name string) (ent.Value, bool) {
 		return m.UserId()
 	case payment.FieldOutTradeNo:
 		return m.OutTradeNo()
+	case payment.FieldConfirmationId:
+		return m.ConfirmationId()
 	case payment.FieldTransactionId:
 		return m.TransactionId()
 	case payment.FieldMethod:
@@ -11369,6 +11426,8 @@ func (m *PaymentMutation) OldField(ctx context.Context, name string) (ent.Value,
 		return m.OldUserId(ctx)
 	case payment.FieldOutTradeNo:
 		return m.OldOutTradeNo(ctx)
+	case payment.FieldConfirmationId:
+		return m.OldConfirmationId(ctx)
 	case payment.FieldTransactionId:
 		return m.OldTransactionId(ctx)
 	case payment.FieldMethod:
@@ -11425,6 +11484,13 @@ func (m *PaymentMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetOutTradeNo(v)
+		return nil
+	case payment.FieldConfirmationId:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetConfirmationId(v)
 		return nil
 	case payment.FieldTransactionId:
 		v, ok := value.(string)
@@ -11602,6 +11668,9 @@ func (m *PaymentMutation) AddField(name string, value ent.Value) error {
 // mutation.
 func (m *PaymentMutation) ClearedFields() []string {
 	var fields []string
+	if m.FieldCleared(payment.FieldConfirmationId) {
+		fields = append(fields, payment.FieldConfirmationId)
+	}
 	if m.FieldCleared(payment.FieldTransactionId) {
 		fields = append(fields, payment.FieldTransactionId)
 	}
@@ -11646,6 +11715,9 @@ func (m *PaymentMutation) FieldCleared(name string) bool {
 // error if the field is not defined in the schema.
 func (m *PaymentMutation) ClearField(name string) error {
 	switch name {
+	case payment.FieldConfirmationId:
+		m.ClearConfirmationId()
+		return nil
 	case payment.FieldTransactionId:
 		m.ClearTransactionId()
 		return nil
@@ -11689,6 +11761,9 @@ func (m *PaymentMutation) ResetField(name string) error {
 		return nil
 	case payment.FieldOutTradeNo:
 		m.ResetOutTradeNo()
+		return nil
+	case payment.FieldConfirmationId:
+		m.ResetConfirmationId()
 		return nil
 	case payment.FieldTransactionId:
 		m.ResetTransactionId()
@@ -11837,6 +11912,392 @@ func (m *PaymentMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown Payment edge %s", name)
 }
 
+// PaymentProfileMutation represents an operation that mutates the PaymentProfile nodes in the graph.
+type PaymentProfileMutation struct {
+	config
+	op            Op
+	typ           string
+	id            *string
+	method        *string
+	_config       *string
+	clearedFields map[string]struct{}
+	done          bool
+	oldValue      func(context.Context) (*PaymentProfile, error)
+	predicates    []predicate.PaymentProfile
+}
+
+var _ ent.Mutation = (*PaymentProfileMutation)(nil)
+
+// paymentprofileOption allows management of the mutation configuration using functional options.
+type paymentprofileOption func(*PaymentProfileMutation)
+
+// newPaymentProfileMutation creates new mutation for the PaymentProfile entity.
+func newPaymentProfileMutation(c config, op Op, opts ...paymentprofileOption) *PaymentProfileMutation {
+	m := &PaymentProfileMutation{
+		config:        c,
+		op:            op,
+		typ:           TypePaymentProfile,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withPaymentProfileID sets the ID field of the mutation.
+func withPaymentProfileID(id string) paymentprofileOption {
+	return func(m *PaymentProfileMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *PaymentProfile
+		)
+		m.oldValue = func(ctx context.Context) (*PaymentProfile, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().PaymentProfile.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withPaymentProfile sets the old PaymentProfile of the mutation.
+func withPaymentProfile(node *PaymentProfile) paymentprofileOption {
+	return func(m *PaymentProfileMutation) {
+		m.oldValue = func(context.Context) (*PaymentProfile, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m PaymentProfileMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m PaymentProfileMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of PaymentProfile entities.
+func (m *PaymentProfileMutation) SetID(id string) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *PaymentProfileMutation) ID() (id string, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *PaymentProfileMutation) IDs(ctx context.Context) ([]string, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []string{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().PaymentProfile.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetMethod sets the "method" field.
+func (m *PaymentProfileMutation) SetMethod(s string) {
+	m.method = &s
+}
+
+// Method returns the value of the "method" field in the mutation.
+func (m *PaymentProfileMutation) Method() (r string, exists bool) {
+	v := m.method
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMethod returns the old "method" field's value of the PaymentProfile entity.
+// If the PaymentProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentProfileMutation) OldMethod(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMethod is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMethod requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMethod: %w", err)
+	}
+	return oldValue.Method, nil
+}
+
+// ResetMethod resets all changes to the "method" field.
+func (m *PaymentProfileMutation) ResetMethod() {
+	m.method = nil
+}
+
+// SetConfig sets the "config" field.
+func (m *PaymentProfileMutation) SetConfig(s string) {
+	m._config = &s
+}
+
+// Config returns the value of the "config" field in the mutation.
+func (m *PaymentProfileMutation) Config() (r string, exists bool) {
+	v := m._config
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldConfig returns the old "config" field's value of the PaymentProfile entity.
+// If the PaymentProfile object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentProfileMutation) OldConfig(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldConfig is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldConfig requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldConfig: %w", err)
+	}
+	return oldValue.Config, nil
+}
+
+// ResetConfig resets all changes to the "config" field.
+func (m *PaymentProfileMutation) ResetConfig() {
+	m._config = nil
+}
+
+// Where appends a list predicates to the PaymentProfileMutation builder.
+func (m *PaymentProfileMutation) Where(ps ...predicate.PaymentProfile) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the PaymentProfileMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *PaymentProfileMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.PaymentProfile, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *PaymentProfileMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *PaymentProfileMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (PaymentProfile).
+func (m *PaymentProfileMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *PaymentProfileMutation) Fields() []string {
+	fields := make([]string, 0, 2)
+	if m.method != nil {
+		fields = append(fields, paymentprofile.FieldMethod)
+	}
+	if m._config != nil {
+		fields = append(fields, paymentprofile.FieldConfig)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *PaymentProfileMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case paymentprofile.FieldMethod:
+		return m.Method()
+	case paymentprofile.FieldConfig:
+		return m.Config()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *PaymentProfileMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case paymentprofile.FieldMethod:
+		return m.OldMethod(ctx)
+	case paymentprofile.FieldConfig:
+		return m.OldConfig(ctx)
+	}
+	return nil, fmt.Errorf("unknown PaymentProfile field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *PaymentProfileMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case paymentprofile.FieldMethod:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMethod(v)
+		return nil
+	case paymentprofile.FieldConfig:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetConfig(v)
+		return nil
+	}
+	return fmt.Errorf("unknown PaymentProfile field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *PaymentProfileMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *PaymentProfileMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *PaymentProfileMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown PaymentProfile numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *PaymentProfileMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *PaymentProfileMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *PaymentProfileMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown PaymentProfile nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *PaymentProfileMutation) ResetField(name string) error {
+	switch name {
+	case paymentprofile.FieldMethod:
+		m.ResetMethod()
+		return nil
+	case paymentprofile.FieldConfig:
+		m.ResetConfig()
+		return nil
+	}
+	return fmt.Errorf("unknown PaymentProfile field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *PaymentProfileMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *PaymentProfileMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *PaymentProfileMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *PaymentProfileMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *PaymentProfileMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *PaymentProfileMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *PaymentProfileMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown PaymentProfile unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *PaymentProfileMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown PaymentProfile edge %s", name)
+}
+
 // RedemptionCodeMutation represents an operation that mutates the RedemptionCode nodes in the graph.
 type RedemptionCodeMutation struct {
 	config
@@ -11846,6 +12307,7 @@ type RedemptionCodeMutation struct {
 	code          *string
 	_type         *string
 	planId        *string
+	planSnapshot  *string
 	planName      *string
 	credits       *int
 	addcredits    *int
@@ -12086,6 +12548,55 @@ func (m *RedemptionCodeMutation) PlanIdCleared() bool {
 func (m *RedemptionCodeMutation) ResetPlanId() {
 	m.planId = nil
 	delete(m.clearedFields, redemptioncode.FieldPlanId)
+}
+
+// SetPlanSnapshot sets the "planSnapshot" field.
+func (m *RedemptionCodeMutation) SetPlanSnapshot(s string) {
+	m.planSnapshot = &s
+}
+
+// PlanSnapshot returns the value of the "planSnapshot" field in the mutation.
+func (m *RedemptionCodeMutation) PlanSnapshot() (r string, exists bool) {
+	v := m.planSnapshot
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPlanSnapshot returns the old "planSnapshot" field's value of the RedemptionCode entity.
+// If the RedemptionCode object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RedemptionCodeMutation) OldPlanSnapshot(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPlanSnapshot is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPlanSnapshot requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPlanSnapshot: %w", err)
+	}
+	return oldValue.PlanSnapshot, nil
+}
+
+// ClearPlanSnapshot clears the value of the "planSnapshot" field.
+func (m *RedemptionCodeMutation) ClearPlanSnapshot() {
+	m.planSnapshot = nil
+	m.clearedFields[redemptioncode.FieldPlanSnapshot] = struct{}{}
+}
+
+// PlanSnapshotCleared returns if the "planSnapshot" field was cleared in this mutation.
+func (m *RedemptionCodeMutation) PlanSnapshotCleared() bool {
+	_, ok := m.clearedFields[redemptioncode.FieldPlanSnapshot]
+	return ok
+}
+
+// ResetPlanSnapshot resets all changes to the "planSnapshot" field.
+func (m *RedemptionCodeMutation) ResetPlanSnapshot() {
+	m.planSnapshot = nil
+	delete(m.clearedFields, redemptioncode.FieldPlanSnapshot)
 }
 
 // SetPlanName sets the "planName" field.
@@ -12581,7 +13092,7 @@ func (m *RedemptionCodeMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *RedemptionCodeMutation) Fields() []string {
-	fields := make([]string, 0, 13)
+	fields := make([]string, 0, 14)
 	if m.code != nil {
 		fields = append(fields, redemptioncode.FieldCode)
 	}
@@ -12590,6 +13101,9 @@ func (m *RedemptionCodeMutation) Fields() []string {
 	}
 	if m.planId != nil {
 		fields = append(fields, redemptioncode.FieldPlanId)
+	}
+	if m.planSnapshot != nil {
+		fields = append(fields, redemptioncode.FieldPlanSnapshot)
 	}
 	if m.planName != nil {
 		fields = append(fields, redemptioncode.FieldPlanName)
@@ -12635,6 +13149,8 @@ func (m *RedemptionCodeMutation) Field(name string) (ent.Value, bool) {
 		return m.GetType()
 	case redemptioncode.FieldPlanId:
 		return m.PlanId()
+	case redemptioncode.FieldPlanSnapshot:
+		return m.PlanSnapshot()
 	case redemptioncode.FieldPlanName:
 		return m.PlanName()
 	case redemptioncode.FieldCredits:
@@ -12670,6 +13186,8 @@ func (m *RedemptionCodeMutation) OldField(ctx context.Context, name string) (ent
 		return m.OldType(ctx)
 	case redemptioncode.FieldPlanId:
 		return m.OldPlanId(ctx)
+	case redemptioncode.FieldPlanSnapshot:
+		return m.OldPlanSnapshot(ctx)
 	case redemptioncode.FieldPlanName:
 		return m.OldPlanName(ctx)
 	case redemptioncode.FieldCredits:
@@ -12719,6 +13237,13 @@ func (m *RedemptionCodeMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetPlanId(v)
+		return nil
+	case redemptioncode.FieldPlanSnapshot:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPlanSnapshot(v)
 		return nil
 	case redemptioncode.FieldPlanName:
 		v, ok := value.(string)
@@ -12838,6 +13363,9 @@ func (m *RedemptionCodeMutation) ClearedFields() []string {
 	if m.FieldCleared(redemptioncode.FieldPlanId) {
 		fields = append(fields, redemptioncode.FieldPlanId)
 	}
+	if m.FieldCleared(redemptioncode.FieldPlanSnapshot) {
+		fields = append(fields, redemptioncode.FieldPlanSnapshot)
+	}
 	if m.FieldCleared(redemptioncode.FieldPlanName) {
 		fields = append(fields, redemptioncode.FieldPlanName)
 	}
@@ -12873,6 +13401,9 @@ func (m *RedemptionCodeMutation) ClearField(name string) error {
 	case redemptioncode.FieldPlanId:
 		m.ClearPlanId()
 		return nil
+	case redemptioncode.FieldPlanSnapshot:
+		m.ClearPlanSnapshot()
+		return nil
 	case redemptioncode.FieldPlanName:
 		m.ClearPlanName()
 		return nil
@@ -12907,6 +13438,9 @@ func (m *RedemptionCodeMutation) ResetField(name string) error {
 		return nil
 	case redemptioncode.FieldPlanId:
 		m.ResetPlanId()
+		return nil
+	case redemptioncode.FieldPlanSnapshot:
+		m.ResetPlanSnapshot()
 		return nil
 	case redemptioncode.FieldPlanName:
 		m.ResetPlanName()

@@ -21,8 +21,9 @@ type TaskFunc func(context.Context) error
 var ErrNotStarted = errors.New("schedule: scheduler is not running")
 
 const (
-	TaskKeyStatsSync      = "stats_sync"
-	TaskKeyExpirePayments = "expire_payments"
+	TaskKeyCreditReconcile = "credit_reconcile"
+	TaskKeyStatsSync       = "stats_sync"
+	TaskKeyExpirePayments  = "expire_payments"
 )
 
 type TaskDescriptor struct {

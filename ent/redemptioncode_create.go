@@ -46,6 +46,20 @@ func (_c *RedemptionCodeCreate) SetNillablePlanId(v *string) *RedemptionCodeCrea
 	return _c
 }
 
+// SetPlanSnapshot sets the "planSnapshot" field.
+func (_c *RedemptionCodeCreate) SetPlanSnapshot(v string) *RedemptionCodeCreate {
+	_c.mutation.SetPlanSnapshot(v)
+	return _c
+}
+
+// SetNillablePlanSnapshot sets the "planSnapshot" field if the given value is not nil.
+func (_c *RedemptionCodeCreate) SetNillablePlanSnapshot(v *string) *RedemptionCodeCreate {
+	if v != nil {
+		_c.SetPlanSnapshot(*v)
+	}
+	return _c
+}
+
 // SetPlanName sets the "planName" field.
 func (_c *RedemptionCodeCreate) SetPlanName(v string) *RedemptionCodeCreate {
 	_c.mutation.SetPlanName(v)
@@ -311,6 +325,10 @@ func (_c *RedemptionCodeCreate) createSpec() (*RedemptionCode, *sqlgraph.CreateS
 	if value, ok := _c.mutation.PlanId(); ok {
 		_spec.SetField(redemptioncode.FieldPlanId, field.TypeString, value)
 		_node.PlanId = value
+	}
+	if value, ok := _c.mutation.PlanSnapshot(); ok {
+		_spec.SetField(redemptioncode.FieldPlanSnapshot, field.TypeString, value)
+		_node.PlanSnapshot = value
 	}
 	if value, ok := _c.mutation.PlanName(); ok {
 		_spec.SetField(redemptioncode.FieldPlanName, field.TypeString, value)

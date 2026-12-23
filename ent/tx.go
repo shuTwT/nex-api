@@ -36,6 +36,8 @@ type Tx struct {
 	CreditLedger *CreditLedgerClient
 	// Payment is the client for interacting with the Payment builders.
 	Payment *PaymentClient
+	// PaymentProfile is the client for interacting with the PaymentProfile builders.
+	PaymentProfile *PaymentProfileClient
 	// RedemptionCode is the client for interacting with the RedemptionCode builders.
 	RedemptionCode *RedemptionCodeClient
 	// ScheduledJob is the client for interacting with the ScheduledJob builders.
@@ -199,6 +201,7 @@ func (tx *Tx) init() {
 	tx.CreditAllocation = NewCreditAllocationClient(tx.config)
 	tx.CreditLedger = NewCreditLedgerClient(tx.config)
 	tx.Payment = NewPaymentClient(tx.config)
+	tx.PaymentProfile = NewPaymentProfileClient(tx.config)
 	tx.RedemptionCode = NewRedemptionCodeClient(tx.config)
 	tx.ScheduledJob = NewScheduledJobClient(tx.config)
 	tx.Session = NewSessionClient(tx.config)

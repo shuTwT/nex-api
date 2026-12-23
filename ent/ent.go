@@ -24,6 +24,7 @@ import (
 	"github.com/shuTwT/nex-api/ent/creditallocation"
 	"github.com/shuTwT/nex-api/ent/creditledger"
 	"github.com/shuTwT/nex-api/ent/payment"
+	"github.com/shuTwT/nex-api/ent/paymentprofile"
 	"github.com/shuTwT/nex-api/ent/redemptioncode"
 	"github.com/shuTwT/nex-api/ent/scheduledjob"
 	"github.com/shuTwT/nex-api/ent/session"
@@ -106,6 +107,7 @@ func checkColumn(t, c string) error {
 			creditallocation.Table:  creditallocation.ValidColumn,
 			creditledger.Table:      creditledger.ValidColumn,
 			payment.Table:           payment.ValidColumn,
+			paymentprofile.Table:    paymentprofile.ValidColumn,
 			redemptioncode.Table:    redemptioncode.ValidColumn,
 			scheduledjob.Table:      scheduledjob.ValidColumn,
 			session.Table:           session.ValidColumn,

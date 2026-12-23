@@ -9,6 +9,7 @@ import (
 	"github.com/shuTwT/nex-api/internal/infra/config"
 	"github.com/shuTwT/nex-api/internal/infra/database"
 	"github.com/shuTwT/nex-api/internal/infra/database/dbversion"
+	"github.com/shuTwT/nex-api/internal/service/membership"
 )
 
 func TestEntDatabaseMigrations(t *testing.T) {
@@ -40,8 +41,11 @@ func TestEntDatabaseMigrations(t *testing.T) {
 				}
 			}
 			wantRevisions := 1
-			if kind != "new" {
-				wantRevisions++
+			if kind != "new" && kind != "unversioned" {
+				if _, err := raw.Exec(`DROP TABLE PaymentProfile; DROP INDEX Payment_confirmationId_idx; ALTER TABLE Payment DROP COLUMN confirmationId; ALTER TABLE RedemptionCode DROP COLUMN planSnapshot`); err != nil {
+					t.Fatal(err)
+				}
+				wantRevisions += 2
 			}
 			if kind != "new" && kind != "unversioned" {
 				if _, err := raw.Exec("DROP TABLE CreditLedger"); err != nil {
@@ -121,7 +125,7 @@ func TestEpaySettingsMigration(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer raw.Close()
-			if _, err = raw.Exec(`UPDATE atlas_schema_revisions SET version='20261223080000'`); err != nil {
+			if _, err = raw.Exec(`DROP TABLE PaymentProfile; DROP INDEX Payment_confirmationId_idx; ALTER TABLE Payment DROP COLUMN confirmationId; ALTER TABLE RedemptionCode DROP COLUMN planSnapshot; UPDATE atlas_schema_revisions SET version='20261223080000'`); err != nil {
 				t.Fatal(err)
 			}
 			for range 2 {
@@ -149,5 +153,46 @@ func TestEpaySettingsMigration(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestLegacyCodeKeepsTermsAfterUpgrade(t *testing.T) {
+	ctx := t.Context()
+	file := filepath.Join(t.TempDir(), "redemption.db")
+	cfg := config.Database{URL: "file:" + file}
+	db, err := database.Open(ctx, cfg, slog.Default())
+	if err != nil {
+		t.Fatal(err)
+	}
+	u := db.User.Create().SetUsername("user").SetEmail("a@example.org").SetPassword("unused").SaveX(ctx)
+	plan := db.SubscriptionPlan.Create().SetTitle("current").SetTotalCredits(12).SetQpsLimit(4).SetValidityDuration(5).SetValidityUnit("day").SetPrice(1).SaveX(ctx)
+	db.RedemptionCode.Create().SetCode("LEGACY").SetCreatedBy(u.ID).SetType("subscription").SetPlanName("issued").SetPlanId(plan.ID).SaveX(ctx)
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := sql.Open("sqlite", file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = raw.Exec(`DROP TABLE PaymentProfile; DROP INDEX Payment_confirmationId_idx; ALTER TABLE Payment DROP COLUMN confirmationId; ALTER TABLE RedemptionCode DROP COLUMN planSnapshot; UPDATE atlas_schema_revisions SET version='20261223090000'`); err != nil {
+		t.Fatal(err)
+	}
+	raw.Close()
+	if err := ApplyMigrations(ctx, MigrationConfig{DatabasePath: file, MigrationsDir: migrationsDir(t), Baseline: LegacyBaseline}); err != nil {
+		t.Fatal(err)
+	}
+	db, err = database.Open(ctx, cfg, slog.Default())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	db.SubscriptionPlan.DeleteOneID(plan.ID).ExecX(ctx)
+	svc, _ := membership.NewRedemptionService(db)
+	if _, err := svc.Redeem(ctx, u.ID, "LEGACY"); err != nil {
+		t.Fatal(err)
+	}
+	s := db.Subscription.Query().OnlyX(ctx)
+	if s.PlanName != "issued" || s.Credits != 12 || s.QpsLimit != 4 || !s.EndDate.Equal(s.StartDate.AddDate(0, 0, 5)) {
+		t.Fatal(s)
 	}
 }

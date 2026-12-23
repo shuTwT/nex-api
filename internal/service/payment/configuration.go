@@ -78,6 +78,10 @@ func (s *Service) resolveProvider(ctx context.Context, method pay.PaymentMethod)
 	if err != nil {
 		return nil, "", err
 	}
+	return s.configuredProvider(method, configuration)
+}
+
+func (s *Service) configuredProvider(method pay.PaymentMethod, configuration pay.PaymentConfiguration) (pay.Provider, string, error) {
 	switch method {
 	case pay.PaymentMethodWeChat:
 		if epayActive(configuration) {

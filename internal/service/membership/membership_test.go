@@ -143,3 +143,38 @@ func seedPlan(t *testing.T, client *ent.Client, id, title string, credits, durat
 		t.Fatal(err)
 	}
 }
+
+func TestRedeemFrozenPlan(t *testing.T) {
+	ctx := t.Context()
+	db, now := newMembershipClient(t)
+	seedMembershipUser(t, db, "u", 100)
+	seedPlan(t, db, "p", "Starter", 25, 1, "month")
+	db.SubscriptionPlan.UpdateOneID("p").SetQpsLimit(8).ExecX(ctx)
+	svc, _ := NewRedemptionService(db, fixedClock{now})
+	if _, err := svc.CreateBatch(ctx, "u", RedemptionCreateInput{Type: "subscription", Count: 2, PlanID: "p"}); err != nil {
+		t.Fatal(err)
+	}
+	codes := db.RedemptionCode.Query().AllX(ctx)
+	db.SubscriptionPlan.UpdateOneID("p").SetTitle("Other").SetQpsLimit(1).SetTotalCredits(3).SetValidityDuration(4).ExecX(ctx)
+	for i, code := range codes {
+		if i == 1 {
+			plans, _ := NewPlanService(db)
+			if err := plans.Delete(ctx, "u", "p"); err != nil {
+				t.Fatal(err)
+			}
+		}
+		result, err := svc.Redeem(ctx, "u", code.Code)
+		if err != nil || result.Message != "兑换成功！获得 Starter 订阅" {
+			t.Fatal(result, err)
+		}
+	}
+	rows := db.Subscription.Query().AllX(ctx)
+	if len(rows) != 2 {
+		t.Fatal(len(rows))
+	}
+	for _, s := range rows {
+		if s.PlanName != "Starter" || s.Credits != 25 || s.QpsLimit != 8 || !s.EndDate.Equal(now.AddDate(0, 1, 0)) {
+			t.Fatal(s)
+		}
+	}
+}

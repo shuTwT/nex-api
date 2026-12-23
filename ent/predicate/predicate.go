@@ -42,6 +42,9 @@ type CreditLedger func(*sql.Selector)
 // Payment is the predicate function for payment builders.
 type Payment func(*sql.Selector)
 
+// PaymentProfile is the predicate function for paymentprofile builders.
+type PaymentProfile func(*sql.Selector)
+
 // RedemptionCode is the predicate function for redemptioncode builders.
 type RedemptionCode func(*sql.Selector)
 

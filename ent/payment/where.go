@@ -75,6 +75,11 @@ func OutTradeNo(v string) predicate.Payment {
 	return predicate.Payment(sql.FieldEQ(FieldOutTradeNo, v))
 }
 
+// ConfirmationId applies equality check predicate on the "confirmationId" field. It's identical to ConfirmationIdEQ.
+func ConfirmationId(v string) predicate.Payment {
+	return predicate.Payment(sql.FieldEQ(FieldConfirmationId, v))
+}
+
 // TransactionId applies equality check predicate on the "transactionId" field. It's identical to TransactionIdEQ.
 func TransactionId(v string) predicate.Payment {
 	return predicate.Payment(sql.FieldEQ(FieldTransactionId, v))
@@ -288,6 +293,81 @@ func OutTradeNoEqualFold(v string) predicate.Payment {
 // OutTradeNoContainsFold applies the ContainsFold predicate on the "outTradeNo" field.
 func OutTradeNoContainsFold(v string) predicate.Payment {
 	return predicate.Payment(sql.FieldContainsFold(FieldOutTradeNo, v))
+}
+
+// ConfirmationIdEQ applies the EQ predicate on the "confirmationId" field.
+func ConfirmationIdEQ(v string) predicate.Payment {
+	return predicate.Payment(sql.FieldEQ(FieldConfirmationId, v))
+}
+
+// ConfirmationIdNEQ applies the NEQ predicate on the "confirmationId" field.
+func ConfirmationIdNEQ(v string) predicate.Payment {
+	return predicate.Payment(sql.FieldNEQ(FieldConfirmationId, v))
+}
+
+// ConfirmationIdIn applies the In predicate on the "confirmationId" field.
+func ConfirmationIdIn(vs ...string) predicate.Payment {
+	return predicate.Payment(sql.FieldIn(FieldConfirmationId, vs...))
+}
+
+// ConfirmationIdNotIn applies the NotIn predicate on the "confirmationId" field.
+func ConfirmationIdNotIn(vs ...string) predicate.Payment {
+	return predicate.Payment(sql.FieldNotIn(FieldConfirmationId, vs...))
+}
+
+// ConfirmationIdGT applies the GT predicate on the "confirmationId" field.
+func ConfirmationIdGT(v string) predicate.Payment {
+	return predicate.Payment(sql.FieldGT(FieldConfirmationId, v))
+}
+
+// ConfirmationIdGTE applies the GTE predicate on the "confirmationId" field.
+func ConfirmationIdGTE(v string) predicate.Payment {
+	return predicate.Payment(sql.FieldGTE(FieldConfirmationId, v))
+}
+
+// ConfirmationIdLT applies the LT predicate on the "confirmationId" field.
+func ConfirmationIdLT(v string) predicate.Payment {
+	return predicate.Payment(sql.FieldLT(FieldConfirmationId, v))
+}
+
+// ConfirmationIdLTE applies the LTE predicate on the "confirmationId" field.
+func ConfirmationIdLTE(v string) predicate.Payment {
+	return predicate.Payment(sql.FieldLTE(FieldConfirmationId, v))
+}
+
+// ConfirmationIdContains applies the Contains predicate on the "confirmationId" field.
+func ConfirmationIdContains(v string) predicate.Payment {
+	return predicate.Payment(sql.FieldContains(FieldConfirmationId, v))
+}
+
+// ConfirmationIdHasPrefix applies the HasPrefix predicate on the "confirmationId" field.
+func ConfirmationIdHasPrefix(v string) predicate.Payment {
+	return predicate.Payment(sql.FieldHasPrefix(FieldConfirmationId, v))
+}
+
+// ConfirmationIdHasSuffix applies the HasSuffix predicate on the "confirmationId" field.
+func ConfirmationIdHasSuffix(v string) predicate.Payment {
+	return predicate.Payment(sql.FieldHasSuffix(FieldConfirmationId, v))
+}
+
+// ConfirmationIdIsNil applies the IsNil predicate on the "confirmationId" field.
+func ConfirmationIdIsNil() predicate.Payment {
+	return predicate.Payment(sql.FieldIsNull(FieldConfirmationId))
+}
+
+// ConfirmationIdNotNil applies the NotNil predicate on the "confirmationId" field.
+func ConfirmationIdNotNil() predicate.Payment {
+	return predicate.Payment(sql.FieldNotNull(FieldConfirmationId))
+}
+
+// ConfirmationIdEqualFold applies the EqualFold predicate on the "confirmationId" field.
+func ConfirmationIdEqualFold(v string) predicate.Payment {
+	return predicate.Payment(sql.FieldEqualFold(FieldConfirmationId, v))
+}
+
+// ConfirmationIdContainsFold applies the ContainsFold predicate on the "confirmationId" field.
+func ConfirmationIdContainsFold(v string) predicate.Payment {
+	return predicate.Payment(sql.FieldContainsFold(FieldConfirmationId, v))
 }
 
 // TransactionIdEQ applies the EQ predicate on the "transactionId" field.

@@ -1,6 +1,7 @@
 package settings
 
 import (
+	"strings"
 	"testing"
 
 	_ "github.com/mattn/go-sqlite3"
@@ -30,5 +31,24 @@ func TestEpaySettingsAcceptOnlyCurrentFields(t *testing.T) {
 	rows, err := svc.List(ctx, "payment")
 	if err != nil || len(rows) != 5 {
 		t.Fatalf("got %d settings, err=%v", len(rows), err)
+	}
+}
+
+func TestLegacyOrderPinnedBeforeSettingsChange(t *testing.T) {
+	ctx := t.Context()
+	db := enttest.Open(t, "sqlite3", "file:"+t.TempDir()+"/settings.db?_fk=1")
+	defer db.Close()
+	s, _ := NewService(db)
+	if err := s.Update(ctx, []UpdateItem{{Key: "alipayEnabled", Value: "true"}, {Key: "alipayAppId", Value: "old"}, {Key: "alipayPrivateKey", Value: "first"}, {Key: "alipayPublicKey", Value: "public"}}); err != nil {
+		t.Fatal(err)
+	}
+	u := db.User.Create().SetEmail("u@example.org").SetUsername("user").SetPassword("unused").SaveX(ctx)
+	o := db.Payment.Create().SetMethod("alipay").SetUserId(u.ID).SetOutTradeNo("test").SetAmount(10).SetMetadata(`{"type":"recharge","credits":5}`).SaveX(ctx)
+	if err := s.Update(ctx, []UpdateItem{{Key: "alipayPrivateKey", Value: "second"}}); err != nil {
+		t.Fatal(err)
+	}
+	profile := db.PaymentProfile.Query().OnlyX(ctx)
+	if !strings.Contains(profile.Config, "first") || !strings.Contains(db.Payment.GetX(ctx, o.ID).Metadata, profile.ID) {
+		t.Fatal("old provider version missing")
 	}
 }

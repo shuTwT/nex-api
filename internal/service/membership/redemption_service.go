@@ -2,6 +2,7 @@ package membership
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -12,6 +13,7 @@ import (
 	"github.com/shuTwT/nex-api/ent"
 	"github.com/shuTwT/nex-api/ent/redemptioncode"
 	appRuntime "github.com/shuTwT/nex-api/internal/service/apierror"
+	"github.com/shuTwT/nex-api/internal/service/credits"
 	"github.com/shuTwT/nex-api/pkg/domain/model"
 )
 
@@ -116,7 +118,7 @@ func (s *RedemptionService) CreateBatch(ctx context.Context, actorID string, inp
 	now := s.clock.Now().UTC()
 	result := RedemptionBatchResult{Count: input.Count, BatchID: uuid.NewString()}
 	err = runTransaction(ctx, s.client, func(tx *ent.Tx) error {
-		var planName string
+		var planName, snapshot string
 		if input.Type == "subscription" {
 			plan, planErr := tx.SubscriptionPlan.Get(ctx, input.PlanID)
 			if ent.IsNotFound(planErr) {
@@ -125,6 +127,11 @@ func (s *RedemptionService) CreateBatch(ctx context.Context, actorID string, inp
 			if planErr != nil {
 				return fmt.Errorf("get redemption plan: %w", planErr)
 			}
+			data, err := json.Marshal(credits.SnapshotPlan(plan))
+			if err != nil {
+				return err
+			}
+			snapshot = string(data)
 			planName = plan.Title
 		}
 		builders := make([]*ent.RedemptionCodeCreate, 0, len(codes))
@@ -139,7 +146,7 @@ func (s *RedemptionService) CreateBatch(ctx context.Context, actorID string, inp
 			if input.Type == "quota" {
 				builder.SetCredits(input.Credits)
 			} else {
-				builder.SetPlanId(input.PlanID).SetPlanName(planName)
+				builder.SetPlanId(input.PlanID).SetPlanName(planName).SetPlanSnapshot(snapshot)
 			}
 			builder.SetNillableExpiresAt(input.ExpiresAt)
 			builders = append(builders, builder)

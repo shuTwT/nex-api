@@ -2,6 +2,7 @@ package membership
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"time"
 
@@ -9,6 +10,7 @@ import (
 	"github.com/shuTwT/nex-api/ent/redemptioncode"
 	appRuntime "github.com/shuTwT/nex-api/internal/service/apierror"
 	"github.com/shuTwT/nex-api/internal/service/credits"
+	"github.com/shuTwT/nex-api/pkg/domain/model"
 )
 
 func (s *RedemptionService) Lookup(ctx context.Context, codeInput string) (RedemptionLookup, error) {
@@ -88,6 +90,18 @@ func (s *RedemptionService) Redeem(ctx context.Context, userID, codeInput string
 			result = RedemptionResult{Message: fmt.Sprintf("兑换成功！获得 %d 积分", item.Credits), Type: item.Type, Credits: item.Credits}
 		case "subscription":
 			plan, planErr := tx.SubscriptionPlan.Get(ctx, item.PlanId)
+			if item.PlanSnapshot != "" && (planErr == nil || ent.IsNotFound(planErr)) {
+				var snapshot model.PaymentPlan
+				if err := json.Unmarshal([]byte(item.PlanSnapshot), &snapshot); err != nil {
+					return fmt.Errorf("read redemption snapshot: %w", err)
+				}
+				id := item.PlanId
+				if ent.IsNotFound(planErr) {
+					id = ""
+				}
+				plan = credits.SnapshotGrant(id, snapshot)
+				planErr = nil
+			}
 			if ent.IsNotFound(planErr) {
 				return fmt.Errorf("redemption plan %q: %w", item.PlanId, appRuntime.ErrNotFound)
 			}
@@ -97,7 +111,7 @@ func (s *RedemptionService) Redeem(ctx context.Context, userID, codeInput string
 			if _, err := credits.Grant(ctx, tx, userID, plan, 0, now, nil); err != nil {
 				return err
 			}
-			result = RedemptionResult{Message: fmt.Sprintf("兑换成功！获得 %s 订阅", item.PlanName), Type: item.Type}
+			result = RedemptionResult{Message: fmt.Sprintf("兑换成功！获得 %s 订阅", plan.Title), Type: item.Type}
 		default:
 			return appRuntime.NewError(appRuntime.KindInvalidInput, "invalid_code_type", "redemption code type is invalid", appRuntime.ErrValidation)
 		}

@@ -27,6 +27,7 @@ import (
 	"github.com/shuTwT/nex-api/ent/creditallocation"
 	"github.com/shuTwT/nex-api/ent/creditledger"
 	"github.com/shuTwT/nex-api/ent/payment"
+	"github.com/shuTwT/nex-api/ent/paymentprofile"
 	"github.com/shuTwT/nex-api/ent/redemptioncode"
 	"github.com/shuTwT/nex-api/ent/scheduledjob"
 	"github.com/shuTwT/nex-api/ent/session"
@@ -68,6 +69,8 @@ type Client struct {
 	CreditLedger *CreditLedgerClient
 	// Payment is the client for interacting with the Payment builders.
 	Payment *PaymentClient
+	// PaymentProfile is the client for interacting with the PaymentProfile builders.
+	PaymentProfile *PaymentProfileClient
 	// RedemptionCode is the client for interacting with the RedemptionCode builders.
 	RedemptionCode *RedemptionCodeClient
 	// ScheduledJob is the client for interacting with the ScheduledJob builders.
@@ -111,6 +114,7 @@ func (c *Client) init() {
 	c.CreditAllocation = NewCreditAllocationClient(c.config)
 	c.CreditLedger = NewCreditLedgerClient(c.config)
 	c.Payment = NewPaymentClient(c.config)
+	c.PaymentProfile = NewPaymentProfileClient(c.config)
 	c.RedemptionCode = NewRedemptionCodeClient(c.config)
 	c.ScheduledJob = NewScheduledJobClient(c.config)
 	c.Session = NewSessionClient(c.config)
@@ -225,6 +229,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		CreditAllocation:  NewCreditAllocationClient(cfg),
 		CreditLedger:      NewCreditLedgerClient(cfg),
 		Payment:           NewPaymentClient(cfg),
+		PaymentProfile:    NewPaymentProfileClient(cfg),
 		RedemptionCode:    NewRedemptionCodeClient(cfg),
 		ScheduledJob:      NewScheduledJobClient(cfg),
 		Session:           NewSessionClient(cfg),
@@ -266,6 +271,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		CreditAllocation:  NewCreditAllocationClient(cfg),
 		CreditLedger:      NewCreditLedgerClient(cfg),
 		Payment:           NewPaymentClient(cfg),
+		PaymentProfile:    NewPaymentProfileClient(cfg),
 		RedemptionCode:    NewRedemptionCodeClient(cfg),
 		ScheduledJob:      NewScheduledJobClient(cfg),
 		Session:           NewSessionClient(cfg),
@@ -307,9 +313,9 @@ func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
 		c.Account, c.Advertisement, c.Api, c.ApiCategory, c.ApiParameter, c.ApiResponse,
 		c.ApiToken, c.ApiUsage, c.AuditLog, c.CreditAllocation, c.CreditLedger,
-		c.Payment, c.RedemptionCode, c.ScheduledJob, c.Session, c.Subscription,
-		c.SubscriptionPlan, c.SystemSetting, c.Ticket, c.TicketMessage, c.User,
-		c.VerificationToken,
+		c.Payment, c.PaymentProfile, c.RedemptionCode, c.ScheduledJob, c.Session,
+		c.Subscription, c.SubscriptionPlan, c.SystemSetting, c.Ticket, c.TicketMessage,
+		c.User, c.VerificationToken,
 	} {
 		n.Use(hooks...)
 	}
@@ -321,9 +327,9 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
 		c.Account, c.Advertisement, c.Api, c.ApiCategory, c.ApiParameter, c.ApiResponse,
 		c.ApiToken, c.ApiUsage, c.AuditLog, c.CreditAllocation, c.CreditLedger,
-		c.Payment, c.RedemptionCode, c.ScheduledJob, c.Session, c.Subscription,
-		c.SubscriptionPlan, c.SystemSetting, c.Ticket, c.TicketMessage, c.User,
-		c.VerificationToken,
+		c.Payment, c.PaymentProfile, c.RedemptionCode, c.ScheduledJob, c.Session,
+		c.Subscription, c.SubscriptionPlan, c.SystemSetting, c.Ticket, c.TicketMessage,
+		c.User, c.VerificationToken,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -356,6 +362,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.CreditLedger.mutate(ctx, m)
 	case *PaymentMutation:
 		return c.Payment.mutate(ctx, m)
+	case *PaymentProfileMutation:
+		return c.PaymentProfile.mutate(ctx, m)
 	case *RedemptionCodeMutation:
 		return c.RedemptionCode.mutate(ctx, m)
 	case *ScheduledJobMutation:
@@ -2249,6 +2257,139 @@ func (c *PaymentClient) mutate(ctx context.Context, m *PaymentMutation) (Value, 
 	}
 }
 
+// PaymentProfileClient is a client for the PaymentProfile schema.
+type PaymentProfileClient struct {
+	config
+}
+
+// NewPaymentProfileClient returns a client for the PaymentProfile from the given config.
+func NewPaymentProfileClient(c config) *PaymentProfileClient {
+	return &PaymentProfileClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `paymentprofile.Hooks(f(g(h())))`.
+func (c *PaymentProfileClient) Use(hooks ...Hook) {
+	c.hooks.PaymentProfile = append(c.hooks.PaymentProfile, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `paymentprofile.Intercept(f(g(h())))`.
+func (c *PaymentProfileClient) Intercept(interceptors ...Interceptor) {
+	c.inters.PaymentProfile = append(c.inters.PaymentProfile, interceptors...)
+}
+
+// Create returns a builder for creating a PaymentProfile entity.
+func (c *PaymentProfileClient) Create() *PaymentProfileCreate {
+	mutation := newPaymentProfileMutation(c.config, OpCreate)
+	return &PaymentProfileCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of PaymentProfile entities.
+func (c *PaymentProfileClient) CreateBulk(builders ...*PaymentProfileCreate) *PaymentProfileCreateBulk {
+	return &PaymentProfileCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *PaymentProfileClient) MapCreateBulk(slice any, setFunc func(*PaymentProfileCreate, int)) *PaymentProfileCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &PaymentProfileCreateBulk{err: fmt.Errorf("calling to PaymentProfileClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*PaymentProfileCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &PaymentProfileCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for PaymentProfile.
+func (c *PaymentProfileClient) Update() *PaymentProfileUpdate {
+	mutation := newPaymentProfileMutation(c.config, OpUpdate)
+	return &PaymentProfileUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *PaymentProfileClient) UpdateOne(_m *PaymentProfile) *PaymentProfileUpdateOne {
+	mutation := newPaymentProfileMutation(c.config, OpUpdateOne, withPaymentProfile(_m))
+	return &PaymentProfileUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *PaymentProfileClient) UpdateOneID(id string) *PaymentProfileUpdateOne {
+	mutation := newPaymentProfileMutation(c.config, OpUpdateOne, withPaymentProfileID(id))
+	return &PaymentProfileUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for PaymentProfile.
+func (c *PaymentProfileClient) Delete() *PaymentProfileDelete {
+	mutation := newPaymentProfileMutation(c.config, OpDelete)
+	return &PaymentProfileDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *PaymentProfileClient) DeleteOne(_m *PaymentProfile) *PaymentProfileDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *PaymentProfileClient) DeleteOneID(id string) *PaymentProfileDeleteOne {
+	builder := c.Delete().Where(paymentprofile.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &PaymentProfileDeleteOne{builder}
+}
+
+// Query returns a query builder for PaymentProfile.
+func (c *PaymentProfileClient) Query() *PaymentProfileQuery {
+	return &PaymentProfileQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypePaymentProfile},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a PaymentProfile entity by its id.
+func (c *PaymentProfileClient) Get(ctx context.Context, id string) (*PaymentProfile, error) {
+	return c.Query().Where(paymentprofile.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *PaymentProfileClient) GetX(ctx context.Context, id string) *PaymentProfile {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *PaymentProfileClient) Hooks() []Hook {
+	return c.hooks.PaymentProfile
+}
+
+// Interceptors returns the client interceptors.
+func (c *PaymentProfileClient) Interceptors() []Interceptor {
+	return c.inters.PaymentProfile
+}
+
+func (c *PaymentProfileClient) mutate(ctx context.Context, m *PaymentProfileMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&PaymentProfileCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&PaymentProfileUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&PaymentProfileUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&PaymentProfileDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown PaymentProfile mutation op: %q", m.Op())
+	}
+}
+
 // RedemptionCodeClient is a client for the RedemptionCode schema.
 type RedemptionCodeClient struct {
 	config
@@ -3839,14 +3980,14 @@ func (c *VerificationTokenClient) mutate(ctx context.Context, m *VerificationTok
 type (
 	hooks struct {
 		Account, Advertisement, Api, ApiCategory, ApiParameter, ApiResponse, ApiToken,
-		ApiUsage, AuditLog, CreditAllocation, CreditLedger, Payment, RedemptionCode,
-		ScheduledJob, Session, Subscription, SubscriptionPlan, SystemSetting, Ticket,
-		TicketMessage, User, VerificationToken []ent.Hook
+		ApiUsage, AuditLog, CreditAllocation, CreditLedger, Payment, PaymentProfile,
+		RedemptionCode, ScheduledJob, Session, Subscription, SubscriptionPlan,
+		SystemSetting, Ticket, TicketMessage, User, VerificationToken []ent.Hook
 	}
 	inters struct {
 		Account, Advertisement, Api, ApiCategory, ApiParameter, ApiResponse, ApiToken,
-		ApiUsage, AuditLog, CreditAllocation, CreditLedger, Payment, RedemptionCode,
-		ScheduledJob, Session, Subscription, SubscriptionPlan, SystemSetting, Ticket,
-		TicketMessage, User, VerificationToken []ent.Interceptor
+		ApiUsage, AuditLog, CreditAllocation, CreditLedger, Payment, PaymentProfile,
+		RedemptionCode, ScheduledJob, Session, Subscription, SubscriptionPlan,
+		SystemSetting, Ticket, TicketMessage, User, VerificationToken []ent.Interceptor
 	}
 )

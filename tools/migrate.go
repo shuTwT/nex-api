@@ -231,6 +231,16 @@ func unversionedEntBaseline(ctx context.Context, db *sql.DB) (string, error) {
 			if !ledger {
 				return "20261223070000", nil
 			}
+			var snapshots, profiles, confirmation bool
+			if err := db.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM pragma_table_info('RedemptionCode') WHERE name='planSnapshot'),EXISTS(SELECT 1 FROM pragma_table_info('PaymentProfile') WHERE name='config'),EXISTS(SELECT 1 FROM pragma_table_info('Payment') WHERE name='confirmationId')`).Scan(&snapshots, &profiles, &confirmation); err != nil {
+				return "", err
+			}
+			if snapshots != profiles || snapshots != confirmation {
+				return "", errors.New("incomplete order snapshot schema")
+			}
+			if snapshots {
+				return dbversion.EntBaseline, nil
+			}
 			// A data-only migration cannot be detected from the schema.
 			return "20261223080000", nil
 		}

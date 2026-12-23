@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"time"
 
 	"github.com/redis/go-redis/v9"
 	"github.com/shuTwT/nex-api/ent"
@@ -21,6 +22,7 @@ import (
 	serviceauth "github.com/shuTwT/nex-api/internal/service/auth"
 	serviceauthz "github.com/shuTwT/nex-api/internal/service/authz"
 	servicecatalog "github.com/shuTwT/nex-api/internal/service/catalog"
+	"github.com/shuTwT/nex-api/internal/service/credits"
 	servicedashboard "github.com/shuTwT/nex-api/internal/service/dashboard"
 	servicemarketplace "github.com/shuTwT/nex-api/internal/service/marketplace"
 	servicemembership "github.com/shuTwT/nex-api/internal/service/membership"
@@ -122,9 +124,10 @@ func buildServices(ctx context.Context, cfg config.Config, logger *slog.Logger) 
 		_ = scheduleManager.Shutdown(shutdownCtx)
 	})
 	if err := job.RegisterAll(scheduleManager, job.Dependencies{
-		StatsSync: func(ctx context.Context) error { return stats.ReconcileCalls(ctx, client) },
-		Payments:  paymentService,
-		Logger:    logger,
+		CreditReconcile: func(ctx context.Context) error { return credits.Reconcile(ctx, client, time.Now()) },
+		StatsSync:       func(ctx context.Context) error { return stats.ReconcileCalls(ctx, client) },
+		Payments:        paymentService,
+		Logger:          logger,
 	}); err != nil {
 		return deps, nil, err
 	}
@@ -134,6 +137,7 @@ func buildServices(ctx context.Context, cfg config.Config, logger *slog.Logger) 
 	}
 	deps.Schedule = scheduleService
 	if err := scheduleService.EnsureDefaults(ctx,
+		serviceschedule.DefaultJob{Name: "积分对账", TaskKey: schedule.TaskKeyCreditReconcile, ScheduleType: "duration", Expression: "24h", Enabled: true, Description: "只读核对积分流水，差异显示在最近执行错误中"},
 		serviceschedule.DefaultJob{
 			Name: "统计数据同步", TaskKey: schedule.TaskKeyStatsSync, ScheduleType: "duration",
 			Expression: "5m", Enabled: true,
@@ -142,7 +146,7 @@ func buildServices(ctx context.Context, cfg config.Config, logger *slog.Logger) 
 		serviceschedule.DefaultJob{
 			Name: "支付订单过期", TaskKey: schedule.TaskKeyExpirePayments, ScheduleType: "duration",
 			Expression: "10m", Enabled: true,
-			Description: "关闭 Provider 订单并将超过 expiredAt 的 pending 订单置为 expired",
+			Description: "核实迟到付款并关闭超时订单",
 		},
 	); err != nil {
 		return deps, nil, fmt.Errorf("bootstrap scheduled jobs: %w", err)

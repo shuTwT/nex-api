@@ -34,6 +34,20 @@ func (_c *PaymentCreate) SetOutTradeNo(v string) *PaymentCreate {
 	return _c
 }
 
+// SetConfirmationId sets the "confirmationId" field.
+func (_c *PaymentCreate) SetConfirmationId(v string) *PaymentCreate {
+	_c.mutation.SetConfirmationId(v)
+	return _c
+}
+
+// SetNillableConfirmationId sets the "confirmationId" field if the given value is not nil.
+func (_c *PaymentCreate) SetNillableConfirmationId(v *string) *PaymentCreate {
+	if v != nil {
+		_c.SetConfirmationId(*v)
+	}
+	return _c
+}
+
 // SetTransactionId sets the "transactionId" field.
 func (_c *PaymentCreate) SetTransactionId(v string) *PaymentCreate {
 	_c.mutation.SetTransactionId(v)
@@ -431,6 +445,10 @@ func (_c *PaymentCreate) createSpec() (*Payment, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.OutTradeNo(); ok {
 		_spec.SetField(payment.FieldOutTradeNo, field.TypeString, value)
 		_node.OutTradeNo = value
+	}
+	if value, ok := _c.mutation.ConfirmationId(); ok {
+		_spec.SetField(payment.FieldConfirmationId, field.TypeString, value)
+		_node.ConfirmationId = value
 	}
 	if value, ok := _c.mutation.TransactionId(); ok {
 		_spec.SetField(payment.FieldTransactionId, field.TypeString, value)

@@ -18,13 +18,6 @@ import (
 
 type planSnapshot = model.PaymentPlan
 
-func snapshotPlan(plan *ent.SubscriptionPlan) planSnapshot {
-	return planSnapshot{
-		Title: plan.Title, TotalCredits: plan.TotalCredits, QPSLimit: plan.QpsLimit,
-		ValidityDuration: plan.ValidityDuration, ValidityUnit: plan.ValidityUnit,
-	}
-}
-
 type paymentMetadata struct {
 	PlanSnapshot *planSnapshot `json:"planSnapshot,omitempty"`
 	Type         string        `json:"type"`
@@ -98,10 +91,7 @@ func activatePaidSubscription(ctx context.Context, tx *ent.Tx, record *ent.Payme
 		if ent.IsNotFound(err) {
 			planID = ""
 		}
-		plan = &ent.SubscriptionPlan{
-			ID: planID, Title: snapshot.Title, TotalCredits: snapshot.TotalCredits, QpsLimit: snapshot.QPSLimit,
-			ValidityDuration: snapshot.ValidityDuration, ValidityUnit: snapshot.ValidityUnit,
-		}
+		plan = credits.SnapshotGrant(planID, *snapshot)
 	} else if ent.IsNotFound(err) {
 		return fmt.Errorf("subscription plan %q: %w", planID, appRuntime.ErrNotFound)
 	}
@@ -122,7 +112,7 @@ func activatePaidSubscription(ctx context.Context, tx *ent.Tx, record *ent.Payme
 	// Free orders acquire the write lock before checking current plan terms.
 	// Store the exact terms used by the grant in the same transaction.
 	if record.Method == string(pay.PaymentMethodFree) {
-		snapshot := snapshotPlan(plan)
+		snapshot := credits.SnapshotPlan(plan)
 		metadata.PlanSnapshot = &snapshot
 		data, err := json.Marshal(metadata)
 		if err != nil {
@@ -159,7 +149,7 @@ func parseSettingFloat(values map[string]string, key string, fallback float64) f
 // metadata (including the payment gateway) untouched.
 func FreezePendingPlan(ctx context.Context, tx *ent.Tx, planID string) error {
 	orders, err := tx.Payment.Query().Where(
-		payment.StatusEQ(string(pay.PaymentStatePending)), payment.MetadataContains(planID),
+		payment.StatusNEQ(string(pay.PaymentStatePaid)), payment.MetadataContains(planID),
 		payment.Not(payment.MetadataContains(`"planSnapshot"`)),
 	).Select(payment.FieldID, payment.FieldMetadata).All(ctx)
 	if err != nil {
@@ -175,7 +165,7 @@ func FreezePendingPlan(ctx context.Context, tx *ent.Tx, planID string) error {
 	if err != nil {
 		return err
 	}
-	snapshot, err := json.Marshal(snapshotPlan(plan))
+	snapshot, err := json.Marshal(credits.SnapshotPlan(plan))
 	if err != nil {
 		return err
 	}

@@ -418,6 +418,7 @@ var (
 	PaymentColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeString},
 		{Name: "outTradeNo", Type: field.TypeString},
+		{Name: "confirmationId", Type: field.TypeString, Nullable: true},
 		{Name: "transactionId", Type: field.TypeString, Nullable: true},
 		{Name: "method", Type: field.TypeString},
 		{Name: "amount", Type: field.TypeFloat64},
@@ -445,7 +446,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "Payment_userId_fkey",
-				Columns:    []*schema.Column{PaymentColumns[19]},
+				Columns:    []*schema.Column{PaymentColumns[20]},
 				RefColumns: []*schema.Column{UserColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
@@ -459,17 +460,17 @@ var (
 			{
 				Name:    "Payment_userId_idx",
 				Unique:  false,
-				Columns: []*schema.Column{PaymentColumns[19]},
+				Columns: []*schema.Column{PaymentColumns[20]},
 			},
 			{
 				Name:    "Payment_status_idx",
 				Unique:  false,
-				Columns: []*schema.Column{PaymentColumns[6]},
+				Columns: []*schema.Column{PaymentColumns[7]},
 			},
 			{
 				Name:    "Payment_method_idx",
 				Unique:  false,
-				Columns: []*schema.Column{PaymentColumns[3]},
+				Columns: []*schema.Column{PaymentColumns[4]},
 			},
 			{
 				Name:    "Payment_outTradeNo_idx",
@@ -477,21 +478,38 @@ var (
 				Columns: []*schema.Column{PaymentColumns[1]},
 			},
 			{
-				Name:    "Payment_transactionId_idx",
+				Name:    "Payment_confirmationId_idx",
 				Unique:  false,
 				Columns: []*schema.Column{PaymentColumns[2]},
 			},
 			{
+				Name:    "Payment_transactionId_idx",
+				Unique:  false,
+				Columns: []*schema.Column{PaymentColumns[3]},
+			},
+			{
 				Name:    "Payment_callbackVersion_idx",
 				Unique:  false,
-				Columns: []*schema.Column{PaymentColumns[14]},
+				Columns: []*schema.Column{PaymentColumns[15]},
 			},
 			{
 				Name:    "Payment_createdAt_idx",
 				Unique:  false,
-				Columns: []*schema.Column{PaymentColumns[17]},
+				Columns: []*schema.Column{PaymentColumns[18]},
 			},
 		},
+	}
+	// PaymentProfileColumns holds the columns for the "PaymentProfile" table.
+	PaymentProfileColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString},
+		{Name: "method", Type: field.TypeString},
+		{Name: "config", Type: field.TypeString},
+	}
+	// PaymentProfileTable holds the schema information for the "PaymentProfile" table.
+	PaymentProfileTable = &schema.Table{
+		Name:       "PaymentProfile",
+		Columns:    PaymentProfileColumns,
+		PrimaryKey: []*schema.Column{PaymentProfileColumns[0]},
 	}
 	// RedemptionCodeColumns holds the columns for the "RedemptionCode" table.
 	RedemptionCodeColumns = []*schema.Column{
@@ -499,6 +517,7 @@ var (
 		{Name: "code", Type: field.TypeString},
 		{Name: "type", Type: field.TypeString},
 		{Name: "planId", Type: field.TypeString, Nullable: true},
+		{Name: "planSnapshot", Type: field.TypeString, Nullable: true},
 		{Name: "planName", Type: field.TypeString, Nullable: true},
 		{Name: "credits", Type: field.TypeInt, Nullable: true},
 		{Name: "expiresAt", Type: field.TypeTime, Nullable: true},
@@ -534,17 +553,17 @@ var (
 			{
 				Name:    "RedemptionCode_isUsed_idx",
 				Unique:  false,
-				Columns: []*schema.Column{RedemptionCodeColumns[7]},
+				Columns: []*schema.Column{RedemptionCodeColumns[8]},
 			},
 			{
 				Name:    "RedemptionCode_batchId_idx",
 				Unique:  false,
-				Columns: []*schema.Column{RedemptionCodeColumns[11]},
+				Columns: []*schema.Column{RedemptionCodeColumns[12]},
 			},
 			{
 				Name:    "RedemptionCode_createdBy_idx",
 				Unique:  false,
-				Columns: []*schema.Column{RedemptionCodeColumns[10]},
+				Columns: []*schema.Column{RedemptionCodeColumns[11]},
 			},
 		},
 	}
@@ -881,6 +900,7 @@ var (
 		CreditAllocationTable,
 		CreditLedgerTable,
 		PaymentTable,
+		PaymentProfileTable,
 		RedemptionCodeTable,
 		ScheduledJobTable,
 		SessionTable,
@@ -942,6 +962,9 @@ func init() {
 	PaymentTable.ForeignKeys[0].RefTable = UserTable
 	PaymentTable.Annotation = &entsql.Annotation{
 		Table: "Payment",
+	}
+	PaymentProfileTable.Annotation = &entsql.Annotation{
+		Table: "PaymentProfile",
 	}
 	RedemptionCodeTable.Annotation = &entsql.Annotation{
 		Table: "RedemptionCode",

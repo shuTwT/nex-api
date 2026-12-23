@@ -76,6 +76,26 @@ func (_u *RedemptionCodeUpdate) ClearPlanId() *RedemptionCodeUpdate {
 	return _u
 }
 
+// SetPlanSnapshot sets the "planSnapshot" field.
+func (_u *RedemptionCodeUpdate) SetPlanSnapshot(v string) *RedemptionCodeUpdate {
+	_u.mutation.SetPlanSnapshot(v)
+	return _u
+}
+
+// SetNillablePlanSnapshot sets the "planSnapshot" field if the given value is not nil.
+func (_u *RedemptionCodeUpdate) SetNillablePlanSnapshot(v *string) *RedemptionCodeUpdate {
+	if v != nil {
+		_u.SetPlanSnapshot(*v)
+	}
+	return _u
+}
+
+// ClearPlanSnapshot clears the value of the "planSnapshot" field.
+func (_u *RedemptionCodeUpdate) ClearPlanSnapshot() *RedemptionCodeUpdate {
+	_u.mutation.ClearPlanSnapshot()
+	return _u
+}
+
 // SetPlanName sets the "planName" field.
 func (_u *RedemptionCodeUpdate) SetPlanName(v string) *RedemptionCodeUpdate {
 	_u.mutation.SetPlanName(v)
@@ -313,6 +333,12 @@ func (_u *RedemptionCodeUpdate) sqlSave(ctx context.Context) (_node int, err err
 	if _u.mutation.PlanIdCleared() {
 		_spec.ClearField(redemptioncode.FieldPlanId, field.TypeString)
 	}
+	if value, ok := _u.mutation.PlanSnapshot(); ok {
+		_spec.SetField(redemptioncode.FieldPlanSnapshot, field.TypeString, value)
+	}
+	if _u.mutation.PlanSnapshotCleared() {
+		_spec.ClearField(redemptioncode.FieldPlanSnapshot, field.TypeString)
+	}
 	if value, ok := _u.mutation.PlanName(); ok {
 		_spec.SetField(redemptioncode.FieldPlanName, field.TypeString, value)
 	}
@@ -429,6 +455,26 @@ func (_u *RedemptionCodeUpdateOne) SetNillablePlanId(v *string) *RedemptionCodeU
 // ClearPlanId clears the value of the "planId" field.
 func (_u *RedemptionCodeUpdateOne) ClearPlanId() *RedemptionCodeUpdateOne {
 	_u.mutation.ClearPlanId()
+	return _u
+}
+
+// SetPlanSnapshot sets the "planSnapshot" field.
+func (_u *RedemptionCodeUpdateOne) SetPlanSnapshot(v string) *RedemptionCodeUpdateOne {
+	_u.mutation.SetPlanSnapshot(v)
+	return _u
+}
+
+// SetNillablePlanSnapshot sets the "planSnapshot" field if the given value is not nil.
+func (_u *RedemptionCodeUpdateOne) SetNillablePlanSnapshot(v *string) *RedemptionCodeUpdateOne {
+	if v != nil {
+		_u.SetPlanSnapshot(*v)
+	}
+	return _u
+}
+
+// ClearPlanSnapshot clears the value of the "planSnapshot" field.
+func (_u *RedemptionCodeUpdateOne) ClearPlanSnapshot() *RedemptionCodeUpdateOne {
+	_u.mutation.ClearPlanSnapshot()
 	return _u
 }
 
@@ -698,6 +744,12 @@ func (_u *RedemptionCodeUpdateOne) sqlSave(ctx context.Context) (_node *Redempti
 	}
 	if _u.mutation.PlanIdCleared() {
 		_spec.ClearField(redemptioncode.FieldPlanId, field.TypeString)
+	}
+	if value, ok := _u.mutation.PlanSnapshot(); ok {
+		_spec.SetField(redemptioncode.FieldPlanSnapshot, field.TypeString, value)
+	}
+	if _u.mutation.PlanSnapshotCleared() {
+		_spec.ClearField(redemptioncode.FieldPlanSnapshot, field.TypeString)
 	}
 	if value, ok := _u.mutation.PlanName(); ok {
 		_spec.SetField(redemptioncode.FieldPlanName, field.TypeString, value)

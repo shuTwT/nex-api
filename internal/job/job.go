@@ -13,13 +13,13 @@ import (
 
 // Dependencies carries the services the built-in jobs invoke.
 type Dependencies struct {
-	StatsSync func(context.Context) error
-	Payments  *servicepayment.Service
-	Logger    *slog.Logger
+	StatsSync       func(context.Context) error
+	CreditReconcile func(context.Context) error
+	Payments        *servicepayment.Service
+	Logger          *slog.Logger
 }
 
-// RegisterAll registers the two built-in jobs: stats synchronization and
-// pending payment expiration.
+// RegisterAll registers the built-in maintenance tasks.
 func RegisterAll(manager *schedule.ScheduleManager, deps Dependencies) error {
 	if manager == nil {
 		return errors.New("job: schedule manager is required")
@@ -28,10 +28,13 @@ func RegisterAll(manager *schedule.ScheduleManager, deps Dependencies) error {
 	if logger == nil {
 		logger = slog.Default()
 	}
+	if err := manager.RegisterTask(schedule.TaskKeyCreditReconcile, "核对用户余额、订阅、充值、调用扣费和退款，仅报告差异", deps.CreditReconcile); err != nil {
+		return err
+	}
 	if err := manager.RegisterTask(schedule.TaskKeyStatsSync, "按成功结算记录补齐累计调用次数", deps.StatsSync); err != nil {
 		return err
 	}
-	if err := manager.RegisterTask(schedule.TaskKeyExpirePayments, "关闭并过期超过支付时限的 pending 订单", func(ctx context.Context) error {
+	if err := manager.RegisterTask(schedule.TaskKeyExpirePayments, "核实迟到付款并关闭超时订单", func(ctx context.Context) error {
 		if deps.Payments == nil {
 			return errors.New("job: payment service is required for payment expiration")
 		}

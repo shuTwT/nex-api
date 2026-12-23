@@ -198,23 +198,23 @@ func init() {
 	paymentFields := schema.Payment{}.Fields()
 	_ = paymentFields
 	// paymentDescCurrency is the schema descriptor for currency field.
-	paymentDescCurrency := paymentFields[6].Descriptor()
+	paymentDescCurrency := paymentFields[7].Descriptor()
 	// payment.DefaultCurrency holds the default value on creation for the currency field.
 	payment.DefaultCurrency = paymentDescCurrency.Default.(string)
 	// paymentDescStatus is the schema descriptor for status field.
-	paymentDescStatus := paymentFields[7].Descriptor()
+	paymentDescStatus := paymentFields[8].Descriptor()
 	// payment.DefaultStatus holds the default value on creation for the status field.
 	payment.DefaultStatus = paymentDescStatus.Default.(string)
 	// paymentDescCallbackVersion is the schema descriptor for callbackVersion field.
-	paymentDescCallbackVersion := paymentFields[15].Descriptor()
+	paymentDescCallbackVersion := paymentFields[16].Descriptor()
 	// payment.DefaultCallbackVersion holds the default value on creation for the callbackVersion field.
 	payment.DefaultCallbackVersion = paymentDescCallbackVersion.Default.(int)
 	// paymentDescCreatedAt is the schema descriptor for createdAt field.
-	paymentDescCreatedAt := paymentFields[18].Descriptor()
+	paymentDescCreatedAt := paymentFields[19].Descriptor()
 	// payment.DefaultCreatedAt holds the default value on creation for the createdAt field.
 	payment.DefaultCreatedAt = paymentDescCreatedAt.Default.(func() time.Time)
 	// paymentDescUpdatedAt is the schema descriptor for updatedAt field.
-	paymentDescUpdatedAt := paymentFields[19].Descriptor()
+	paymentDescUpdatedAt := paymentFields[20].Descriptor()
 	// payment.DefaultUpdatedAt holds the default value on creation for the updatedAt field.
 	payment.DefaultUpdatedAt = paymentDescUpdatedAt.Default.(func() time.Time)
 	// payment.UpdateDefaultUpdatedAt holds the default value on update for the updatedAt field.
@@ -226,15 +226,15 @@ func init() {
 	redemptioncodeFields := schema.RedemptionCode{}.Fields()
 	_ = redemptioncodeFields
 	// redemptioncodeDescIsUsed is the schema descriptor for isUsed field.
-	redemptioncodeDescIsUsed := redemptioncodeFields[7].Descriptor()
+	redemptioncodeDescIsUsed := redemptioncodeFields[8].Descriptor()
 	// redemptioncode.DefaultIsUsed holds the default value on creation for the isUsed field.
 	redemptioncode.DefaultIsUsed = redemptioncodeDescIsUsed.Default.(bool)
 	// redemptioncodeDescCreatedAt is the schema descriptor for createdAt field.
-	redemptioncodeDescCreatedAt := redemptioncodeFields[12].Descriptor()
+	redemptioncodeDescCreatedAt := redemptioncodeFields[13].Descriptor()
 	// redemptioncode.DefaultCreatedAt holds the default value on creation for the createdAt field.
 	redemptioncode.DefaultCreatedAt = redemptioncodeDescCreatedAt.Default.(func() time.Time)
 	// redemptioncodeDescUpdatedAt is the schema descriptor for updatedAt field.
-	redemptioncodeDescUpdatedAt := redemptioncodeFields[13].Descriptor()
+	redemptioncodeDescUpdatedAt := redemptioncodeFields[14].Descriptor()
 	// redemptioncode.DefaultUpdatedAt holds the default value on creation for the updatedAt field.
 	redemptioncode.DefaultUpdatedAt = redemptioncodeDescUpdatedAt.Default.(func() time.Time)
 	// redemptioncode.UpdateDefaultUpdatedAt holds the default value on update for the updatedAt field.

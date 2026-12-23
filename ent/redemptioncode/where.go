@@ -79,6 +79,11 @@ func PlanId(v string) predicate.RedemptionCode {
 	return predicate.RedemptionCode(sql.FieldEQ(FieldPlanId, v))
 }
 
+// PlanSnapshot applies equality check predicate on the "planSnapshot" field. It's identical to PlanSnapshotEQ.
+func PlanSnapshot(v string) predicate.RedemptionCode {
+	return predicate.RedemptionCode(sql.FieldEQ(FieldPlanSnapshot, v))
+}
+
 // PlanName applies equality check predicate on the "planName" field. It's identical to PlanNameEQ.
 func PlanName(v string) predicate.RedemptionCode {
 	return predicate.RedemptionCode(sql.FieldEQ(FieldPlanName, v))
@@ -332,6 +337,81 @@ func PlanIdEqualFold(v string) predicate.RedemptionCode {
 // PlanIdContainsFold applies the ContainsFold predicate on the "planId" field.
 func PlanIdContainsFold(v string) predicate.RedemptionCode {
 	return predicate.RedemptionCode(sql.FieldContainsFold(FieldPlanId, v))
+}
+
+// PlanSnapshotEQ applies the EQ predicate on the "planSnapshot" field.
+func PlanSnapshotEQ(v string) predicate.RedemptionCode {
+	return predicate.RedemptionCode(sql.FieldEQ(FieldPlanSnapshot, v))
+}
+
+// PlanSnapshotNEQ applies the NEQ predicate on the "planSnapshot" field.
+func PlanSnapshotNEQ(v string) predicate.RedemptionCode {
+	return predicate.RedemptionCode(sql.FieldNEQ(FieldPlanSnapshot, v))
+}
+
+// PlanSnapshotIn applies the In predicate on the "planSnapshot" field.
+func PlanSnapshotIn(vs ...string) predicate.RedemptionCode {
+	return predicate.RedemptionCode(sql.FieldIn(FieldPlanSnapshot, vs...))
+}
+
+// PlanSnapshotNotIn applies the NotIn predicate on the "planSnapshot" field.
+func PlanSnapshotNotIn(vs ...string) predicate.RedemptionCode {
+	return predicate.RedemptionCode(sql.FieldNotIn(FieldPlanSnapshot, vs...))
+}
+
+// PlanSnapshotGT applies the GT predicate on the "planSnapshot" field.
+func PlanSnapshotGT(v string) predicate.RedemptionCode {
+	return predicate.RedemptionCode(sql.FieldGT(FieldPlanSnapshot, v))
+}
+
+// PlanSnapshotGTE applies the GTE predicate on the "planSnapshot" field.
+func PlanSnapshotGTE(v string) predicate.RedemptionCode {
+	return predicate.RedemptionCode(sql.FieldGTE(FieldPlanSnapshot, v))
+}
+
+// PlanSnapshotLT applies the LT predicate on the "planSnapshot" field.
+func PlanSnapshotLT(v string) predicate.RedemptionCode {
+	return predicate.RedemptionCode(sql.FieldLT(FieldPlanSnapshot, v))
+}
+
+// PlanSnapshotLTE applies the LTE predicate on the "planSnapshot" field.
+func PlanSnapshotLTE(v string) predicate.RedemptionCode {
+	return predicate.RedemptionCode(sql.FieldLTE(FieldPlanSnapshot, v))
+}
+
+// PlanSnapshotContains applies the Contains predicate on the "planSnapshot" field.
+func PlanSnapshotContains(v string) predicate.RedemptionCode {
+	return predicate.RedemptionCode(sql.FieldContains(FieldPlanSnapshot, v))
+}
+
+// PlanSnapshotHasPrefix applies the HasPrefix predicate on the "planSnapshot" field.
+func PlanSnapshotHasPrefix(v string) predicate.RedemptionCode {
+	return predicate.RedemptionCode(sql.FieldHasPrefix(FieldPlanSnapshot, v))
+}
+
+// PlanSnapshotHasSuffix applies the HasSuffix predicate on the "planSnapshot" field.
+func PlanSnapshotHasSuffix(v string) predicate.RedemptionCode {
+	return predicate.RedemptionCode(sql.FieldHasSuffix(FieldPlanSnapshot, v))
+}
+
+// PlanSnapshotIsNil applies the IsNil predicate on the "planSnapshot" field.
+func PlanSnapshotIsNil() predicate.RedemptionCode {
+	return predicate.RedemptionCode(sql.FieldIsNull(FieldPlanSnapshot))
+}
+
+// PlanSnapshotNotNil applies the NotNil predicate on the "planSnapshot" field.
+func PlanSnapshotNotNil() predicate.RedemptionCode {
+	return predicate.RedemptionCode(sql.FieldNotNull(FieldPlanSnapshot))
+}
+
+// PlanSnapshotEqualFold applies the EqualFold predicate on the "planSnapshot" field.
+func PlanSnapshotEqualFold(v string) predicate.RedemptionCode {
+	return predicate.RedemptionCode(sql.FieldEqualFold(FieldPlanSnapshot, v))
+}
+
+// PlanSnapshotContainsFold applies the ContainsFold predicate on the "planSnapshot" field.
+func PlanSnapshotContainsFold(v string) predicate.RedemptionCode {
+	return predicate.RedemptionCode(sql.FieldContainsFold(FieldPlanSnapshot, v))
 }
 
 // PlanNameEQ applies the EQ predicate on the "planName" field.

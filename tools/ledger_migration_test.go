@@ -8,6 +8,7 @@ import (
 
 	"github.com/shuTwT/nex-api/internal/infra/config"
 	"github.com/shuTwT/nex-api/internal/infra/database"
+	"github.com/shuTwT/nex-api/internal/service/credits"
 	"github.com/shuTwT/nex-api/internal/service/gateway"
 	"github.com/shuTwT/nex-api/internal/service/payment"
 )
@@ -49,7 +50,7 @@ func checkMigratedLedger(t *testing.T, allocated bool) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = raw.Exec(`DROP TABLE CreditLedger;UPDATE atlas_schema_revisions SET version='20261223070000'`); err != nil {
+	if _, err = raw.Exec(`DROP TABLE CreditLedger;DROP TABLE PaymentProfile; DROP INDEX Payment_confirmationId_idx; ALTER TABLE Payment DROP COLUMN confirmationId; ALTER TABLE RedemptionCode DROP COLUMN planSnapshot; UPDATE atlas_schema_revisions SET version='20261223070000'`); err != nil {
 		t.Fatal(err)
 	}
 	raw.Close()
@@ -108,4 +109,7 @@ func checkMigratedLedger(t *testing.T, allocated bool) {
 		t.Fatal(err)
 	}
 	checkBalance(125, 9)
+	if err := credits.Reconcile(ctx, db, time.Now()); err != nil {
+		t.Fatal(err)
+	}
 }

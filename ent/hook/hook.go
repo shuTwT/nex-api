@@ -153,6 +153,18 @@ func (f PaymentFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, err
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.PaymentMutation", m)
 }
 
+// The PaymentProfileFunc type is an adapter to allow the use of ordinary
+// function as PaymentProfile mutator.
+type PaymentProfileFunc func(context.Context, *ent.PaymentProfileMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f PaymentProfileFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.PaymentProfileMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.PaymentProfileMutation", m)
+}
+
 // The RedemptionCodeFunc type is an adapter to allow the use of ordinary
 // function as RedemptionCode mutator.
 type RedemptionCodeFunc func(context.Context, *ent.RedemptionCodeMutation) (ent.Value, error)

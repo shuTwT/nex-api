@@ -58,6 +58,26 @@ func (_u *PaymentUpdate) SetNillableOutTradeNo(v *string) *PaymentUpdate {
 	return _u
 }
 
+// SetConfirmationId sets the "confirmationId" field.
+func (_u *PaymentUpdate) SetConfirmationId(v string) *PaymentUpdate {
+	_u.mutation.SetConfirmationId(v)
+	return _u
+}
+
+// SetNillableConfirmationId sets the "confirmationId" field if the given value is not nil.
+func (_u *PaymentUpdate) SetNillableConfirmationId(v *string) *PaymentUpdate {
+	if v != nil {
+		_u.SetConfirmationId(*v)
+	}
+	return _u
+}
+
+// ClearConfirmationId clears the value of the "confirmationId" field.
+func (_u *PaymentUpdate) ClearConfirmationId() *PaymentUpdate {
+	_u.mutation.ClearConfirmationId()
+	return _u
+}
+
 // SetTransactionId sets the "transactionId" field.
 func (_u *PaymentUpdate) SetTransactionId(v string) *PaymentUpdate {
 	_u.mutation.SetTransactionId(v)
@@ -468,6 +488,12 @@ func (_u *PaymentUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.OutTradeNo(); ok {
 		_spec.SetField(payment.FieldOutTradeNo, field.TypeString, value)
 	}
+	if value, ok := _u.mutation.ConfirmationId(); ok {
+		_spec.SetField(payment.FieldConfirmationId, field.TypeString, value)
+	}
+	if _u.mutation.ConfirmationIdCleared() {
+		_spec.ClearField(payment.FieldConfirmationId, field.TypeString)
+	}
 	if value, ok := _u.mutation.TransactionId(); ok {
 		_spec.SetField(payment.FieldTransactionId, field.TypeString, value)
 	}
@@ -658,6 +684,26 @@ func (_u *PaymentUpdateOne) SetNillableOutTradeNo(v *string) *PaymentUpdateOne {
 	if v != nil {
 		_u.SetOutTradeNo(*v)
 	}
+	return _u
+}
+
+// SetConfirmationId sets the "confirmationId" field.
+func (_u *PaymentUpdateOne) SetConfirmationId(v string) *PaymentUpdateOne {
+	_u.mutation.SetConfirmationId(v)
+	return _u
+}
+
+// SetNillableConfirmationId sets the "confirmationId" field if the given value is not nil.
+func (_u *PaymentUpdateOne) SetNillableConfirmationId(v *string) *PaymentUpdateOne {
+	if v != nil {
+		_u.SetConfirmationId(*v)
+	}
+	return _u
+}
+
+// ClearConfirmationId clears the value of the "confirmationId" field.
+func (_u *PaymentUpdateOne) ClearConfirmationId() *PaymentUpdateOne {
+	_u.mutation.ClearConfirmationId()
 	return _u
 }
 
@@ -1100,6 +1146,12 @@ func (_u *PaymentUpdateOne) sqlSave(ctx context.Context) (_node *Payment, err er
 	}
 	if value, ok := _u.mutation.OutTradeNo(); ok {
 		_spec.SetField(payment.FieldOutTradeNo, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.ConfirmationId(); ok {
+		_spec.SetField(payment.FieldConfirmationId, field.TypeString, value)
+	}
+	if _u.mutation.ConfirmationIdCleared() {
+		_spec.ClearField(payment.FieldConfirmationId, field.TypeString)
 	}
 	if value, ok := _u.mutation.TransactionId(); ok {
 		_spec.SetField(payment.FieldTransactionId, field.TypeString, value)

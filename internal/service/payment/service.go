@@ -16,6 +16,7 @@ import (
 	"github.com/shuTwT/nex-api/ent/subscription"
 	pay "github.com/shuTwT/nex-api/internal/infra/pay"
 	appRuntime "github.com/shuTwT/nex-api/internal/service/apierror"
+	"github.com/shuTwT/nex-api/internal/service/credits"
 )
 
 type Service struct {
@@ -85,7 +86,7 @@ func (s *Service) createPayment(ctx context.Context, input createPaymentInput) (
 	if strings.ToUpper(input.Currency) != "CNY" {
 		return CreatePaymentResult{}, appRuntime.NewValidationError(appRuntime.FieldError{Field: "currency", Reason: "only CNY is supported"})
 	}
-	provider, notifyURL, err := s.resolveProvider(ctx, input.Method)
+	provider, notifyURL, profileID, err := s.newOrderProvider(ctx, input.Method)
 	if err != nil {
 		return CreatePaymentResult{}, err
 	}
@@ -98,10 +99,13 @@ func (s *Service) createPayment(ctx context.Context, input createPaymentInput) (
 	outTradeNo := newTradeNo()
 	createdAt := s.clock.Now().UTC()
 	expiredAt := createdAt.Add(2 * time.Hour)
+	if input.Metadata == nil {
+		input.Metadata = make(map[string]json.RawMessage)
+	}
+	if profileID != "" {
+		input.Metadata["profileId"], _ = json.Marshal(profileID)
+	}
 	if _, isEpay := provider.(*pay.EpayProvider); isEpay {
-		if input.Metadata == nil {
-			input.Metadata = make(map[string]json.RawMessage)
-		}
 		input.Metadata["gateway"] = json.RawMessage(`"epay"`)
 	}
 	metadata, err := json.Marshal(input.Metadata)
@@ -146,7 +150,7 @@ func (s *Service) CreateSubscriptionPayment(ctx context.Context, userID, planID 
 	if method == pay.PaymentMethodFree {
 		return CreatePaymentResult{}, appRuntime.NewValidationError(appRuntime.FieldError{Field: "method", Reason: "a paid plan requires a payment channel"})
 	}
-	snapshot, err := json.Marshal(snapshotPlan(plan))
+	snapshot, err := json.Marshal(credits.SnapshotPlan(plan))
 	if err != nil {
 		return CreatePaymentResult{}, err
 	}
@@ -221,15 +225,22 @@ func (s *Service) QueryPayment(ctx context.Context, outTradeNo string) (PaymentV
 		return PaymentView{}, fmt.Errorf("get payment before query: %w", err)
 	}
 	method := pay.PaymentMethod(current.Method)
+	if current.Status == string(pay.PaymentStatePending) && !current.ExpiredAt.IsZero() && !current.ExpiredAt.After(s.clock.Now()) {
+		updated, err := s.closeOrder(ctx, current, pay.PaymentStateExpired)
+		if err != nil {
+			return PaymentView{}, err
+		}
+		return s.orderStatusView(ctx, updated)
+	}
 	if !remoteMethod(method) || current.Status == string(pay.PaymentStatePaid) {
 		return s.orderStatusView(ctx, current)
 	}
-	provider, _, err := s.resolveProvider(ctx, method)
+	provider, err := s.orderProvider(ctx, current)
 	if err != nil {
 		return PaymentView{}, err
 	}
 	updated, err := s.queryOrder(ctx, provider, current, nil)
-	if errors.Is(err, pay.ErrProviderUnavailable) {
+	if errors.Is(err, pay.ErrProviderUnavailable) && current.ConfirmationId == "" {
 		return paymentView(current), nil
 	}
 	if err != nil {
@@ -289,11 +300,7 @@ func (s *Service) CancelPayment(ctx context.Context, outTradeNo string) error {
 }
 
 func (s *Service) HandleCallback(ctx context.Context, method pay.PaymentMethod, request pay.ProviderCallbackRequest) (PaymentView, error) {
-	provider, _, err := s.resolveProvider(ctx, method)
-	if err != nil {
-		return PaymentView{}, err
-	}
-	callback, err := provider.VerifyCallback(ctx, request)
+	callback, err := s.verifyOrderCallback(ctx, method, request)
 	if err != nil {
 		return PaymentView{}, err
 	}

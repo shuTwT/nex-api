@@ -11,43 +11,58 @@ import (
 	pay "github.com/shuTwT/nex-api/internal/infra/pay"
 )
 
-// ExpirePendingPayments closes due provider orders and transitions their local
-// state from pending to expired. A provider/query failure leaves the order in
-// pending so the next scheduled run can retry safely.
+// ExpirePendingPayments also retries signed late notifications that previously
+// failed verification against the remote order. Process bounded pages so one
+// failed order never prevents checking the next page.
 func (s *Service) ExpirePendingPayments(ctx context.Context) (int, error) {
 	now := s.clock.Now().UTC()
-	items, err := s.client.Payment.Query().Where(
-		dbPayment.StatusEQ(string(pay.PaymentStatePending)),
-		// SQLite compares textual timestamps with different offsets lexically.
-		dbPayment.ExpiredAtLTE(now.Add(24*time.Hour)),
-	).All(ctx)
-	if err != nil {
-		return 0, fmt.Errorf("list expired pending payments: %w", err)
-	}
-
+	const batch = 100
+	var last string
+	var failures []error
 	expired := 0
-	var runErrors []error
-	for _, item := range items {
-		if item.ExpiredAt.After(now) {
-			continue
+	for {
+		items, err := s.client.Payment.Query().Where(dbPayment.IDGT(last), dbPayment.Or(
+			dbPayment.ConfirmationIdNotNil(),
+			dbPayment.And(dbPayment.StatusEQ(string(pay.PaymentStatePending)), dbPayment.ExpiredAtLTE(now.Add(24*time.Hour))),
+		)).Order(dbPayment.ByID()).Limit(batch).All(ctx)
+		if err != nil {
+			return expired, errors.Join(append(failures, err)...)
 		}
-		updated, processErr := s.closeOrder(ctx, item, pay.PaymentStateExpired)
-		if processErr != nil {
-			runErrors = append(runErrors, fmt.Errorf("expire payment %s: %w", item.OutTradeNo, processErr))
-			continue
+		for _, item := range items {
+			if ctx.Err() != nil {
+				return expired, errors.Join(append(failures, ctx.Err())...)
+			}
+			last = item.ID
+			if item.ConfirmationId != "" {
+				if _, err := s.QueryPayment(ctx, item.OutTradeNo); err != nil {
+					failures = append(failures, fmt.Errorf("reconcile payment %s: %w", item.OutTradeNo, err))
+				}
+				continue
+			}
+			// Compare timestamps with different offsets as instants, not SQLite text.
+			if item.ExpiredAt.After(now) {
+				continue
+			}
+			updated, err := s.closeOrder(ctx, item, pay.PaymentStateExpired)
+			if err != nil {
+				failures = append(failures, fmt.Errorf("expire payment %s: %w", item.OutTradeNo, err))
+				continue
+			}
+			if updated.Status == string(pay.PaymentStateExpired) {
+				expired++
+			}
 		}
-		if updated.Status == string(pay.PaymentStateExpired) {
-			expired++
+		if len(items) < batch {
+			return expired, errors.Join(failures...)
 		}
 	}
-	return expired, errors.Join(runErrors...)
 }
 
 // Manual cancellations and expiry share the same provider checks. On an
 // ambiguous close, query once more in case payment won the race.
 func (s *Service) closeOrder(ctx context.Context, item *ent.Payment, target pay.PaymentState) (*ent.Payment, error) {
 	method := pay.PaymentMethod(item.Method)
-	provider, _, err := s.resolveProvider(ctx, method)
+	provider, err := s.orderProvider(ctx, item)
 	if err != nil {
 		return nil, err
 	}

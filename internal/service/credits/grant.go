@@ -8,7 +8,20 @@ import (
 
 	"github.com/shuTwT/nex-api/ent"
 	appRuntime "github.com/shuTwT/nex-api/internal/service/apierror"
+	"github.com/shuTwT/nex-api/pkg/domain/model"
 )
+
+func SnapshotPlan(plan *ent.SubscriptionPlan) model.PaymentPlan {
+	return model.PaymentPlan{
+		Title: plan.Title, TotalCredits: plan.TotalCredits, QPSLimit: plan.QpsLimit,
+		ValidityDuration: plan.ValidityDuration, ValidityUnit: plan.ValidityUnit,
+	}
+}
+
+// SnapshotGrant preserves the original terms while allowing the catalog row to be removed.
+func SnapshotGrant(id string, snapshot model.PaymentPlan) *ent.SubscriptionPlan {
+	return &ent.SubscriptionPlan{ID: id, Title: snapshot.Title, TotalCredits: snapshot.TotalCredits, QpsLimit: snapshot.QPSLimit, ValidityDuration: snapshot.ValidityDuration, ValidityUnit: snapshot.ValidityUnit}
+}
 
 func calculateEndDate(start time.Time, unit string, duration int) (time.Time, error) {
 	if duration < 1 {

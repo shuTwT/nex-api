@@ -115,7 +115,26 @@ func run(ctx context.Context, cfg config.Config, loggerInstance *slog.Logger) er
 	if cfg.Cron.Enabled {
 		scheduleManager.Start()
 	} else {
-		loggerInstance.Warn("scheduled jobs are disabled (CRON_ENABLED=false); statistics sync and payment expiration will not run")
+		loggerInstance.Warn("scheduled jobs disabled; using built-in payment expiry checks")
+		// Keep order deadlines effective even on installations without the scheduler.
+		expiryCtx, stopExpiry := context.WithCancel(runCtx)
+		expiryDone := make(chan struct{})
+		go func() {
+			defer close(expiryDone)
+			ticker := time.NewTicker(10 * time.Minute)
+			defer ticker.Stop()
+			for {
+				if _, err := deps.Payment.ExpirePendingPayments(expiryCtx); err != nil && expiryCtx.Err() == nil {
+					loggerInstance.Error("payment expiry failed", slog.Any("err", err))
+				}
+				select {
+				case <-expiryCtx.Done():
+					return
+				case <-ticker.C:
+				}
+			}
+		}()
+		defer func() { stopExpiry(); <-expiryDone }()
 	}
 
 	// Credit recovery is part of gateway accounting even when CRON_ENABLED is false.

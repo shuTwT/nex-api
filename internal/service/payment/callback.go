@@ -2,8 +2,6 @@ package payment
 
 import (
 	"context"
-	"encoding/json"
-	"errors"
 	"fmt"
 	"strings"
 
@@ -13,15 +11,13 @@ import (
 	appRuntime "github.com/shuTwT/nex-api/internal/service/apierror"
 )
 
-var errNeedsConfirmation = errors.New("closed payment requires provider confirmation")
-
 func (s *Service) applyCallback(ctx context.Context, method pay.PaymentMethod, callback pay.ProviderCallback) (*ent.Payment, error) {
 	order, err := s.persistCallback(ctx, method, callback, false)
-	if !errors.Is(err, errNeedsConfirmation) {
+	if err != nil || callback.Status != pay.PaymentStatePaid || order.ConfirmationId == "" {
 		return order, err
 	}
-	// The first transaction has rolled back. No DB lock is held during network I/O.
-	provider, _, err := s.resolveProvider(ctx, method)
+	// The confirmation request is durable before starting network I/O.
+	provider, err := s.orderProvider(ctx, order)
 	if err != nil {
 		return nil, err
 	}
@@ -56,7 +52,7 @@ func (s *Service) persistCallback(ctx context.Context, method pay.PaymentMethod,
 			if !callback.HasAmount || strings.TrimSpace(callback.TransactionID) == "" {
 				return fmt.Errorf("missing payment details: %w", pay.ErrInvalidTransition)
 			}
-			if current.TransactionId != "" && current.TransactionId != callback.TransactionID {
+			if (current.TransactionId != "" && current.TransactionId != callback.TransactionID) || (current.ConfirmationId != "" && current.ConfirmationId != callback.TransactionID) {
 				return fmt.Errorf("transaction mismatch: %w", pay.ErrInvalidTransition)
 			}
 		}
@@ -66,7 +62,10 @@ func (s *Service) persistCallback(ctx context.Context, method pay.PaymentMethod,
 		}
 		if remotePaid && state != pay.PaymentStatePending && !confirmed {
 			updated = current
-			return errNeedsConfirmation
+			if current.ConfirmationId == "" {
+				updated, err = tx.Payment.UpdateOneID(current.ID).Where(payment.CallbackVersionEQ(current.CallbackVersion)).SetConfirmationId(callback.TransactionID).Save(ctx)
+			}
+			return err
 		}
 		if remotePaid && confirmed {
 			_, err = pay.ConfirmPayment(state, now)
@@ -91,7 +90,7 @@ func (s *Service) persistCallback(ctx context.Context, method pay.PaymentMethod,
 			if callback.PaidAt.IsZero() {
 				callback.PaidAt = now
 			}
-			builder.SetTransactionId(callback.TransactionID).SetPaidAt(callback.PaidAt).SetCallbackKey(callback.CallbackKey)
+			builder.ClearConfirmationId().SetTransactionId(callback.TransactionID).SetPaidAt(callback.PaidAt).SetCallbackKey(callback.CallbackKey)
 		case pay.PaymentStateCancelled:
 			builder.SetCancelledAt(now).SetCallbackKey(callback.CallbackKey)
 		default:
@@ -108,9 +107,6 @@ func (s *Service) persistCallback(ctx context.Context, method pay.PaymentMethod,
 		}
 		return nil
 	})
-	if errors.Is(err, errNeedsConfirmation) {
-		return updated, err
-	}
 	if err != nil {
 		return nil, err
 	}
@@ -124,23 +120,11 @@ func remoteMethod(method pay.PaymentMethod) bool {
 // A late notification must agree with a separate query before settlement.
 // Status lookups without a notification use the same transactional write path.
 func (s *Service) queryOrder(ctx context.Context, provider pay.Provider, order *ent.Payment, notice *pay.ProviderCallback) (*ent.Payment, error) {
-	var meta struct {
-		Gateway string `json:"gateway"`
-	}
-	if order.Metadata != "" {
-		if err := json.Unmarshal([]byte(order.Metadata), &meta); err != nil {
-			return nil, err
-		}
-	}
-	_, epay := provider.(*pay.EpayProvider)
-	if (meta.Gateway == "epay") != epay || string(provider.Method()) != order.Method {
-		return nil, fmt.Errorf("payment gateway changed: %w", pay.ErrProviderUnavailable)
-	}
 	status, err := provider.Query(ctx, order.OutTradeNo)
 	if err != nil {
 		return nil, fmt.Errorf("query payment provider: %w", err)
 	}
-	if notice != nil && (status.Status != pay.PaymentStatePaid || notice.TransactionID != status.TransactionID) {
+	if order.ConfirmationId != "" && (status.Status != pay.PaymentStatePaid || order.ConfirmationId != status.TransactionID) {
 		return nil, fmt.Errorf("provider did not confirm payment: %w", pay.ErrInvalidTransition)
 	}
 	if status.Status == pay.PaymentStatePending || (status.Status != pay.PaymentStatePaid && order.Status != string(pay.PaymentStatePending)) {

@@ -19,6 +19,8 @@ const (
 	FieldType = "type"
 	// FieldPlanId holds the string denoting the planid field in the database.
 	FieldPlanId = "planId"
+	// FieldPlanSnapshot holds the string denoting the plansnapshot field in the database.
+	FieldPlanSnapshot = "planSnapshot"
 	// FieldPlanName holds the string denoting the planname field in the database.
 	FieldPlanName = "planName"
 	// FieldCredits holds the string denoting the credits field in the database.
@@ -49,6 +51,7 @@ var Columns = []string{
 	FieldCode,
 	FieldType,
 	FieldPlanId,
+	FieldPlanSnapshot,
 	FieldPlanName,
 	FieldCredits,
 	FieldExpiresAt,
@@ -105,6 +108,11 @@ func ByType(opts ...sql.OrderTermOption) OrderOption {
 // ByPlanId orders the results by the planId field.
 func ByPlanId(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldPlanId, opts...).ToFunc()
+}
+
+// ByPlanSnapshot orders the results by the planSnapshot field.
+func ByPlanSnapshot(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldPlanSnapshot, opts...).ToFunc()
 }
 
 // ByPlanName orders the results by the planName field.

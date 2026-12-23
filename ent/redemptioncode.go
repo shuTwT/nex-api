@@ -23,6 +23,8 @@ type RedemptionCode struct {
 	Type string `json:"type,omitempty"`
 	// PlanId holds the value of the "planId" field.
 	PlanId string `json:"planId,omitempty"`
+	// PlanSnapshot holds the value of the "planSnapshot" field.
+	PlanSnapshot string `json:"-"`
 	// PlanName holds the value of the "planName" field.
 	PlanName string `json:"planName,omitempty"`
 	// Credits holds the value of the "credits" field.
@@ -55,7 +57,7 @@ func (*RedemptionCode) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case redemptioncode.FieldCredits:
 			values[i] = new(sql.NullInt64)
-		case redemptioncode.FieldID, redemptioncode.FieldCode, redemptioncode.FieldType, redemptioncode.FieldPlanId, redemptioncode.FieldPlanName, redemptioncode.FieldUsedBy, redemptioncode.FieldCreatedBy, redemptioncode.FieldBatchId:
+		case redemptioncode.FieldID, redemptioncode.FieldCode, redemptioncode.FieldType, redemptioncode.FieldPlanId, redemptioncode.FieldPlanSnapshot, redemptioncode.FieldPlanName, redemptioncode.FieldUsedBy, redemptioncode.FieldCreatedBy, redemptioncode.FieldBatchId:
 			values[i] = new(sql.NullString)
 		case redemptioncode.FieldExpiresAt, redemptioncode.FieldUsedAt, redemptioncode.FieldCreatedAt, redemptioncode.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -97,6 +99,12 @@ func (_m *RedemptionCode) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field planId", values[i])
 			} else if value.Valid {
 				_m.PlanId = value.String
+			}
+		case redemptioncode.FieldPlanSnapshot:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field planSnapshot", values[i])
+			} else if value.Valid {
+				_m.PlanSnapshot = value.String
 			}
 		case redemptioncode.FieldPlanName:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -202,6 +210,9 @@ func (_m *RedemptionCode) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("planId=")
 	builder.WriteString(_m.PlanId)
+	builder.WriteString(", ")
+	builder.WriteString("planSnapshot=")
+	builder.WriteString(_m.PlanSnapshot)
 	builder.WriteString(", ")
 	builder.WriteString("planName=")
 	builder.WriteString(_m.PlanName)

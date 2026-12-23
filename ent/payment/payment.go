@@ -18,6 +18,8 @@ const (
 	FieldUserId = "userId"
 	// FieldOutTradeNo holds the string denoting the outtradeno field in the database.
 	FieldOutTradeNo = "outTradeNo"
+	// FieldConfirmationId holds the string denoting the confirmationid field in the database.
+	FieldConfirmationId = "confirmationId"
 	// FieldTransactionId holds the string denoting the transactionid field in the database.
 	FieldTransactionId = "transactionId"
 	// FieldMethod holds the string denoting the method field in the database.
@@ -79,6 +81,7 @@ var Columns = []string{
 	FieldID,
 	FieldUserId,
 	FieldOutTradeNo,
+	FieldConfirmationId,
 	FieldTransactionId,
 	FieldMethod,
 	FieldAmount,
@@ -141,6 +144,11 @@ func ByUserId(opts ...sql.OrderTermOption) OrderOption {
 // ByOutTradeNo orders the results by the outTradeNo field.
 func ByOutTradeNo(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldOutTradeNo, opts...).ToFunc()
+}
+
+// ByConfirmationId orders the results by the confirmationId field.
+func ByConfirmationId(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldConfirmationId, opts...).ToFunc()
 }
 
 // ByTransactionId orders the results by the transactionId field.

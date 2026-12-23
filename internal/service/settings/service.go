@@ -13,6 +13,7 @@ import (
 	"github.com/shuTwT/nex-api/ent"
 	"github.com/shuTwT/nex-api/ent/systemsetting"
 	"github.com/shuTwT/nex-api/internal/service/apierror"
+	"github.com/shuTwT/nex-api/internal/service/payment"
 	"github.com/shuTwT/nex-api/pkg/domain/model"
 )
 
@@ -54,6 +55,15 @@ func (s *Service) Update(ctx context.Context, items []UpdateItem) error {
 	tx, err := s.db.Tx(ctx)
 	if err != nil {
 		return fmt.Errorf("begin settings update: %w", err)
+	}
+	if slices.ContainsFunc(items, func(item UpdateItem) bool {
+		key := strings.TrimSpace(item.Key)
+		return strings.HasPrefix(key, "alipay") || strings.HasPrefix(key, "wechat") || strings.HasPrefix(key, "epay")
+	}) {
+		if err := payment.FreezeLegacyProfiles(ctx, tx); err != nil {
+			_ = tx.Rollback()
+			return fmt.Errorf("freeze payment profiles: %w", err)
+		}
 	}
 	now := time.Now()
 	for _, item := range items {

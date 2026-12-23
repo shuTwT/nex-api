@@ -25,6 +25,7 @@ func (RedemptionCode) Fields() []ent.Field {
 		field.String("code").StorageKey("code"),
 		field.String("type").StorageKey("type"),
 		field.String("planId").StorageKey("planId").Optional(),
+		field.String("planSnapshot").StorageKey("planSnapshot").Optional().StructTag(`json:"-"`),
 		field.String("planName").StorageKey("planName").Optional(),
 		field.Int("credits").StorageKey("credits").Optional(),
 		field.Time("expiresAt").StorageKey("expiresAt").Optional(),
