@@ -57,5 +57,15 @@ func Grant(ctx context.Context, tx *ent.Tx, userID string, plan *ent.Subscriptio
 		}
 		return nil, fmt.Errorf("create subscription: %w", err)
 	}
+	ref := created.ID
+	if paymentID != nil {
+		ref = *paymentID
+	}
+	if err := post(ctx, tx, userID, GrantKind, "grant:"+created.ID, ref, created, created.Credits, start); err != nil {
+		return nil, err
+	}
+	if err := scheduleExpiry(ctx, tx, created, created.RemainingCredits); err != nil {
+		return nil, err
+	}
 	return created, nil
 }

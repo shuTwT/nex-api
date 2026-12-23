@@ -1679,10 +1679,12 @@ export interface components {
         "model.CreditEvent": {
             at?: string;
             credits?: number;
+            estimated?: boolean;
             id?: string;
             kind?: string;
             reference?: string;
             source?: string;
+            subscriptionId?: string;
         };
         "model.DashboardActivityResp": {
             apiAlias?: string;

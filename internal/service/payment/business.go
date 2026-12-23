@@ -43,7 +43,10 @@ func (s *Service) grantBusinessValue(ctx context.Context, tx *ent.Tx, record *en
 		if metadata.Credits <= 0 {
 			return appRuntime.NewValidationError(appRuntime.FieldError{Field: "credits", Reason: "must be positive"})
 		}
-		return addCredits(ctx, tx, record.UserId, metadata.Credits, now)
+		if err := addCredits(ctx, tx, record.UserId, metadata.Credits, now); err != nil {
+			return err
+		}
+		return credits.General(ctx, tx, record.UserId, credits.Recharge, record.OutTradeNo, metadata.Credits, now)
 	case "subscription":
 		return activatePaidSubscription(ctx, tx, record, metadata, now)
 	default:

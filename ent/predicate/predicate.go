@@ -36,6 +36,9 @@ type AuditLog func(*sql.Selector)
 // CreditAllocation is the predicate function for creditallocation builders.
 type CreditAllocation func(*sql.Selector)
 
+// CreditLedger is the predicate function for creditledger builders.
+type CreditLedger func(*sql.Selector)
+
 // Payment is the predicate function for payment builders.
 type Payment func(*sql.Selector)
 

@@ -11,6 +11,7 @@ import (
 
 	"github.com/shuTwT/nex-api/ent"
 	serviceauth "github.com/shuTwT/nex-api/internal/service/auth"
+	"github.com/shuTwT/nex-api/internal/service/credits"
 	"github.com/shuTwT/nex-api/pkg/domain/model"
 )
 
@@ -68,7 +69,12 @@ func (s *Service) Initialize(ctx context.Context, request InitializeRequest) (*e
 	if initialized {
 		return nil, ErrAlreadyInitialized
 	}
-	admin, err := s.client.User.Create().
+	tx, err := s.client.Tx(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+	admin, err := tx.User.Create().
 		SetName(request.Username).
 		SetEmail(request.Email).
 		SetUsername(request.Username).
@@ -81,7 +87,13 @@ func (s *Service) Initialize(ctx context.Context, request InitializeRequest) (*e
 	if err != nil {
 		return nil, fmt.Errorf("system: create admin: %w", err)
 	}
-	return admin, nil
+	if err = credits.InitialBalance(ctx, tx, admin); err != nil {
+		return nil, err
+	}
+	if err = tx.Commit(); err != nil {
+		return nil, err
+	}
+	return admin.Unwrap(), nil
 }
 
 func validateInitializeRequest(request InitializeRequest) error {

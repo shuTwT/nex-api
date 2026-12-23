@@ -36,7 +36,7 @@ func Reserve(ctx context.Context, tx *ent.Tx, usage *ent.ApiUsage, now time.Time
 		if n != 1 {
 			return ErrInsufficient
 		}
-		if err := tx.CreditAllocation.Create().SetApiUsageId(usage.ID).SetSubscriptionId(s.ID).SetCredits(amount).Exec(ctx); err != nil {
+		if err := allocate(ctx, tx, usage, s, amount); err != nil {
 			return err
 		}
 		left -= amount
@@ -51,7 +51,7 @@ func Reserve(ctx context.Context, tx *ent.Tx, usage *ent.ApiUsage, now time.Time
 	if n != 1 {
 		return ErrInsufficient
 	}
-	return tx.CreditAllocation.Create().SetApiUsageId(usage.ID).SetCredits(left).Exec(ctx)
+	return allocate(ctx, tx, usage, nil, left)
 }
 
 // Refund only runs after the reserved -> failed transition succeeds. Expired
@@ -67,18 +67,37 @@ func Refund(ctx context.Context, tx *ent.Tx, usageID string) error {
 	}
 	general := 0
 	allocated := 0
+	now := time.Now()
 	for _, row := range rows {
 		allocated += row.Credits
+		var sub *ent.Subscription
 		if row.SubscriptionId == "" {
 			general += row.Credits
-			continue
+		} else {
+			sub, err = tx.Subscription.UpdateOneID(row.SubscriptionId).Where(subscription.UserId(usage.UserId)).AddRemainingCredits(row.Credits).Save(ctx)
+			if err != nil {
+				return err
+			}
+			if sub.EndDate.After(now) {
+				if err = scheduleExpiry(ctx, tx, sub, sub.RemainingCredits); err != nil {
+					return err
+				}
+			} else {
+				// Restoring an expired source has zero spendable impact.
+				if err = post(ctx, tx, usage.UserId, Expiry, "late-expiry:"+row.ID, usageID, sub, -row.Credits, now); err != nil {
+					return err
+				}
+			}
 		}
-		if err := tx.Subscription.UpdateOneID(row.SubscriptionId).AddRemainingCredits(row.Credits).Exec(ctx); err != nil {
+		if err = post(ctx, tx, usage.UserId, Returned, "refund:"+row.ID, usageID, sub, row.Credits, now); err != nil {
 			return err
 		}
 	}
 	if allocated != usage.Credits {
 		return errors.New("credit allocations do not match reserved amount")
+	}
+	if err = Settle(ctx, tx, usageID); err != nil {
+		return err
 	}
 	if general > 0 {
 		return tx.User.UpdateOneID(usage.UserId).AddCredits(general).Exec(ctx)

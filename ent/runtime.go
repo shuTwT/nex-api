@@ -15,6 +15,7 @@ import (
 	"github.com/shuTwT/nex-api/ent/apiusage"
 	"github.com/shuTwT/nex-api/ent/auditlog"
 	"github.com/shuTwT/nex-api/ent/creditallocation"
+	"github.com/shuTwT/nex-api/ent/creditledger"
 	"github.com/shuTwT/nex-api/ent/payment"
 	"github.com/shuTwT/nex-api/ent/redemptioncode"
 	"github.com/shuTwT/nex-api/ent/scheduledjob"
@@ -188,6 +189,12 @@ func init() {
 	creditallocationDescID := creditallocationFields[0].Descriptor()
 	// creditallocation.DefaultID holds the default value on creation for the id field.
 	creditallocation.DefaultID = creditallocationDescID.Default.(func() string)
+	creditledgerFields := schema.CreditLedger{}.Fields()
+	_ = creditledgerFields
+	// creditledgerDescEstimated is the schema descriptor for estimated field.
+	creditledgerDescEstimated := creditledgerFields[8].Descriptor()
+	// creditledger.DefaultEstimated holds the default value on creation for the estimated field.
+	creditledger.DefaultEstimated = creditledgerDescEstimated.Default.(bool)
 	paymentFields := schema.Payment{}.Fields()
 	_ = paymentFields
 	// paymentDescCurrency is the schema descriptor for currency field.

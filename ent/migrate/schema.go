@@ -376,6 +376,44 @@ var (
 			},
 		},
 	}
+	// CreditLedgerColumns holds the columns for the "CreditLedger" table.
+	CreditLedgerColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString},
+		{Name: "kind", Type: field.TypeString},
+		{Name: "source", Type: field.TypeString},
+		{Name: "subscriptionId", Type: field.TypeString, Nullable: true},
+		{Name: "reference", Type: field.TypeString},
+		{Name: "credits", Type: field.TypeInt},
+		{Name: "atMicros", Type: field.TypeInt64},
+		{Name: "estimated", Type: field.TypeBool, Default: false},
+		{Name: "userId", Type: field.TypeString},
+	}
+	// CreditLedgerTable holds the schema information for the "CreditLedger" table.
+	CreditLedgerTable = &schema.Table{
+		Name:       "CreditLedger",
+		Columns:    CreditLedgerColumns,
+		PrimaryKey: []*schema.Column{CreditLedgerColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "CreditLedger_User_user",
+				Columns:    []*schema.Column{CreditLedgerColumns[8]},
+				RefColumns: []*schema.Column{UserColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "CreditLedger_user_time_idx",
+				Unique:  false,
+				Columns: []*schema.Column{CreditLedgerColumns[8], CreditLedgerColumns[6], CreditLedgerColumns[0]},
+			},
+			{
+				Name:    "CreditLedger_reference_kind_idx",
+				Unique:  false,
+				Columns: []*schema.Column{CreditLedgerColumns[4], CreditLedgerColumns[1]},
+			},
+		},
+	}
 	// PaymentColumns holds the columns for the "Payment" table.
 	PaymentColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeString},
@@ -841,6 +879,7 @@ var (
 		ApiUsageTable,
 		AuditLogTable,
 		CreditAllocationTable,
+		CreditLedgerTable,
 		PaymentTable,
 		RedemptionCodeTable,
 		ScheduledJobTable,
@@ -895,6 +934,10 @@ func init() {
 	CreditAllocationTable.ForeignKeys[1].RefTable = SubscriptionTable
 	CreditAllocationTable.Annotation = &entsql.Annotation{
 		Table: "CreditAllocation",
+	}
+	CreditLedgerTable.ForeignKeys[0].RefTable = UserTable
+	CreditLedgerTable.Annotation = &entsql.Annotation{
+		Table: "CreditLedger",
 	}
 	PaymentTable.ForeignKeys[0].RefTable = UserTable
 	PaymentTable.Annotation = &entsql.Annotation{

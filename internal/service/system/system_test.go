@@ -2,7 +2,7 @@ package system
 
 import (
 	"context"
-	"database/sql"
+
 	"path/filepath"
 	"sync"
 	"testing"
@@ -11,8 +11,6 @@ import (
 	_ "github.com/mattn/go-sqlite3"
 	"github.com/shuTwT/nex-api/ent"
 )
-
-const systemUserSchema = `CREATE TABLE "User" ("disabled" BOOLEAN NOT NULL DEFAULT 0, "id" TEXT PRIMARY KEY NOT NULL, "name" TEXT NOT NULL DEFAULT '', "email" TEXT NOT NULL UNIQUE, "emailVerified" DATETIME, "image" TEXT NOT NULL DEFAULT '', "username" TEXT NOT NULL UNIQUE, "password" TEXT NOT NULL, "role" TEXT NOT NULL, "credits" INTEGER NOT NULL, "createdAt" DATETIME NOT NULL, "updatedAt" DATETIME NOT NULL);`
 
 func TestService_Initialize_createsExactlyOneAdmin_whenRequestsRace(t *testing.T) {
 	client := newSystemTestClient(t)
@@ -46,6 +44,10 @@ func TestService_Initialize_createsExactlyOneAdmin_whenRequestsRace(t *testing.T
 	if users[0].Role != "admin" {
 		t.Fatalf("created role = %q, want admin", users[0].Role)
 	}
+	entry := client.CreditLedger.Query().OnlyX(t.Context())
+	if entry.UserId != users[0].ID || entry.Kind != "initial" || entry.Credits != 10000 {
+		t.Fatal(entry)
+	}
 	if success != 1 {
 		t.Fatalf("successful initializations = %d, want one", success)
 	}
@@ -53,18 +55,13 @@ func TestService_Initialize_createsExactlyOneAdmin_whenRequestsRace(t *testing.T
 func newSystemTestClient(t *testing.T) *ent.Client {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "system.db")
-	database, err := sql.Open("sqlite3", path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = database.Close() })
-	if _, err = database.ExecContext(context.Background(), systemUserSchema); err != nil {
-		t.Fatal(err)
-	}
-	client, err := ent.Open(dialect.SQLite, path)
+	client, err := ent.Open(dialect.SQLite, path+"?_fk=1")
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = client.Close() })
+	if err := client.Schema.Create(t.Context()); err != nil {
+		t.Fatal(err)
+	}
 	return client
 }

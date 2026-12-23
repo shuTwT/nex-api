@@ -432,6 +432,8 @@ definitions:
         type: string
       credits:
         type: integer
+      estimated:
+        type: boolean
       id:
         type: string
       kind:
@@ -439,6 +441,8 @@ definitions:
       reference:
         type: string
       source:
+        type: string
+      subscriptionId:
         type: string
     type: object
   model.DashboardActivityResp:

@@ -224,6 +224,13 @@ func unversionedEntBaseline(ctx context.Context, db *sql.DB) (string, error) {
 			if !disabled {
 				return "20261223060000", nil
 			}
+			var ledger bool
+			if err := db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM sqlite_master WHERE type='table' AND name='CreditLedger')`).Scan(&ledger); err != nil {
+				return "", err
+			}
+			if !ledger {
+				return "20261223070000", nil
+			}
 			return dbversion.EntBaseline, nil
 		}
 		return "20261223050000", nil

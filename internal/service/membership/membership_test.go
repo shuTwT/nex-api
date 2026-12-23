@@ -2,7 +2,7 @@ package membership
 
 import (
 	"context"
-	"database/sql"
+
 	"path/filepath"
 	"sync"
 	"testing"
@@ -54,6 +54,10 @@ func TestRedemptionService_redeem_concurrentlyClaimsCodeOnce(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	entry := client.CreditLedger.Query().OnlyX(t.Context())
+	if entry.Kind != "redemption" || entry.Reference != "code-1" || entry.Credits != 50 {
+		t.Fatal(entry)
+	}
 	if user.Credits != 150 {
 		t.Fatalf("credits = %d", user.Credits)
 	}
@@ -96,6 +100,10 @@ func TestRedemptionService_subscriptionRedeemGrantsPlanCredits(t *testing.T) {
 		t.Fatal(err)
 	}
 	sub := client.Subscription.Query().OnlyX(t.Context())
+	entry := client.CreditLedger.GetX(t.Context(), "grant:"+sub.ID)
+	if entry.Credits != 25 || entry.SubscriptionId != sub.ID || entry.Source != "Starter" {
+		t.Fatal(entry)
+	}
 	if user.Credits != 100 || sub.RemainingCredits != 25 {
 		t.Fatalf("credits = %d", user.Credits)
 	}
@@ -111,21 +119,14 @@ func TestRedemptionService_subscriptionRedeemGrantsPlanCredits(t *testing.T) {
 func newMembershipClient(t *testing.T) (*ent.Client, time.Time) {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "membership.db")
-	database, err := sql.Open("sqlite3", path+"?_busy_timeout=5000")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := database.ExecContext(context.Background(), membershipSchema); err != nil {
-		t.Fatal(err)
-	}
-	if err := database.Close(); err != nil {
-		t.Fatal(err)
-	}
-	client, err := ent.Open(dialect.SQLite, path+"?_busy_timeout=5000")
+	client, err := ent.Open(dialect.SQLite, path+"?_busy_timeout=5000&_fk=1")
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = client.Close() })
+	if err := client.Schema.Create(t.Context()); err != nil {
+		t.Fatal(err)
+	}
 	return client, time.Date(2026, 7, 31, 12, 0, 0, 0, time.UTC)
 }
 func seedMembershipUser(t *testing.T, client *ent.Client, id string, credits int) {
@@ -142,10 +143,3 @@ func seedPlan(t *testing.T, client *ent.Client, id, title string, credits, durat
 		t.Fatal(err)
 	}
 }
-
-const membershipSchema = `
-CREATE TABLE "User" ("disabled" BOOLEAN NOT NULL DEFAULT 0, "id" TEXT PRIMARY KEY NOT NULL, "name" TEXT, "email" TEXT NOT NULL, "emailVerified" DATETIME, "image" TEXT, "username" TEXT NOT NULL, "password" TEXT NOT NULL, "role" TEXT NOT NULL DEFAULT 'user', "credits" INTEGER NOT NULL DEFAULT 1000, "createdAt" DATETIME NOT NULL, "updatedAt" DATETIME NOT NULL);
-CREATE TABLE "SubscriptionPlan" ("id" TEXT PRIMARY KEY NOT NULL, "title" TEXT NOT NULL UNIQUE, "price" REAL NOT NULL, "totalCredits" INTEGER NOT NULL, "qpsLimit" INTEGER NOT NULL DEFAULT 0, "sortOrder" INTEGER NOT NULL DEFAULT 0, "validityDuration" INTEGER NOT NULL, "validityUnit" TEXT NOT NULL DEFAULT 'day', "creditResetCycle" TEXT NOT NULL DEFAULT 'month', "isActive" BOOLEAN NOT NULL DEFAULT 1, "createdAt" DATETIME NOT NULL, "updatedAt" DATETIME NOT NULL);
-CREATE TABLE "Subscription" ("id" TEXT PRIMARY KEY NOT NULL, "planName" TEXT NOT NULL, "remainingCredits" INTEGER NOT NULL DEFAULT 0, "qpsLimit" INTEGER NOT NULL DEFAULT 0, "credits" INTEGER NOT NULL, "price" REAL NOT NULL, "startDate" DATETIME NOT NULL, "endDate" DATETIME NOT NULL, "isActive" BOOLEAN NOT NULL DEFAULT 1, "createdAt" DATETIME NOT NULL, "updatedAt" DATETIME NOT NULL, "paymentId" TEXT UNIQUE, "planId" TEXT, "userId" TEXT NOT NULL);
-CREATE TABLE "RedemptionCode" ("id" TEXT PRIMARY KEY NOT NULL, "code" TEXT NOT NULL UNIQUE, "type" TEXT NOT NULL, "planId" TEXT, "planName" TEXT, "credits" INTEGER, "expiresAt" DATETIME, "isUsed" BOOLEAN NOT NULL DEFAULT 0, "usedBy" TEXT, "usedAt" DATETIME, "createdBy" TEXT NOT NULL, "batchId" TEXT, "createdAt" DATETIME NOT NULL, "updatedAt" DATETIME NOT NULL);
-CREATE TABLE "AuditLog" ("id" TEXT PRIMARY KEY NOT NULL, "userId" TEXT, "action" TEXT NOT NULL, "resource" TEXT NOT NULL, "details" TEXT, "ipAddress" TEXT, "userAgent" TEXT, "level" TEXT NOT NULL DEFAULT 'info', "status" TEXT NOT NULL DEFAULT 'success', "metadata" TEXT, "createdAt" DATETIME NOT NULL);`

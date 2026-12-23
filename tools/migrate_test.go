@@ -12,7 +12,7 @@ import (
 )
 
 func TestEntDatabaseMigrations(t *testing.T) {
-	for _, kind := range []string{"new", "unversioned", "before balances", "nullable balances"} {
+	for _, kind := range []string{"new", "unversioned", "before ledger", "before balances", "nullable balances"} {
 		t.Run(kind, func(t *testing.T) {
 			ctx := t.Context()
 			file := filepath.Join(t.TempDir(), "ent.db")
@@ -40,7 +40,13 @@ func TestEntDatabaseMigrations(t *testing.T) {
 				}
 			}
 			wantRevisions := 1
-			if kind != "new" {
+			if kind != "new" && kind != "unversioned" {
+				if _, err := raw.Exec("DROP TABLE CreditLedger"); err != nil {
+					t.Fatal(err)
+				}
+				wantRevisions++
+			}
+			if kind == "before balances" || kind == "nullable balances" {
 				if _, err := raw.Exec(`ALTER TABLE User DROP COLUMN disabled`); err != nil {
 					t.Fatal(err)
 				}

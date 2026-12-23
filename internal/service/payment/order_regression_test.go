@@ -50,6 +50,10 @@ func TestRechargeRejectsWrongPreviewAndGrantsOnce(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	entry := db.CreditLedger.Query().OnlyX(ctx)
+	if entry.Kind != "recharge" || entry.Reference != order.OutTradeNo || entry.Credits != 101 {
+		t.Fatal(entry)
+	}
 	if got := db.User.GetX(ctx, "u-1").Credits; got != 1101 {
 		t.Fatalf("credits = %d", got)
 	}
@@ -103,7 +107,10 @@ func TestOrderAndLedgerScope(t *testing.T) {
 	db := newPaymentTestClient(t)
 	s, _ := NewService(db, "")
 	for _, state := range []string{"paid", "pending"} {
-		db.Payment.Create().SetUserId("u-1").SetOutTradeNo(state).SetMethod("mock").SetAmount(5).SetCurrency("CNY").SetStatus(state).SetMetadata(`{"type":"recharge","credits":50}`).SetCreatedAt(time.Now().Add(-time.Minute)).SetUpdatedAt(time.Now().Add(-time.Minute)).SaveX(ctx)
+		db.Payment.Create().SetUserId("u-1").SetOutTradeNo(state).SetMethod("mock").SetAmount(5).SetCurrency("CNY").SetStatus("pending").SetMetadata(`{"type":"recharge","credits":50}`).SetCreatedAt(time.Now().Add(-time.Minute)).SetUpdatedAt(time.Now().Add(-time.Minute)).SaveX(ctx)
+	}
+	if _, err := s.applyCallback(ctx, pay.PaymentMethodMock, pay.ProviderCallback{OutTradeNo: "paid", Status: pay.PaymentStatePaid, HasAmount: true, Amount: 5, Currency: "CNY", PaidAt: time.Now(), CallbackKey: "scope"}); err != nil {
+		t.Fatal(err)
 	}
 	orders, n, err := s.Orders(ctx, "u-1", "paid", 1, 10)
 	if err != nil || n != 1 || len(orders) != 1 || orders[0].Credits != 50 {

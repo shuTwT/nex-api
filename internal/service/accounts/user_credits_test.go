@@ -42,6 +42,10 @@ func TestUserEditPreservesConcurrentCreditChanges(t *testing.T) {
 		t.Fatal("stale request partially applied")
 	}
 	updated, err := s.Update(ctx, u.ID, UserUpdateRequest{Credits: &zero, ExpectedCredits: &got.Credits}, AuditMetadata{})
+	entry := db.CreditLedger.Query().OnlyX(ctx)
+	if entry.Kind != "adjustment" || entry.Credits != -50 || entry.UserId != u.ID {
+		t.Fatal(entry)
+	}
 	if err != nil || updated.Credits != 0 {
 		t.Fatalf("intentional adjustment: %d, %v", updated.Credits, err)
 	}
@@ -54,9 +58,9 @@ func TestAccountLifecycleAndProfile(t *testing.T) {
 	admin := db.User.Create().SetRole("admin").SetUsername("admin").SetEmail("admin@example.org").SetPassword("unused").SaveX(ctx)
 	meta := AuditMetadata{ActorID: admin.ID}
 	svc, _ := NewUserService(db)
-	db.SystemSetting.Create().SetKey("defaultCredits").SetCategory("operation").SetValue("0").SaveX(ctx)
+	db.SystemSetting.Create().SetKey("defaultCredits").SetCategory("operation").SetValue("15").SaveX(ctx)
 	u, err := svc.Create(ctx, UserCreateRequest{Email: "alice@example.org", Username: "alice", Password: "example-pass"}, meta)
-	if err != nil || u.Credits != 0 {
+	if err != nil || u.Credits != 15 || db.CreditLedger.Query().OnlyX(ctx).Credits != 15 {
 		t.Fatal(u, err)
 	}
 	profiles, _ := NewProfileService(db)
@@ -78,8 +82,14 @@ func TestAccountLifecycleAndProfile(t *testing.T) {
 	if err = svc.Delete(ctx, u.ID, AuditMetadata{ActorID: "missing"}); err == nil || db.User.GetX(ctx, u.ID) == nil {
 		t.Fatal("expected audit rollback")
 	}
+	if db.CreditLedger.Query().OnlyX(ctx).UserId != u.ID {
+		t.Fatal("initial credits missing after rollback")
+	}
 	if err = svc.Delete(ctx, u.ID, meta); err != nil {
 		t.Fatal(err)
+	}
+	if db.CreditLedger.Query().ExistX(ctx) {
+		t.Fatal("unused account retained initial balance")
 	}
 	if db.AuditLog.Query().Where(auditlog.Action("user.delete"), auditlog.UserId(admin.ID), auditlog.Details(u.ID)).CountX(ctx) != 1 {
 		t.Fatal("wrong deletion audit")

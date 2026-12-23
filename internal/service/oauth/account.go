@@ -15,6 +15,7 @@ import (
 	"github.com/shuTwT/nex-api/ent/account"
 	"github.com/shuTwT/nex-api/ent/user"
 	infraoauth "github.com/shuTwT/nex-api/internal/infra/oauth"
+	"github.com/shuTwT/nex-api/internal/service/credits"
 	"github.com/shuTwT/nex-api/internal/service/settings"
 )
 
@@ -106,6 +107,9 @@ func (s *Service) provisionOnce(ctx context.Context, profile infraoauth.Normaliz
 			SetCreatedAt(s.clock().UTC()).
 			SetUpdatedAt(s.clock().UTC()).
 			Save(ctx)
+		if err == nil {
+			err = credits.InitialBalance(ctx, tx, accountUser)
+		}
 	}
 	if err != nil {
 		return nil, fmt.Errorf("oauth: provision user: %w", err)

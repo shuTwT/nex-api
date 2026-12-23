@@ -22,6 +22,7 @@ import (
 	"github.com/shuTwT/nex-api/ent/apiusage"
 	"github.com/shuTwT/nex-api/ent/auditlog"
 	"github.com/shuTwT/nex-api/ent/creditallocation"
+	"github.com/shuTwT/nex-api/ent/creditledger"
 	"github.com/shuTwT/nex-api/ent/payment"
 	"github.com/shuTwT/nex-api/ent/redemptioncode"
 	"github.com/shuTwT/nex-api/ent/scheduledjob"
@@ -103,6 +104,7 @@ func checkColumn(t, c string) error {
 			apiusage.Table:          apiusage.ValidColumn,
 			auditlog.Table:          auditlog.ValidColumn,
 			creditallocation.Table:  creditallocation.ValidColumn,
+			creditledger.Table:      creditledger.ValidColumn,
 			payment.Table:           payment.ValidColumn,
 			redemptioncode.Table:    redemptioncode.ValidColumn,
 			scheduledjob.Table:      scheduledjob.ValidColumn,

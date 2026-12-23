@@ -140,7 +140,7 @@ export function WalletHistory({ ledgerRevision }: { ledgerRevision: number }) {
       ) : (
         <>
           <p className="mb-3 text-sm text-muted-foreground">
-            每笔调用按积分来源拆分，退回按原请求时间展示。历史记录仅包含可追溯的变动。
+            调用按积分来源拆分。历史退回缺少时间时按原请求时间展示，标注为估算。迁移差额用于补齐缺少明细的历史余额。
           </p>
           <Table<Entry>
             loading={loading}
@@ -149,9 +149,20 @@ export function WalletHistory({ ledgerRevision }: { ledgerRevision: number }) {
             dataSource={entries}
             pagination={pagination}
             columns={[
-              { title: "时间", dataIndex: "at", render: date },
+              {
+                title: "时间",
+                render: (_, r) => date(r.at) + (r.estimated && r.kind !== "迁移差额" ? "（估算）" : ""),
+              },
               { title: "类型", dataIndex: "kind" },
-              { title: "积分来源", dataIndex: "source" },
+              {
+                title: "积分来源",
+                render: (_, r) => (
+                  <span title={r.subscriptionId}>
+                    {r.source}
+                    {r.subscriptionId && <small> · {r.subscriptionId.slice(-6)}</small>}
+                  </span>
+                ),
+              },
               { title: "变动", dataIndex: "credits", render: (n: number) => (n > 0 ? "+" + n : n) },
               { title: "关联编号", dataIndex: "reference" },
             ]}

@@ -83,6 +83,9 @@ func (a *EntAccountant) Finalize(ctx context.Context, reservation CreditReservat
 	if updated != 1 {
 		return rollback(tx, ErrReservationState)
 	}
+	if err := credits.Settle(ctx, tx, reservation.ID); err != nil {
+		return rollback(tx, err)
+	}
 	if _, err := tx.Api.UpdateOneID(reservation.APIID).AddCallCount(1).Save(ctx); err != nil {
 		return rollback(tx, fmt.Errorf("increment API call count: %w", err))
 	}

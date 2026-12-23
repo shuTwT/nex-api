@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/shuTwT/nex-api/ent/creditledger"
 	"github.com/shuTwT/nex-api/internal/infra/config"
 	"github.com/shuTwT/nex-api/internal/infra/database"
 	"github.com/shuTwT/nex-api/internal/infra/database/redistest"
@@ -63,6 +64,14 @@ func TestGatewayAccountingAfterRestart(t *testing.T) {
 		if err != nil || n != want {
 			t.Fatalf("recovered %d, want %d: %v", n, want, err)
 		}
+	}
+	entries := db.CreditLedger.Query().Where(creditledger.UserId("alice")).AllX(ctx)
+	sums := map[string]int{}
+	for _, entry := range entries {
+		sums[entry.Kind] += entry.Credits
+	}
+	if len(entries) != 7 || sums[credits.Debit] != -28 || sums[credits.Returned] != 14 || sums[credits.Reserved] != -7 {
+		t.Fatalf("unexpected recovery ledger: %v", sums)
 	}
 	if err := ledger.Finalize(ctx, stale); !errors.Is(err, gateway.ErrReservationState) {
 		t.Fatalf("finalized refunded row: %v", err)
@@ -174,7 +183,7 @@ func TestSubscriptionAllocationAndRecovery(t *testing.T) {
 		t.Fatalf("insufficient: %v", err)
 	}
 	check(3, 7, 9)
-	if db.ApiUsage.Query().ExistX(ctx) || db.CreditAllocation.Query().ExistX(ctx) {
+	if db.CreditLedger.Query().ExistX(ctx) || db.ApiUsage.Query().ExistX(ctx) || db.CreditAllocation.Query().ExistX(ctx) {
 		t.Fatal("partial reservation committed")
 	}
 	r, err := reserve(5)
@@ -199,6 +208,14 @@ func TestSubscriptionAllocationAndRecovery(t *testing.T) {
 		t.Fatalf("recovery %d %v", n, err)
 	}
 	check(0, 5, 9)
+	entries := db.CreditLedger.Query().Where(creditledger.Reference(r.ID)).AllX(ctx)
+	sums := map[string]int{}
+	for _, entry := range entries {
+		sums[entry.Source] += entry.Credits
+	}
+	if len(entries) != 4 || len(sums) != 2 || sums["annual"] != 0 || sums["通用积分"] != 0 {
+		t.Fatal(entries)
+	}
 	if err := ledger.Refund(ctx, r); !errors.Is(err, gateway.ErrReservationState) {
 		t.Fatal("duplicate refund accepted")
 	}
@@ -211,6 +228,10 @@ func TestSubscriptionAllocationAndRecovery(t *testing.T) {
 		t.Fatal(err)
 	}
 	check(0, 5, 9)
+	late := db.CreditLedger.Query().Where(creditledger.Reference(r.ID), creditledger.Kind(credits.Expiry)).OnlyX(ctx)
+	if late.Credits != -5 || late.SubscriptionId != later {
+		t.Fatal(late)
+	}
 	b, err = credits.Summary(ctx, db, u.ID, now)
 	if err != nil || b.AccountBalance != 9 {
 		t.Fatalf("expired refund became spendable: %+v %v", b, err)

@@ -14,12 +14,14 @@ type PaymentPlan struct {
 	ValidityUnit     string `json:"validityUnit"`
 }
 type CreditEvent struct {
-	ID        string `json:"id"`
-	Kind      string `json:"kind"`
-	Source    string `json:"source"`
-	Reference string `json:"reference"`
-	Credits   int    `json:"credits"`
-	At        string `json:"at"`
+	Estimated      bool   `json:"estimated,omitempty"`
+	SubscriptionID string `json:"subscriptionId,omitempty"`
+	ID             string `json:"id"`
+	Kind           string `json:"kind"`
+	Source         string `json:"source"`
+	Reference      string `json:"reference"`
+	Credits        int    `json:"credits"`
+	At             string `json:"at"`
 }
 type PaymentResp struct {
 	PlanName      string            `json:"planName,omitempty"`

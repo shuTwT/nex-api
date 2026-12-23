@@ -21,6 +21,7 @@ import (
 	"github.com/shuTwT/nex-api/ent/apiusage"
 	"github.com/shuTwT/nex-api/ent/auditlog"
 	"github.com/shuTwT/nex-api/ent/creditallocation"
+	"github.com/shuTwT/nex-api/ent/creditledger"
 	"github.com/shuTwT/nex-api/ent/payment"
 	"github.com/shuTwT/nex-api/ent/predicate"
 	"github.com/shuTwT/nex-api/ent/redemptioncode"
@@ -54,6 +55,7 @@ const (
 	TypeApiUsage          = "ApiUsage"
 	TypeAuditLog          = "AuditLog"
 	TypeCreditAllocation  = "CreditAllocation"
+	TypeCreditLedger      = "CreditLedger"
 	TypePayment           = "Payment"
 	TypeRedemptionCode    = "RedemptionCode"
 	TypeScheduledJob      = "ScheduledJob"
@@ -9273,6 +9275,874 @@ func (m *CreditAllocationMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown CreditAllocation edge %s", name)
+}
+
+// CreditLedgerMutation represents an operation that mutates the CreditLedger nodes in the graph.
+type CreditLedgerMutation struct {
+	config
+	op             Op
+	typ            string
+	id             *string
+	kind           *string
+	source         *string
+	subscriptionId *string
+	reference      *string
+	credits        *int
+	addcredits     *int
+	atMicros       *int64
+	addatMicros    *int64
+	estimated      *bool
+	clearedFields  map[string]struct{}
+	user           *string
+	cleareduser    bool
+	done           bool
+	oldValue       func(context.Context) (*CreditLedger, error)
+	predicates     []predicate.CreditLedger
+}
+
+var _ ent.Mutation = (*CreditLedgerMutation)(nil)
+
+// creditledgerOption allows management of the mutation configuration using functional options.
+type creditledgerOption func(*CreditLedgerMutation)
+
+// newCreditLedgerMutation creates new mutation for the CreditLedger entity.
+func newCreditLedgerMutation(c config, op Op, opts ...creditledgerOption) *CreditLedgerMutation {
+	m := &CreditLedgerMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeCreditLedger,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withCreditLedgerID sets the ID field of the mutation.
+func withCreditLedgerID(id string) creditledgerOption {
+	return func(m *CreditLedgerMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *CreditLedger
+		)
+		m.oldValue = func(ctx context.Context) (*CreditLedger, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().CreditLedger.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withCreditLedger sets the old CreditLedger of the mutation.
+func withCreditLedger(node *CreditLedger) creditledgerOption {
+	return func(m *CreditLedgerMutation) {
+		m.oldValue = func(context.Context) (*CreditLedger, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m CreditLedgerMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m CreditLedgerMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of CreditLedger entities.
+func (m *CreditLedgerMutation) SetID(id string) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *CreditLedgerMutation) ID() (id string, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *CreditLedgerMutation) IDs(ctx context.Context) ([]string, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []string{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().CreditLedger.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetUserId sets the "userId" field.
+func (m *CreditLedgerMutation) SetUserId(s string) {
+	m.user = &s
+}
+
+// UserId returns the value of the "userId" field in the mutation.
+func (m *CreditLedgerMutation) UserId() (r string, exists bool) {
+	v := m.user
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUserId returns the old "userId" field's value of the CreditLedger entity.
+// If the CreditLedger object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CreditLedgerMutation) OldUserId(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUserId is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUserId requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUserId: %w", err)
+	}
+	return oldValue.UserId, nil
+}
+
+// ResetUserId resets all changes to the "userId" field.
+func (m *CreditLedgerMutation) ResetUserId() {
+	m.user = nil
+}
+
+// SetKind sets the "kind" field.
+func (m *CreditLedgerMutation) SetKind(s string) {
+	m.kind = &s
+}
+
+// Kind returns the value of the "kind" field in the mutation.
+func (m *CreditLedgerMutation) Kind() (r string, exists bool) {
+	v := m.kind
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldKind returns the old "kind" field's value of the CreditLedger entity.
+// If the CreditLedger object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CreditLedgerMutation) OldKind(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldKind is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldKind requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldKind: %w", err)
+	}
+	return oldValue.Kind, nil
+}
+
+// ResetKind resets all changes to the "kind" field.
+func (m *CreditLedgerMutation) ResetKind() {
+	m.kind = nil
+}
+
+// SetSource sets the "source" field.
+func (m *CreditLedgerMutation) SetSource(s string) {
+	m.source = &s
+}
+
+// Source returns the value of the "source" field in the mutation.
+func (m *CreditLedgerMutation) Source() (r string, exists bool) {
+	v := m.source
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSource returns the old "source" field's value of the CreditLedger entity.
+// If the CreditLedger object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CreditLedgerMutation) OldSource(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSource is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSource requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSource: %w", err)
+	}
+	return oldValue.Source, nil
+}
+
+// ResetSource resets all changes to the "source" field.
+func (m *CreditLedgerMutation) ResetSource() {
+	m.source = nil
+}
+
+// SetSubscriptionId sets the "subscriptionId" field.
+func (m *CreditLedgerMutation) SetSubscriptionId(s string) {
+	m.subscriptionId = &s
+}
+
+// SubscriptionId returns the value of the "subscriptionId" field in the mutation.
+func (m *CreditLedgerMutation) SubscriptionId() (r string, exists bool) {
+	v := m.subscriptionId
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSubscriptionId returns the old "subscriptionId" field's value of the CreditLedger entity.
+// If the CreditLedger object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CreditLedgerMutation) OldSubscriptionId(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSubscriptionId is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSubscriptionId requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSubscriptionId: %w", err)
+	}
+	return oldValue.SubscriptionId, nil
+}
+
+// ClearSubscriptionId clears the value of the "subscriptionId" field.
+func (m *CreditLedgerMutation) ClearSubscriptionId() {
+	m.subscriptionId = nil
+	m.clearedFields[creditledger.FieldSubscriptionId] = struct{}{}
+}
+
+// SubscriptionIdCleared returns if the "subscriptionId" field was cleared in this mutation.
+func (m *CreditLedgerMutation) SubscriptionIdCleared() bool {
+	_, ok := m.clearedFields[creditledger.FieldSubscriptionId]
+	return ok
+}
+
+// ResetSubscriptionId resets all changes to the "subscriptionId" field.
+func (m *CreditLedgerMutation) ResetSubscriptionId() {
+	m.subscriptionId = nil
+	delete(m.clearedFields, creditledger.FieldSubscriptionId)
+}
+
+// SetReference sets the "reference" field.
+func (m *CreditLedgerMutation) SetReference(s string) {
+	m.reference = &s
+}
+
+// Reference returns the value of the "reference" field in the mutation.
+func (m *CreditLedgerMutation) Reference() (r string, exists bool) {
+	v := m.reference
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldReference returns the old "reference" field's value of the CreditLedger entity.
+// If the CreditLedger object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CreditLedgerMutation) OldReference(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldReference is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldReference requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReference: %w", err)
+	}
+	return oldValue.Reference, nil
+}
+
+// ResetReference resets all changes to the "reference" field.
+func (m *CreditLedgerMutation) ResetReference() {
+	m.reference = nil
+}
+
+// SetCredits sets the "credits" field.
+func (m *CreditLedgerMutation) SetCredits(i int) {
+	m.credits = &i
+	m.addcredits = nil
+}
+
+// Credits returns the value of the "credits" field in the mutation.
+func (m *CreditLedgerMutation) Credits() (r int, exists bool) {
+	v := m.credits
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCredits returns the old "credits" field's value of the CreditLedger entity.
+// If the CreditLedger object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CreditLedgerMutation) OldCredits(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCredits is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCredits requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCredits: %w", err)
+	}
+	return oldValue.Credits, nil
+}
+
+// AddCredits adds i to the "credits" field.
+func (m *CreditLedgerMutation) AddCredits(i int) {
+	if m.addcredits != nil {
+		*m.addcredits += i
+	} else {
+		m.addcredits = &i
+	}
+}
+
+// AddedCredits returns the value that was added to the "credits" field in this mutation.
+func (m *CreditLedgerMutation) AddedCredits() (r int, exists bool) {
+	v := m.addcredits
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetCredits resets all changes to the "credits" field.
+func (m *CreditLedgerMutation) ResetCredits() {
+	m.credits = nil
+	m.addcredits = nil
+}
+
+// SetAtMicros sets the "atMicros" field.
+func (m *CreditLedgerMutation) SetAtMicros(i int64) {
+	m.atMicros = &i
+	m.addatMicros = nil
+}
+
+// AtMicros returns the value of the "atMicros" field in the mutation.
+func (m *CreditLedgerMutation) AtMicros() (r int64, exists bool) {
+	v := m.atMicros
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAtMicros returns the old "atMicros" field's value of the CreditLedger entity.
+// If the CreditLedger object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CreditLedgerMutation) OldAtMicros(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAtMicros is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAtMicros requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAtMicros: %w", err)
+	}
+	return oldValue.AtMicros, nil
+}
+
+// AddAtMicros adds i to the "atMicros" field.
+func (m *CreditLedgerMutation) AddAtMicros(i int64) {
+	if m.addatMicros != nil {
+		*m.addatMicros += i
+	} else {
+		m.addatMicros = &i
+	}
+}
+
+// AddedAtMicros returns the value that was added to the "atMicros" field in this mutation.
+func (m *CreditLedgerMutation) AddedAtMicros() (r int64, exists bool) {
+	v := m.addatMicros
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetAtMicros resets all changes to the "atMicros" field.
+func (m *CreditLedgerMutation) ResetAtMicros() {
+	m.atMicros = nil
+	m.addatMicros = nil
+}
+
+// SetEstimated sets the "estimated" field.
+func (m *CreditLedgerMutation) SetEstimated(b bool) {
+	m.estimated = &b
+}
+
+// Estimated returns the value of the "estimated" field in the mutation.
+func (m *CreditLedgerMutation) Estimated() (r bool, exists bool) {
+	v := m.estimated
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEstimated returns the old "estimated" field's value of the CreditLedger entity.
+// If the CreditLedger object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CreditLedgerMutation) OldEstimated(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEstimated is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEstimated requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEstimated: %w", err)
+	}
+	return oldValue.Estimated, nil
+}
+
+// ResetEstimated resets all changes to the "estimated" field.
+func (m *CreditLedgerMutation) ResetEstimated() {
+	m.estimated = nil
+}
+
+// SetUserID sets the "user" edge to the User entity by id.
+func (m *CreditLedgerMutation) SetUserID(id string) {
+	m.user = &id
+}
+
+// ClearUser clears the "user" edge to the User entity.
+func (m *CreditLedgerMutation) ClearUser() {
+	m.cleareduser = true
+	m.clearedFields[creditledger.FieldUserId] = struct{}{}
+}
+
+// UserCleared reports if the "user" edge to the User entity was cleared.
+func (m *CreditLedgerMutation) UserCleared() bool {
+	return m.cleareduser
+}
+
+// UserID returns the "user" edge ID in the mutation.
+func (m *CreditLedgerMutation) UserID() (id string, exists bool) {
+	if m.user != nil {
+		return *m.user, true
+	}
+	return
+}
+
+// UserIDs returns the "user" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// UserID instead. It exists only for internal usage by the builders.
+func (m *CreditLedgerMutation) UserIDs() (ids []string) {
+	if id := m.user; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetUser resets all changes to the "user" edge.
+func (m *CreditLedgerMutation) ResetUser() {
+	m.user = nil
+	m.cleareduser = false
+}
+
+// Where appends a list predicates to the CreditLedgerMutation builder.
+func (m *CreditLedgerMutation) Where(ps ...predicate.CreditLedger) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the CreditLedgerMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *CreditLedgerMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.CreditLedger, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *CreditLedgerMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *CreditLedgerMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (CreditLedger).
+func (m *CreditLedgerMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *CreditLedgerMutation) Fields() []string {
+	fields := make([]string, 0, 8)
+	if m.user != nil {
+		fields = append(fields, creditledger.FieldUserId)
+	}
+	if m.kind != nil {
+		fields = append(fields, creditledger.FieldKind)
+	}
+	if m.source != nil {
+		fields = append(fields, creditledger.FieldSource)
+	}
+	if m.subscriptionId != nil {
+		fields = append(fields, creditledger.FieldSubscriptionId)
+	}
+	if m.reference != nil {
+		fields = append(fields, creditledger.FieldReference)
+	}
+	if m.credits != nil {
+		fields = append(fields, creditledger.FieldCredits)
+	}
+	if m.atMicros != nil {
+		fields = append(fields, creditledger.FieldAtMicros)
+	}
+	if m.estimated != nil {
+		fields = append(fields, creditledger.FieldEstimated)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *CreditLedgerMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case creditledger.FieldUserId:
+		return m.UserId()
+	case creditledger.FieldKind:
+		return m.Kind()
+	case creditledger.FieldSource:
+		return m.Source()
+	case creditledger.FieldSubscriptionId:
+		return m.SubscriptionId()
+	case creditledger.FieldReference:
+		return m.Reference()
+	case creditledger.FieldCredits:
+		return m.Credits()
+	case creditledger.FieldAtMicros:
+		return m.AtMicros()
+	case creditledger.FieldEstimated:
+		return m.Estimated()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *CreditLedgerMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case creditledger.FieldUserId:
+		return m.OldUserId(ctx)
+	case creditledger.FieldKind:
+		return m.OldKind(ctx)
+	case creditledger.FieldSource:
+		return m.OldSource(ctx)
+	case creditledger.FieldSubscriptionId:
+		return m.OldSubscriptionId(ctx)
+	case creditledger.FieldReference:
+		return m.OldReference(ctx)
+	case creditledger.FieldCredits:
+		return m.OldCredits(ctx)
+	case creditledger.FieldAtMicros:
+		return m.OldAtMicros(ctx)
+	case creditledger.FieldEstimated:
+		return m.OldEstimated(ctx)
+	}
+	return nil, fmt.Errorf("unknown CreditLedger field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CreditLedgerMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case creditledger.FieldUserId:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUserId(v)
+		return nil
+	case creditledger.FieldKind:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetKind(v)
+		return nil
+	case creditledger.FieldSource:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSource(v)
+		return nil
+	case creditledger.FieldSubscriptionId:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSubscriptionId(v)
+		return nil
+	case creditledger.FieldReference:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetReference(v)
+		return nil
+	case creditledger.FieldCredits:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCredits(v)
+		return nil
+	case creditledger.FieldAtMicros:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAtMicros(v)
+		return nil
+	case creditledger.FieldEstimated:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEstimated(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CreditLedger field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *CreditLedgerMutation) AddedFields() []string {
+	var fields []string
+	if m.addcredits != nil {
+		fields = append(fields, creditledger.FieldCredits)
+	}
+	if m.addatMicros != nil {
+		fields = append(fields, creditledger.FieldAtMicros)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *CreditLedgerMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case creditledger.FieldCredits:
+		return m.AddedCredits()
+	case creditledger.FieldAtMicros:
+		return m.AddedAtMicros()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CreditLedgerMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case creditledger.FieldCredits:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddCredits(v)
+		return nil
+	case creditledger.FieldAtMicros:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddAtMicros(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CreditLedger numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *CreditLedgerMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(creditledger.FieldSubscriptionId) {
+		fields = append(fields, creditledger.FieldSubscriptionId)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *CreditLedgerMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *CreditLedgerMutation) ClearField(name string) error {
+	switch name {
+	case creditledger.FieldSubscriptionId:
+		m.ClearSubscriptionId()
+		return nil
+	}
+	return fmt.Errorf("unknown CreditLedger nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *CreditLedgerMutation) ResetField(name string) error {
+	switch name {
+	case creditledger.FieldUserId:
+		m.ResetUserId()
+		return nil
+	case creditledger.FieldKind:
+		m.ResetKind()
+		return nil
+	case creditledger.FieldSource:
+		m.ResetSource()
+		return nil
+	case creditledger.FieldSubscriptionId:
+		m.ResetSubscriptionId()
+		return nil
+	case creditledger.FieldReference:
+		m.ResetReference()
+		return nil
+	case creditledger.FieldCredits:
+		m.ResetCredits()
+		return nil
+	case creditledger.FieldAtMicros:
+		m.ResetAtMicros()
+		return nil
+	case creditledger.FieldEstimated:
+		m.ResetEstimated()
+		return nil
+	}
+	return fmt.Errorf("unknown CreditLedger field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *CreditLedgerMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.user != nil {
+		edges = append(edges, creditledger.EdgeUser)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *CreditLedgerMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case creditledger.EdgeUser:
+		if id := m.user; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *CreditLedgerMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *CreditLedgerMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *CreditLedgerMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.cleareduser {
+		edges = append(edges, creditledger.EdgeUser)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *CreditLedgerMutation) EdgeCleared(name string) bool {
+	switch name {
+	case creditledger.EdgeUser:
+		return m.cleareduser
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *CreditLedgerMutation) ClearEdge(name string) error {
+	switch name {
+	case creditledger.EdgeUser:
+		m.ClearUser()
+		return nil
+	}
+	return fmt.Errorf("unknown CreditLedger unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *CreditLedgerMutation) ResetEdge(name string) error {
+	switch name {
+	case creditledger.EdgeUser:
+		m.ResetUser()
+		return nil
+	}
+	return fmt.Errorf("unknown CreditLedger edge %s", name)
 }
 
 // PaymentMutation represents an operation that mutates the Payment nodes in the graph.

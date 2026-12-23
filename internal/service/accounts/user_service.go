@@ -10,6 +10,7 @@ import (
 	"github.com/shuTwT/nex-api/ent"
 	"github.com/shuTwT/nex-api/ent/apiusage"
 	"github.com/shuTwT/nex-api/ent/auditlog"
+	"github.com/shuTwT/nex-api/ent/creditledger"
 	"github.com/shuTwT/nex-api/ent/redemptioncode"
 	"github.com/shuTwT/nex-api/ent/session"
 	"github.com/shuTwT/nex-api/ent/subscription"
@@ -45,18 +46,18 @@ func (s *UserService) Create(ctx context.Context, request UserCreateRequest, met
 	if role == "" {
 		role = "user"
 	}
-	credits := 0
+	initial := 0
 	if request.Credits == nil {
 		ops, e := settings.ReadOperations(ctx, s.client)
 		if e != nil {
 			return UserView{}, e
 		}
-		credits = ops.Credits
+		initial = ops.Credits
 	} else {
 		if *request.Credits < 0 {
 			return UserView{}, ErrInvalidRequest
 		}
-		credits = *request.Credits
+		initial = *request.Credits
 	}
 	hash, err := auth.HashPassword(request.Password)
 	if err != nil {
@@ -69,15 +70,29 @@ func (s *UserService) Create(ctx context.Context, request UserCreateRequest, met
 	if existing {
 		return UserView{}, fmt.Errorf("user email or username: %w", ErrConflict)
 	}
-	created, err := s.client.User.Create().SetEmail(request.Email).SetUsername(request.Username).
-		SetPassword(hash).SetRole(role).SetCredits(credits).Save(ctx)
+	tx, err := s.client.Tx(ctx)
+	if err != nil {
+		return UserView{}, err
+	}
+	defer tx.Rollback()
+	created, err := tx.User.Create().SetEmail(request.Email).SetUsername(request.Username).
+		SetPassword(hash).SetRole(role).SetCredits(initial).Save(ctx)
 	if err != nil {
 		if ent.IsConstraintError(err) {
 			return UserView{}, fmt.Errorf("create user: %w", ErrConflict)
 		}
 		return UserView{}, fmt.Errorf("create user: %w", err)
 	}
-	if err := s.record(ctx, created.ID, "user.create", "user", created.ID, metadata); err != nil {
+	if err = credits.InitialBalance(ctx, tx, created); err != nil {
+		return UserView{}, err
+	}
+	if s.audit != nil {
+		audit, _ := NewAuditService(tx.Client())
+		if err = audit.Record(ctx, AuditEntry{UserID: created.ID, Action: "user.create", Resource: "user", Details: created.ID, IPAddress: metadata.IP, UserAgent: metadata.UserAgent, Metadata: metadata.Metadata}); err != nil {
+			return UserView{}, err
+		}
+	}
+	if err = tx.Commit(); err != nil {
 		return UserView{}, err
 	}
 	return userView(created), nil
@@ -165,7 +180,12 @@ func (s *UserService) Update(ctx context.Context, id string, request UserUpdateR
 	}
 	audit, _ := NewAuditService(tx.Client())
 	if request.Credits != nil && *request.Credits != *request.ExpectedCredits {
-		if err := audit.Record(ctx, AuditEntry{UserID: id, Action: "credits.adjust", Resource: "user", Details: fmt.Sprint(*request.Credits - *request.ExpectedCredits), Metadata: metadata.ActorID}); err != nil {
+		delta := *request.Credits - *request.ExpectedCredits
+		log, err := audit.createEntry(ctx, AuditEntry{UserID: id, Action: "credits.adjust", Resource: "user", Details: fmt.Sprint(delta), Metadata: metadata.ActorID})
+		if err != nil {
+			return UserView{}, err
+		}
+		if err = credits.General(ctx, tx, id, credits.Adjustment, log.ID, delta, log.CreatedAt); err != nil {
 			return UserView{}, err
 		}
 	}
@@ -201,6 +221,10 @@ func (s *UserService) Delete(ctx context.Context, id string, metadata AuditMetad
 	}
 	if history {
 		return conflict
+	}
+	// An unused account may have only its signup or migration balance.
+	if _, err = tx.CreditLedger.Delete().Where(creditledger.UserId(id), creditledger.KindIn(credits.Initial, credits.Opening)).Exec(ctx); err != nil {
+		return err
 	}
 	if err := tx.User.DeleteOneID(id).Exec(ctx); err != nil {
 		if ent.IsConstraintError(err) {
@@ -263,16 +287,6 @@ func (s *UserService) Stats(ctx context.Context) (UserStats, error) {
 		return UserStats{}, fmt.Errorf("count new users: %w", err)
 	}
 	return UserStats{TotalUsers: total, ActiveUsers: active, AdminUsers: admins, NewUsersThisMonth: newUsers}, nil
-}
-
-func (s *UserService) record(ctx context.Context, userID, action, resource, details string, metadata AuditMetadata) error {
-	if s.audit == nil {
-		return nil
-	}
-	if err := s.audit.Record(ctx, AuditEntry{UserID: userID, Action: action, Resource: resource, Details: details, IPAddress: metadata.IP, UserAgent: metadata.UserAgent, Metadata: metadata.Metadata}); err != nil {
-		return fmt.Errorf("record %s audit: %w", action, err)
-	}
-	return nil
 }
 
 func validateUserCreate(request UserCreateRequest) error {
