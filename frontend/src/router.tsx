@@ -1,10 +1,10 @@
-import { createBrowserRouter, type RouteObject } from "react-router";
+import { createBrowserRouter, Navigate, type RouteObject } from "react-router";
 import { PublicLayout } from "@/layouts/public";
 import { ErrorPage } from "@/pages/error";
 import { InitializationGuard } from "@/components/initialization-guard";
 
 /**
- * Route tree with 30 page URLs.
+ * Application routes.
  *
  * Uses React Router v7 `lazy` for automatic code-splitting — each page
  * module is loaded on demand and React Router handles the Suspense boundary.
@@ -110,10 +110,6 @@ const consoleRoutes: RouteObject[] = [
     ...lazyRoute(() => import("@/pages/console/wallet")),
   },
   {
-    path: "membership",
-    ...lazyRoute(() => import("@/pages/console/membership")),
-  },
-  {
     path: "tokens",
     ...lazyRoute(() => import("@/pages/console/tokens")),
   },
@@ -166,6 +162,7 @@ export const router = createBrowserRouter([
         errorElement: <ErrorPage />,
         children: [
           ...publicRoutes,
+          { path: "console/membership", element: <Navigate to="/pricing" replace /> },
           {
             path: "console",
             ...lazyRoute(() => import("@/layouts/console")),

@@ -18,10 +18,10 @@ import { api, responseData } from "@/lib/api";
 import { ConsolePageLoading } from "@/components/console-page-loading";
 
 type Schemas = components["schemas"];
-type Plan = Required<Schemas["model.UsageSubscriptionResp"]>;
+
 type Rank = Required<Schemas["model.UsageRankingResp"]>;
 type Rankings = Record<keyof Schemas["model.UsageRankings"], Rank[]>;
-type Usage = { subscription?: Plan; apis: Rankings; tokens: Rankings };
+type Usage = Schemas["model.SubscriptionSummary"] & { apis: Rankings; tokens: Rankings };
 const number = new Intl.NumberFormat("zh-CN");
 const periods = [
   { label: "近 7 天", value: "last7Days" },
@@ -175,7 +175,7 @@ export default function UsagePage() {
       </ConsolePageHeader>
       {usage ? (
         <>
-          <PlanUsage plan={usage.subscription} />
+          <PlanUsage summary={usage} />
           <div className="grid min-w-0 grid-cols-1 gap-6 xl:grid-cols-2">
             <RankingCard kind="api" rankings={usage.apis} />
             <RankingCard kind="token" rankings={usage.tokens} />

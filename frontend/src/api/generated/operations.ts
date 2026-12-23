@@ -53,6 +53,7 @@ export const operations = {
   marketplace_stats_route_get: ["get", "/api/marketplace/stats"],
   membership_current_route_get: ["get", "/api/membership/current"],
   membership_plans_route_get: ["get", "/api/membership/plans"],
+  membership_subscriptions_get: ["get", "/api/membership/subscriptions"],
   payment_callback_alipay_route_get: ["get", "/api/payment/callback/alipay"],
   payment_callback_alipay_route_post: ["post", "/api/payment/callback/alipay"],
   payment_callback_mock_route_post: ["post", "/api/payment/callback/mock"],

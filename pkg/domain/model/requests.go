@@ -47,6 +47,8 @@ type RedemptionCodeCreateReq struct {
 	ExpiresAt *time.Time `json:"expiresAt"`
 }
 type SubscriptionPlanCreateReq struct {
+	QPSLimit int `json:"qpsLimit"`
+
 	Title            string   `json:"title"`
 	Price            *float64 `json:"price"`
 	TotalCredits     *int     `json:"totalCredits"`

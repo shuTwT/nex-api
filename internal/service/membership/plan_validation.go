@@ -11,6 +11,9 @@ import (
 var validityUnits = map[string]bool{"day": true, "week": true, "month": true, "year": true}
 
 func normalizeCreateInput(input PlanCreateInput) (PlanCreateInput, error) {
+	if input.QPSLimit < 0 {
+		return PlanCreateInput{}, appRuntime.NewValidationError(appRuntime.FieldError{Field: "qpsLimit", Reason: "must be non-negative"})
+	}
 	input.Title = strings.TrimSpace(input.Title)
 	input.ValidityUnit = strings.ToLower(strings.TrimSpace(input.ValidityUnit))
 	input.CreditResetCycle = strings.ToLower(strings.TrimSpace(input.CreditResetCycle))
@@ -32,6 +35,9 @@ func validateUpdateInput(input *PlanUpdateInput) error {
 	}
 	if input.Price != nil && *input.Price < 0 {
 		return appRuntime.NewValidationError(appRuntime.FieldError{Field: "price", Reason: "must be non-negative"})
+	}
+	if input.QPSLimit != nil && *input.QPSLimit < 0 {
+		return appRuntime.NewValidationError(appRuntime.FieldError{Field: "qpsLimit", Reason: "must be non-negative"})
 	}
 	if input.TotalCredits != nil && *input.TotalCredits < 0 {
 		return appRuntime.NewValidationError(appRuntime.FieldError{Field: "totalCredits", Reason: "must be non-negative"})

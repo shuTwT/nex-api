@@ -5,13 +5,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/shuTwT/nex-api/ent"
-	"github.com/shuTwT/nex-api/ent/subscription"
 	pay "github.com/shuTwT/nex-api/internal/infra/pay"
 	appRuntime "github.com/shuTwT/nex-api/internal/service/apierror"
+	"github.com/shuTwT/nex-api/internal/service/credits"
 )
 
 type paymentMetadata struct {
@@ -58,7 +57,9 @@ func (s *Service) settleFreeSubscription(ctx context.Context, userID, planID str
 		if err != nil {
 			return fmt.Errorf("store zero-value payment: %w", err)
 		}
-		return s.grantBusinessValue(ctx, tx, order, now)
+		// The insert serializes concurrent SQLite writers. Re-read the time here
+		// because a later request may have acquired the lock first.
+		return s.grantBusinessValue(ctx, tx, order, s.clock.Now().UTC())
 	})
 	if err != nil {
 		return CreatePaymentResult{}, err
@@ -81,25 +82,18 @@ func activatePaidSubscription(ctx context.Context, tx *ent.Tx, record *ent.Payme
 		if !plan.IsActive || plan.Price != 0 {
 			return appRuntime.NewError(appRuntime.KindConflict, "plan_changed", "plan is no longer free and active", appRuntime.ErrConflict)
 		}
-		active, err := tx.Subscription.Query().Where(subscription.UserId(record.UserId), subscription.PlanId(plan.ID), subscription.IsActive(true), subscription.EndDateGTE(now)).Exist(ctx)
+		benefits, err := credits.Active(ctx, tx.Client(), record.UserId, now)
 		if err != nil {
 			return err
 		}
-		if active {
-			return appRuntime.NewError(appRuntime.KindConflict, "already_subscribed", "subscription is already active", appRuntime.ErrConflict)
+		for _, active := range benefits.Subscriptions {
+			if active.PlanId == plan.ID {
+				return appRuntime.NewError(appRuntime.KindConflict, "already_subscribed", "subscription is already active", appRuntime.ErrConflict)
+			}
 		}
 	}
-	if _, err := tx.Subscription.Update().Where(subscription.UserId(record.UserId), subscription.IsActive(true)).SetIsActive(false).SetUpdatedAt(now).Save(ctx); err != nil {
-		return fmt.Errorf("deactivate subscription: %w", err)
-	}
-	endDate, err := subscriptionEndDate(now, plan.ValidityUnit, plan.ValidityDuration)
-	if err != nil {
-		return err
-	}
-	if _, err := tx.Subscription.Create().SetUserId(record.UserId).SetPlanId(plan.ID).SetPlanName(plan.Title).SetCredits(plan.TotalCredits).SetPrice(record.Amount).SetStartDate(now).SetEndDate(endDate).SetIsActive(true).SetPaymentId(record.ID).SetCreatedAt(now).SetUpdatedAt(now).Save(ctx); err != nil {
-		return fmt.Errorf("create paid subscription: %w", err)
-	}
-	return addCredits(ctx, tx, record.UserId, plan.TotalCredits, now)
+	_, err = credits.Grant(ctx, tx, record.UserId, plan, record.Amount, now, &record.ID)
+	return err
 }
 
 func addCredits(ctx context.Context, tx *ent.Tx, userID string, credits int, now time.Time) error {
@@ -110,24 +104,6 @@ func addCredits(ctx context.Context, tx *ent.Tx, userID string, credits int, now
 		return fmt.Errorf("grant credits: %w", err)
 	}
 	return nil
-}
-
-func subscriptionEndDate(start time.Time, unit string, duration int) (time.Time, error) {
-	if duration < 1 {
-		return time.Time{}, appRuntime.NewValidationError(appRuntime.FieldError{Field: "validityDuration", Reason: "must be positive"})
-	}
-	switch strings.ToLower(unit) {
-	case "day":
-		return start.AddDate(0, 0, duration), nil
-	case "week":
-		return start.AddDate(0, 0, duration*7), nil
-	case "month":
-		return start.AddDate(0, duration, 0), nil
-	case "year":
-		return start.AddDate(duration, 0, 0), nil
-	default:
-		return time.Time{}, appRuntime.NewValidationError(appRuntime.FieldError{Field: "validityUnit", Reason: "unsupported"})
-	}
 }
 
 func parseSettingFloat(values map[string]string, key string, fallback float64) float64 {

@@ -14,29 +14,6 @@ import (
 	"github.com/shuTwT/nex-api/ent/subscription"
 )
 
-func TestCalculateEndDate_usesCalendarUnits(t *testing.T) {
-	for _, test := range []struct {
-		name, unit  string
-		start, want time.Time
-		duration    int
-	}{
-		{"day", "day", time.Date(2024, 1, 31, 12, 0, 0, 0, time.UTC), time.Date(2024, 2, 2, 12, 0, 0, 0, time.UTC), 2},
-		{"week", "week", time.Date(2024, 1, 31, 12, 0, 0, 0, time.UTC), time.Date(2024, 2, 14, 12, 0, 0, 0, time.UTC), 2},
-		{"month", "month", time.Date(2024, 1, 31, 12, 0, 0, 0, time.UTC), time.Date(2024, 3, 2, 12, 0, 0, 0, time.UTC), 1},
-		{"year", "year", time.Date(2024, 2, 29, 12, 0, 0, 0, time.UTC), time.Date(2025, 3, 1, 12, 0, 0, 0, time.UTC), 1},
-	} {
-		t.Run(test.name, func(t *testing.T) {
-			got, err := calculateEndDate(test.start, test.unit, test.duration)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if !got.Equal(test.want) {
-				t.Fatalf("end date = %s, want %s", got, test.want)
-			}
-		})
-	}
-}
-
 type fixedClock struct{ now time.Time }
 
 func (c fixedClock) Now() time.Time { return c.now }
@@ -118,7 +95,8 @@ func TestRedemptionService_subscriptionRedeemGrantsPlanCredits(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if user.Credits != 125 {
+	sub := client.Subscription.Query().OnlyX(t.Context())
+	if user.Credits != 100 || sub.RemainingCredits != 25 {
 		t.Fatalf("credits = %d", user.Credits)
 	}
 	active, err := client.Subscription.Query().Where(subscription.UserId("user-1"), subscription.IsActive(true)).Count(context.Background())
@@ -167,7 +145,7 @@ func seedPlan(t *testing.T, client *ent.Client, id, title string, credits, durat
 
 const membershipSchema = `
 CREATE TABLE "User" ("id" TEXT PRIMARY KEY NOT NULL, "name" TEXT, "email" TEXT NOT NULL, "emailVerified" DATETIME, "image" TEXT, "username" TEXT NOT NULL, "password" TEXT NOT NULL, "role" TEXT NOT NULL DEFAULT 'user', "credits" INTEGER NOT NULL DEFAULT 1000, "createdAt" DATETIME NOT NULL, "updatedAt" DATETIME NOT NULL);
-CREATE TABLE "SubscriptionPlan" ("id" TEXT PRIMARY KEY NOT NULL, "title" TEXT NOT NULL UNIQUE, "price" REAL NOT NULL, "totalCredits" INTEGER NOT NULL, "sortOrder" INTEGER NOT NULL DEFAULT 0, "validityDuration" INTEGER NOT NULL, "validityUnit" TEXT NOT NULL DEFAULT 'day', "creditResetCycle" TEXT NOT NULL DEFAULT 'month', "isActive" BOOLEAN NOT NULL DEFAULT 1, "createdAt" DATETIME NOT NULL, "updatedAt" DATETIME NOT NULL);
-CREATE TABLE "Subscription" ("id" TEXT PRIMARY KEY NOT NULL, "planName" TEXT NOT NULL, "credits" INTEGER NOT NULL, "price" REAL NOT NULL, "startDate" DATETIME NOT NULL, "endDate" DATETIME NOT NULL, "isActive" BOOLEAN NOT NULL DEFAULT 1, "createdAt" DATETIME NOT NULL, "updatedAt" DATETIME NOT NULL, "paymentId" TEXT UNIQUE, "planId" TEXT, "userId" TEXT NOT NULL);
+CREATE TABLE "SubscriptionPlan" ("id" TEXT PRIMARY KEY NOT NULL, "title" TEXT NOT NULL UNIQUE, "price" REAL NOT NULL, "totalCredits" INTEGER NOT NULL, "qpsLimit" INTEGER NOT NULL DEFAULT 0, "sortOrder" INTEGER NOT NULL DEFAULT 0, "validityDuration" INTEGER NOT NULL, "validityUnit" TEXT NOT NULL DEFAULT 'day', "creditResetCycle" TEXT NOT NULL DEFAULT 'month', "isActive" BOOLEAN NOT NULL DEFAULT 1, "createdAt" DATETIME NOT NULL, "updatedAt" DATETIME NOT NULL);
+CREATE TABLE "Subscription" ("id" TEXT PRIMARY KEY NOT NULL, "planName" TEXT NOT NULL, "remainingCredits" INTEGER NOT NULL DEFAULT 0, "qpsLimit" INTEGER NOT NULL DEFAULT 0, "credits" INTEGER NOT NULL, "price" REAL NOT NULL, "startDate" DATETIME NOT NULL, "endDate" DATETIME NOT NULL, "isActive" BOOLEAN NOT NULL DEFAULT 1, "createdAt" DATETIME NOT NULL, "updatedAt" DATETIME NOT NULL, "paymentId" TEXT UNIQUE, "planId" TEXT, "userId" TEXT NOT NULL);
 CREATE TABLE "RedemptionCode" ("id" TEXT PRIMARY KEY NOT NULL, "code" TEXT NOT NULL UNIQUE, "type" TEXT NOT NULL, "planId" TEXT, "planName" TEXT, "credits" INTEGER, "expiresAt" DATETIME, "isUsed" BOOLEAN NOT NULL DEFAULT 0, "usedBy" TEXT, "usedAt" DATETIME, "createdBy" TEXT NOT NULL, "batchId" TEXT, "createdAt" DATETIME NOT NULL, "updatedAt" DATETIME NOT NULL);
 CREATE TABLE "AuditLog" ("id" TEXT PRIMARY KEY NOT NULL, "userId" TEXT, "action" TEXT NOT NULL, "resource" TEXT NOT NULL, "details" TEXT, "ipAddress" TEXT, "userAgent" TEXT, "level" TEXT NOT NULL DEFAULT 'info', "status" TEXT NOT NULL DEFAULT 'success', "metadata" TEXT, "createdAt" DATETIME NOT NULL);`

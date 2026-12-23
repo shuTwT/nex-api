@@ -21,6 +21,8 @@ type AdvertisementResp struct {
 }
 
 type SubscriptionPlanResp struct {
+	QPSLimit int `json:"qpsLimit"`
+
 	ID               string    `json:"id,omitempty"`
 	Title            string    `json:"title,omitempty"`
 	Price            float64   `json:"price"`
@@ -35,6 +37,9 @@ type SubscriptionPlanResp struct {
 }
 
 type SubscriptionResp struct {
+	QPSLimit         int `json:"qpsLimit"`
+	RemainingCredits int `json:"remainingCredits" validate:"required"`
+
 	ID        string    `json:"id,omitempty"`
 	UserId    string    `json:"userId,omitempty"`
 	PlanId    string    `json:"planId,omitempty"`

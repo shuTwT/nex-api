@@ -33,6 +33,9 @@ type ApiUsage func(*sql.Selector)
 // AuditLog is the predicate function for auditlog builders.
 type AuditLog func(*sql.Selector)
 
+// CreditAllocation is the predicate function for creditallocation builders.
+type CreditAllocation func(*sql.Selector)
+
 // Payment is the predicate function for payment builders.
 type Payment func(*sql.Selector)
 

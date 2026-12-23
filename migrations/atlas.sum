@@ -1,4 +1,4 @@
-h1:IDkeA7uRJinPw21YBqQ9RO4caFR0PTbuigNzEA8pMHk=
+h1:jFUeION0JNwXSsyWtkZZ68LP/XWdJqTvomvaBB80eWs=
 20260730160000_legacy_baseline.sql h1:Z9UJ97CRj2OTuTDkqTjh27e8HVTnQn0uJS1Nh2iSnR4=
 20260730160001_add_web_session.sql h1:7J5XIYtZOIECmxZc9cqHGGdmq1gR7AgpLXnNoBtT2f4=
 20260731090000_add_payment_callback_idempotency.sql h1:+Wb1KPQyEzllNLg+MKg0viM8I+zukAj68uJ2B4AfrJ0=
@@ -9,3 +9,5 @@ h1:IDkeA7uRJinPw21YBqQ9RO4caFR0PTbuigNzEA8pMHk=
 20261223020000_api_documentation.sql h1:okWJHiy/TU8eBzpwZWQzFWw12ZAsmjnIUVovPEIYQQI=
 20261223030000_tickets.sql h1:XEU35SeohTMylq1u2aj7E8wrLALaVrFGEzLsgzMRTzE=
 20261223040000_add_usage_token_id.sql h1:82axnUqyg7OnQko+iZUy/AG2j5y4HQyK0St14Wl5d2A=
+20261223050000_subscription_balances.sql h1:trEEIWtxqKPQW6sEyNp+K7g/n5LSn3t+HqBnJQO03kw=
+20261223060000_require_subscription_balance.sql h1:fubBELDj5HUNHOETwzOFfdGNs8qG82sOmLb4E2LtvBI=

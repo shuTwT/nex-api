@@ -17,13 +17,14 @@ type UserUpdateReq struct {
 	Credits  *int    `json:"credits"`
 }
 type SubscriptionDTO struct {
-	ID        string    `json:"id"`
-	PlanName  string    `json:"planName"`
-	Credits   int       `json:"credits"`
-	Price     float64   `json:"price"`
-	StartDate time.Time `json:"startDate"`
-	EndDate   time.Time `json:"endDate"`
-	IsActive  bool      `json:"isActive"`
+	RemainingCredits int       `json:"remainingCredits" validate:"required"`
+	ID               string    `json:"id"`
+	PlanName         string    `json:"planName"`
+	Credits          int       `json:"credits"`
+	Price            float64   `json:"price"`
+	StartDate        time.Time `json:"startDate"`
+	EndDate          time.Time `json:"endDate"`
+	IsActive         bool      `json:"isActive"`
 }
 type UsageAPIDTO struct {
 	Name     string `json:"name"`
@@ -37,16 +38,17 @@ type UsageDTO struct {
 	API       *UsageAPIDTO `json:"api,omitempty"`
 }
 type UserResp struct {
-	ID           string           `json:"id"`
-	Name         string           `json:"name,omitempty"`
-	Email        string           `json:"email"`
-	Username     string           `json:"username"`
-	Role         string           `json:"role"`
-	Credits      int              `json:"credits"`
-	CreatedAt    time.Time        `json:"createdAt"`
-	UpdatedAt    time.Time        `json:"updatedAt"`
-	Subscription *SubscriptionDTO `json:"subscription,omitempty"`
-	APIUsage     []UsageDTO       `json:"apiUsage,omitempty"`
+	AccountBalance int               `json:"accountBalance"`
+	Subscriptions  []SubscriptionDTO `json:"subscriptions"`
+	ID             string            `json:"id"`
+	Name           string            `json:"name,omitempty"`
+	Email          string            `json:"email"`
+	Username       string            `json:"username"`
+	Role           string            `json:"role"`
+	Credits        int               `json:"credits"`
+	CreatedAt      time.Time         `json:"createdAt"`
+	UpdatedAt      time.Time         `json:"updatedAt"`
+	APIUsage       []UsageDTO        `json:"apiUsage,omitempty"`
 }
 type UserStatsResp struct {
 	TotalUsers        int `json:"totalUsers"`

@@ -27,9 +27,7 @@ type Overview = {
   days: Day[];
   apis: Rank[];
   recent: Required<Schema["model.DashboardActivityResp"]>[];
-  personal?: Required<Omit<Schema["model.PersonalOverview"], "subscription">> & {
-    subscription?: Required<Schema["model.UsageSubscriptionResp"]>;
-  };
+  personal?: Required<Schema["model.PersonalOverview"]>;
   platform?: Required<Schema["model.PlatformOverview"]> & { topUsers: Rank[] };
 };
 type Scope = "personal" | "platform";
@@ -257,7 +255,7 @@ function Content({ data }: { data: Overview }) {
           </div>
         </Card>
       )}
-      {me && <PlanUsage plan={me.subscription} />}
+      {me && <PlanUsage summary={me} />}
       {p ? (
         <>
           <div className="grid gap-5 xl:grid-cols-2">

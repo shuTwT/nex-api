@@ -12,6 +12,7 @@ import (
 )
 
 type PlanCreateInput struct {
+	QPSLimit         int
 	Title            string
 	Price            float64
 	TotalCredits     int
@@ -23,6 +24,7 @@ type PlanCreateInput struct {
 }
 
 type PlanUpdateInput struct {
+	QPSLimit         *int     `json:"qpsLimit"`
 	Title            *string  `json:"title"`
 	Price            *float64 `json:"price"`
 	TotalCredits     *int     `json:"totalCredits"`
@@ -130,6 +132,7 @@ func (s *PlanService) Create(ctx context.Context, actorID string, input PlanCrea
 			SetTitle(input.Title).
 			SetPrice(input.Price).
 			SetTotalCredits(input.TotalCredits).
+			SetQpsLimit(input.QPSLimit).
 			SetSortOrder(input.SortOrder).
 			SetValidityDuration(input.ValidityDuration).
 			SetValidityUnit(input.ValidityUnit).
@@ -175,6 +178,9 @@ func (s *PlanService) Update(ctx context.Context, actorID, id string, input Plan
 		}
 		if input.TotalCredits != nil {
 			builder.SetTotalCredits(*input.TotalCredits)
+		}
+		if input.QPSLimit != nil {
+			builder.SetQpsLimit(*input.QPSLimit)
 		}
 		if input.SortOrder != nil {
 			builder.SetSortOrder(*input.SortOrder)

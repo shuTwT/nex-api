@@ -20,6 +20,7 @@ import (
 	"github.com/shuTwT/nex-api/ent/apitoken"
 	"github.com/shuTwT/nex-api/ent/apiusage"
 	"github.com/shuTwT/nex-api/ent/auditlog"
+	"github.com/shuTwT/nex-api/ent/creditallocation"
 	"github.com/shuTwT/nex-api/ent/payment"
 	"github.com/shuTwT/nex-api/ent/predicate"
 	"github.com/shuTwT/nex-api/ent/redemptioncode"
@@ -52,6 +53,7 @@ const (
 	TypeApiToken          = "ApiToken"
 	TypeApiUsage          = "ApiUsage"
 	TypeAuditLog          = "AuditLog"
+	TypeCreditAllocation  = "CreditAllocation"
 	TypePayment           = "Payment"
 	TypeRedemptionCode    = "RedemptionCode"
 	TypeScheduledJob      = "ScheduledJob"
@@ -8595,6 +8597,684 @@ func (m *AuditLogMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown AuditLog edge %s", name)
 }
 
+// CreditAllocationMutation represents an operation that mutates the CreditAllocation nodes in the graph.
+type CreditAllocationMutation struct {
+	config
+	op                  Op
+	typ                 string
+	id                  *string
+	credits             *int
+	addcredits          *int
+	createdAt           *time.Time
+	clearedFields       map[string]struct{}
+	usage               *string
+	clearedusage        bool
+	subscription        *string
+	clearedsubscription bool
+	done                bool
+	oldValue            func(context.Context) (*CreditAllocation, error)
+	predicates          []predicate.CreditAllocation
+}
+
+var _ ent.Mutation = (*CreditAllocationMutation)(nil)
+
+// creditallocationOption allows management of the mutation configuration using functional options.
+type creditallocationOption func(*CreditAllocationMutation)
+
+// newCreditAllocationMutation creates new mutation for the CreditAllocation entity.
+func newCreditAllocationMutation(c config, op Op, opts ...creditallocationOption) *CreditAllocationMutation {
+	m := &CreditAllocationMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeCreditAllocation,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withCreditAllocationID sets the ID field of the mutation.
+func withCreditAllocationID(id string) creditallocationOption {
+	return func(m *CreditAllocationMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *CreditAllocation
+		)
+		m.oldValue = func(ctx context.Context) (*CreditAllocation, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().CreditAllocation.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withCreditAllocation sets the old CreditAllocation of the mutation.
+func withCreditAllocation(node *CreditAllocation) creditallocationOption {
+	return func(m *CreditAllocationMutation) {
+		m.oldValue = func(context.Context) (*CreditAllocation, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m CreditAllocationMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m CreditAllocationMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of CreditAllocation entities.
+func (m *CreditAllocationMutation) SetID(id string) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *CreditAllocationMutation) ID() (id string, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *CreditAllocationMutation) IDs(ctx context.Context) ([]string, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []string{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().CreditAllocation.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetApiUsageId sets the "apiUsageId" field.
+func (m *CreditAllocationMutation) SetApiUsageId(s string) {
+	m.usage = &s
+}
+
+// ApiUsageId returns the value of the "apiUsageId" field in the mutation.
+func (m *CreditAllocationMutation) ApiUsageId() (r string, exists bool) {
+	v := m.usage
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldApiUsageId returns the old "apiUsageId" field's value of the CreditAllocation entity.
+// If the CreditAllocation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CreditAllocationMutation) OldApiUsageId(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldApiUsageId is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldApiUsageId requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldApiUsageId: %w", err)
+	}
+	return oldValue.ApiUsageId, nil
+}
+
+// ResetApiUsageId resets all changes to the "apiUsageId" field.
+func (m *CreditAllocationMutation) ResetApiUsageId() {
+	m.usage = nil
+}
+
+// SetSubscriptionId sets the "subscriptionId" field.
+func (m *CreditAllocationMutation) SetSubscriptionId(s string) {
+	m.subscription = &s
+}
+
+// SubscriptionId returns the value of the "subscriptionId" field in the mutation.
+func (m *CreditAllocationMutation) SubscriptionId() (r string, exists bool) {
+	v := m.subscription
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSubscriptionId returns the old "subscriptionId" field's value of the CreditAllocation entity.
+// If the CreditAllocation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CreditAllocationMutation) OldSubscriptionId(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSubscriptionId is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSubscriptionId requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSubscriptionId: %w", err)
+	}
+	return oldValue.SubscriptionId, nil
+}
+
+// ClearSubscriptionId clears the value of the "subscriptionId" field.
+func (m *CreditAllocationMutation) ClearSubscriptionId() {
+	m.subscription = nil
+	m.clearedFields[creditallocation.FieldSubscriptionId] = struct{}{}
+}
+
+// SubscriptionIdCleared returns if the "subscriptionId" field was cleared in this mutation.
+func (m *CreditAllocationMutation) SubscriptionIdCleared() bool {
+	_, ok := m.clearedFields[creditallocation.FieldSubscriptionId]
+	return ok
+}
+
+// ResetSubscriptionId resets all changes to the "subscriptionId" field.
+func (m *CreditAllocationMutation) ResetSubscriptionId() {
+	m.subscription = nil
+	delete(m.clearedFields, creditallocation.FieldSubscriptionId)
+}
+
+// SetCredits sets the "credits" field.
+func (m *CreditAllocationMutation) SetCredits(i int) {
+	m.credits = &i
+	m.addcredits = nil
+}
+
+// Credits returns the value of the "credits" field in the mutation.
+func (m *CreditAllocationMutation) Credits() (r int, exists bool) {
+	v := m.credits
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCredits returns the old "credits" field's value of the CreditAllocation entity.
+// If the CreditAllocation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CreditAllocationMutation) OldCredits(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCredits is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCredits requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCredits: %w", err)
+	}
+	return oldValue.Credits, nil
+}
+
+// AddCredits adds i to the "credits" field.
+func (m *CreditAllocationMutation) AddCredits(i int) {
+	if m.addcredits != nil {
+		*m.addcredits += i
+	} else {
+		m.addcredits = &i
+	}
+}
+
+// AddedCredits returns the value that was added to the "credits" field in this mutation.
+func (m *CreditAllocationMutation) AddedCredits() (r int, exists bool) {
+	v := m.addcredits
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetCredits resets all changes to the "credits" field.
+func (m *CreditAllocationMutation) ResetCredits() {
+	m.credits = nil
+	m.addcredits = nil
+}
+
+// SetCreatedAt sets the "createdAt" field.
+func (m *CreditAllocationMutation) SetCreatedAt(t time.Time) {
+	m.createdAt = &t
+}
+
+// CreatedAt returns the value of the "createdAt" field in the mutation.
+func (m *CreditAllocationMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.createdAt
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "createdAt" field's value of the CreditAllocation entity.
+// If the CreditAllocation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CreditAllocationMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "createdAt" field.
+func (m *CreditAllocationMutation) ResetCreatedAt() {
+	m.createdAt = nil
+}
+
+// SetUsageID sets the "usage" edge to the ApiUsage entity by id.
+func (m *CreditAllocationMutation) SetUsageID(id string) {
+	m.usage = &id
+}
+
+// ClearUsage clears the "usage" edge to the ApiUsage entity.
+func (m *CreditAllocationMutation) ClearUsage() {
+	m.clearedusage = true
+	m.clearedFields[creditallocation.FieldApiUsageId] = struct{}{}
+}
+
+// UsageCleared reports if the "usage" edge to the ApiUsage entity was cleared.
+func (m *CreditAllocationMutation) UsageCleared() bool {
+	return m.clearedusage
+}
+
+// UsageID returns the "usage" edge ID in the mutation.
+func (m *CreditAllocationMutation) UsageID() (id string, exists bool) {
+	if m.usage != nil {
+		return *m.usage, true
+	}
+	return
+}
+
+// UsageIDs returns the "usage" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// UsageID instead. It exists only for internal usage by the builders.
+func (m *CreditAllocationMutation) UsageIDs() (ids []string) {
+	if id := m.usage; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetUsage resets all changes to the "usage" edge.
+func (m *CreditAllocationMutation) ResetUsage() {
+	m.usage = nil
+	m.clearedusage = false
+}
+
+// SetSubscriptionID sets the "subscription" edge to the Subscription entity by id.
+func (m *CreditAllocationMutation) SetSubscriptionID(id string) {
+	m.subscription = &id
+}
+
+// ClearSubscription clears the "subscription" edge to the Subscription entity.
+func (m *CreditAllocationMutation) ClearSubscription() {
+	m.clearedsubscription = true
+	m.clearedFields[creditallocation.FieldSubscriptionId] = struct{}{}
+}
+
+// SubscriptionCleared reports if the "subscription" edge to the Subscription entity was cleared.
+func (m *CreditAllocationMutation) SubscriptionCleared() bool {
+	return m.SubscriptionIdCleared() || m.clearedsubscription
+}
+
+// SubscriptionID returns the "subscription" edge ID in the mutation.
+func (m *CreditAllocationMutation) SubscriptionID() (id string, exists bool) {
+	if m.subscription != nil {
+		return *m.subscription, true
+	}
+	return
+}
+
+// SubscriptionIDs returns the "subscription" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// SubscriptionID instead. It exists only for internal usage by the builders.
+func (m *CreditAllocationMutation) SubscriptionIDs() (ids []string) {
+	if id := m.subscription; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetSubscription resets all changes to the "subscription" edge.
+func (m *CreditAllocationMutation) ResetSubscription() {
+	m.subscription = nil
+	m.clearedsubscription = false
+}
+
+// Where appends a list predicates to the CreditAllocationMutation builder.
+func (m *CreditAllocationMutation) Where(ps ...predicate.CreditAllocation) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the CreditAllocationMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *CreditAllocationMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.CreditAllocation, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *CreditAllocationMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *CreditAllocationMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (CreditAllocation).
+func (m *CreditAllocationMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *CreditAllocationMutation) Fields() []string {
+	fields := make([]string, 0, 4)
+	if m.usage != nil {
+		fields = append(fields, creditallocation.FieldApiUsageId)
+	}
+	if m.subscription != nil {
+		fields = append(fields, creditallocation.FieldSubscriptionId)
+	}
+	if m.credits != nil {
+		fields = append(fields, creditallocation.FieldCredits)
+	}
+	if m.createdAt != nil {
+		fields = append(fields, creditallocation.FieldCreatedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *CreditAllocationMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case creditallocation.FieldApiUsageId:
+		return m.ApiUsageId()
+	case creditallocation.FieldSubscriptionId:
+		return m.SubscriptionId()
+	case creditallocation.FieldCredits:
+		return m.Credits()
+	case creditallocation.FieldCreatedAt:
+		return m.CreatedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *CreditAllocationMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case creditallocation.FieldApiUsageId:
+		return m.OldApiUsageId(ctx)
+	case creditallocation.FieldSubscriptionId:
+		return m.OldSubscriptionId(ctx)
+	case creditallocation.FieldCredits:
+		return m.OldCredits(ctx)
+	case creditallocation.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown CreditAllocation field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CreditAllocationMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case creditallocation.FieldApiUsageId:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetApiUsageId(v)
+		return nil
+	case creditallocation.FieldSubscriptionId:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSubscriptionId(v)
+		return nil
+	case creditallocation.FieldCredits:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCredits(v)
+		return nil
+	case creditallocation.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CreditAllocation field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *CreditAllocationMutation) AddedFields() []string {
+	var fields []string
+	if m.addcredits != nil {
+		fields = append(fields, creditallocation.FieldCredits)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *CreditAllocationMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case creditallocation.FieldCredits:
+		return m.AddedCredits()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CreditAllocationMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case creditallocation.FieldCredits:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddCredits(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CreditAllocation numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *CreditAllocationMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(creditallocation.FieldSubscriptionId) {
+		fields = append(fields, creditallocation.FieldSubscriptionId)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *CreditAllocationMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *CreditAllocationMutation) ClearField(name string) error {
+	switch name {
+	case creditallocation.FieldSubscriptionId:
+		m.ClearSubscriptionId()
+		return nil
+	}
+	return fmt.Errorf("unknown CreditAllocation nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *CreditAllocationMutation) ResetField(name string) error {
+	switch name {
+	case creditallocation.FieldApiUsageId:
+		m.ResetApiUsageId()
+		return nil
+	case creditallocation.FieldSubscriptionId:
+		m.ResetSubscriptionId()
+		return nil
+	case creditallocation.FieldCredits:
+		m.ResetCredits()
+		return nil
+	case creditallocation.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown CreditAllocation field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *CreditAllocationMutation) AddedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.usage != nil {
+		edges = append(edges, creditallocation.EdgeUsage)
+	}
+	if m.subscription != nil {
+		edges = append(edges, creditallocation.EdgeSubscription)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *CreditAllocationMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case creditallocation.EdgeUsage:
+		if id := m.usage; id != nil {
+			return []ent.Value{*id}
+		}
+	case creditallocation.EdgeSubscription:
+		if id := m.subscription; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *CreditAllocationMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 2)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *CreditAllocationMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *CreditAllocationMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 2)
+	if m.clearedusage {
+		edges = append(edges, creditallocation.EdgeUsage)
+	}
+	if m.clearedsubscription {
+		edges = append(edges, creditallocation.EdgeSubscription)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *CreditAllocationMutation) EdgeCleared(name string) bool {
+	switch name {
+	case creditallocation.EdgeUsage:
+		return m.clearedusage
+	case creditallocation.EdgeSubscription:
+		return m.clearedsubscription
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *CreditAllocationMutation) ClearEdge(name string) error {
+	switch name {
+	case creditallocation.EdgeUsage:
+		m.ClearUsage()
+		return nil
+	case creditallocation.EdgeSubscription:
+		m.ClearSubscription()
+		return nil
+	}
+	return fmt.Errorf("unknown CreditAllocation unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *CreditAllocationMutation) ResetEdge(name string) error {
+	switch name {
+	case creditallocation.EdgeUsage:
+		m.ResetUsage()
+		return nil
+	case creditallocation.EdgeSubscription:
+		m.ResetSubscription()
+		return nil
+	}
+	return fmt.Errorf("unknown CreditAllocation edge %s", name)
+}
+
 // PaymentMutation represents an operation that mutates the Payment nodes in the graph.
 type PaymentMutation struct {
 	config
@@ -12990,29 +13670,33 @@ func (m *SessionMutation) ResetEdge(name string) error {
 // SubscriptionMutation represents an operation that mutates the Subscription nodes in the graph.
 type SubscriptionMutation struct {
 	config
-	op             Op
-	typ            string
-	id             *string
-	planName       *string
-	credits        *int
-	addcredits     *int
-	price          *float64
-	addprice       *float64
-	startDate      *time.Time
-	endDate        *time.Time
-	isActive       *bool
-	createdAt      *time.Time
-	updatedAt      *time.Time
-	clearedFields  map[string]struct{}
-	user           *string
-	cleareduser    bool
-	plan           *string
-	clearedplan    bool
-	payment        *string
-	clearedpayment bool
-	done           bool
-	oldValue       func(context.Context) (*Subscription, error)
-	predicates     []predicate.Subscription
+	op                  Op
+	typ                 string
+	id                  *string
+	planName            *string
+	credits             *int
+	addcredits          *int
+	remainingCredits    *int
+	addremainingCredits *int
+	qpsLimit            *int
+	addqpsLimit         *int
+	price               *float64
+	addprice            *float64
+	startDate           *time.Time
+	endDate             *time.Time
+	isActive            *bool
+	createdAt           *time.Time
+	updatedAt           *time.Time
+	clearedFields       map[string]struct{}
+	user                *string
+	cleareduser         bool
+	plan                *string
+	clearedplan         bool
+	payment             *string
+	clearedpayment      bool
+	done                bool
+	oldValue            func(context.Context) (*Subscription, error)
+	predicates          []predicate.Subscription
 }
 
 var _ ent.Mutation = (*SubscriptionMutation)(nil)
@@ -13294,6 +13978,118 @@ func (m *SubscriptionMutation) AddedCredits() (r int, exists bool) {
 func (m *SubscriptionMutation) ResetCredits() {
 	m.credits = nil
 	m.addcredits = nil
+}
+
+// SetRemainingCredits sets the "remainingCredits" field.
+func (m *SubscriptionMutation) SetRemainingCredits(i int) {
+	m.remainingCredits = &i
+	m.addremainingCredits = nil
+}
+
+// RemainingCredits returns the value of the "remainingCredits" field in the mutation.
+func (m *SubscriptionMutation) RemainingCredits() (r int, exists bool) {
+	v := m.remainingCredits
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRemainingCredits returns the old "remainingCredits" field's value of the Subscription entity.
+// If the Subscription object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SubscriptionMutation) OldRemainingCredits(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRemainingCredits is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRemainingCredits requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRemainingCredits: %w", err)
+	}
+	return oldValue.RemainingCredits, nil
+}
+
+// AddRemainingCredits adds i to the "remainingCredits" field.
+func (m *SubscriptionMutation) AddRemainingCredits(i int) {
+	if m.addremainingCredits != nil {
+		*m.addremainingCredits += i
+	} else {
+		m.addremainingCredits = &i
+	}
+}
+
+// AddedRemainingCredits returns the value that was added to the "remainingCredits" field in this mutation.
+func (m *SubscriptionMutation) AddedRemainingCredits() (r int, exists bool) {
+	v := m.addremainingCredits
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetRemainingCredits resets all changes to the "remainingCredits" field.
+func (m *SubscriptionMutation) ResetRemainingCredits() {
+	m.remainingCredits = nil
+	m.addremainingCredits = nil
+}
+
+// SetQpsLimit sets the "qpsLimit" field.
+func (m *SubscriptionMutation) SetQpsLimit(i int) {
+	m.qpsLimit = &i
+	m.addqpsLimit = nil
+}
+
+// QpsLimit returns the value of the "qpsLimit" field in the mutation.
+func (m *SubscriptionMutation) QpsLimit() (r int, exists bool) {
+	v := m.qpsLimit
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldQpsLimit returns the old "qpsLimit" field's value of the Subscription entity.
+// If the Subscription object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SubscriptionMutation) OldQpsLimit(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldQpsLimit is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldQpsLimit requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldQpsLimit: %w", err)
+	}
+	return oldValue.QpsLimit, nil
+}
+
+// AddQpsLimit adds i to the "qpsLimit" field.
+func (m *SubscriptionMutation) AddQpsLimit(i int) {
+	if m.addqpsLimit != nil {
+		*m.addqpsLimit += i
+	} else {
+		m.addqpsLimit = &i
+	}
+}
+
+// AddedQpsLimit returns the value that was added to the "qpsLimit" field in this mutation.
+func (m *SubscriptionMutation) AddedQpsLimit() (r int, exists bool) {
+	v := m.addqpsLimit
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetQpsLimit resets all changes to the "qpsLimit" field.
+func (m *SubscriptionMutation) ResetQpsLimit() {
+	m.qpsLimit = nil
+	m.addqpsLimit = nil
 }
 
 // SetPrice sets the "price" field.
@@ -13735,7 +14531,7 @@ func (m *SubscriptionMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *SubscriptionMutation) Fields() []string {
-	fields := make([]string, 0, 11)
+	fields := make([]string, 0, 13)
 	if m.user != nil {
 		fields = append(fields, subscription.FieldUserId)
 	}
@@ -13747,6 +14543,12 @@ func (m *SubscriptionMutation) Fields() []string {
 	}
 	if m.credits != nil {
 		fields = append(fields, subscription.FieldCredits)
+	}
+	if m.remainingCredits != nil {
+		fields = append(fields, subscription.FieldRemainingCredits)
+	}
+	if m.qpsLimit != nil {
+		fields = append(fields, subscription.FieldQpsLimit)
 	}
 	if m.price != nil {
 		fields = append(fields, subscription.FieldPrice)
@@ -13785,6 +14587,10 @@ func (m *SubscriptionMutation) Field(name string) (ent.Value, bool) {
 		return m.PlanName()
 	case subscription.FieldCredits:
 		return m.Credits()
+	case subscription.FieldRemainingCredits:
+		return m.RemainingCredits()
+	case subscription.FieldQpsLimit:
+		return m.QpsLimit()
 	case subscription.FieldPrice:
 		return m.Price()
 	case subscription.FieldStartDate:
@@ -13816,6 +14622,10 @@ func (m *SubscriptionMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldPlanName(ctx)
 	case subscription.FieldCredits:
 		return m.OldCredits(ctx)
+	case subscription.FieldRemainingCredits:
+		return m.OldRemainingCredits(ctx)
+	case subscription.FieldQpsLimit:
+		return m.OldQpsLimit(ctx)
 	case subscription.FieldPrice:
 		return m.OldPrice(ctx)
 	case subscription.FieldStartDate:
@@ -13866,6 +14676,20 @@ func (m *SubscriptionMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetCredits(v)
+		return nil
+	case subscription.FieldRemainingCredits:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRemainingCredits(v)
+		return nil
+	case subscription.FieldQpsLimit:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetQpsLimit(v)
 		return nil
 	case subscription.FieldPrice:
 		v, ok := value.(float64)
@@ -13927,6 +14751,12 @@ func (m *SubscriptionMutation) AddedFields() []string {
 	if m.addcredits != nil {
 		fields = append(fields, subscription.FieldCredits)
 	}
+	if m.addremainingCredits != nil {
+		fields = append(fields, subscription.FieldRemainingCredits)
+	}
+	if m.addqpsLimit != nil {
+		fields = append(fields, subscription.FieldQpsLimit)
+	}
 	if m.addprice != nil {
 		fields = append(fields, subscription.FieldPrice)
 	}
@@ -13940,6 +14770,10 @@ func (m *SubscriptionMutation) AddedField(name string) (ent.Value, bool) {
 	switch name {
 	case subscription.FieldCredits:
 		return m.AddedCredits()
+	case subscription.FieldRemainingCredits:
+		return m.AddedRemainingCredits()
+	case subscription.FieldQpsLimit:
+		return m.AddedQpsLimit()
 	case subscription.FieldPrice:
 		return m.AddedPrice()
 	}
@@ -13957,6 +14791,20 @@ func (m *SubscriptionMutation) AddField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddCredits(v)
+		return nil
+	case subscription.FieldRemainingCredits:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRemainingCredits(v)
+		return nil
+	case subscription.FieldQpsLimit:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddQpsLimit(v)
 		return nil
 	case subscription.FieldPrice:
 		v, ok := value.(float64)
@@ -14018,6 +14866,12 @@ func (m *SubscriptionMutation) ResetField(name string) error {
 		return nil
 	case subscription.FieldCredits:
 		m.ResetCredits()
+		return nil
+	case subscription.FieldRemainingCredits:
+		m.ResetRemainingCredits()
+		return nil
+	case subscription.FieldQpsLimit:
+		m.ResetQpsLimit()
 		return nil
 	case subscription.FieldPrice:
 		m.ResetPrice()
@@ -14165,6 +15019,8 @@ type SubscriptionPlanMutation struct {
 	addprice             *float64
 	totalCredits         *int
 	addtotalCredits      *int
+	qpsLimit             *int
+	addqpsLimit          *int
 	sortOrder            *int
 	addsortOrder         *int
 	validityDuration     *int
@@ -14433,6 +15289,62 @@ func (m *SubscriptionPlanMutation) AddedTotalCredits() (r int, exists bool) {
 func (m *SubscriptionPlanMutation) ResetTotalCredits() {
 	m.totalCredits = nil
 	m.addtotalCredits = nil
+}
+
+// SetQpsLimit sets the "qpsLimit" field.
+func (m *SubscriptionPlanMutation) SetQpsLimit(i int) {
+	m.qpsLimit = &i
+	m.addqpsLimit = nil
+}
+
+// QpsLimit returns the value of the "qpsLimit" field in the mutation.
+func (m *SubscriptionPlanMutation) QpsLimit() (r int, exists bool) {
+	v := m.qpsLimit
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldQpsLimit returns the old "qpsLimit" field's value of the SubscriptionPlan entity.
+// If the SubscriptionPlan object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SubscriptionPlanMutation) OldQpsLimit(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldQpsLimit is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldQpsLimit requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldQpsLimit: %w", err)
+	}
+	return oldValue.QpsLimit, nil
+}
+
+// AddQpsLimit adds i to the "qpsLimit" field.
+func (m *SubscriptionPlanMutation) AddQpsLimit(i int) {
+	if m.addqpsLimit != nil {
+		*m.addqpsLimit += i
+	} else {
+		m.addqpsLimit = &i
+	}
+}
+
+// AddedQpsLimit returns the value that was added to the "qpsLimit" field in this mutation.
+func (m *SubscriptionPlanMutation) AddedQpsLimit() (r int, exists bool) {
+	v := m.addqpsLimit
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetQpsLimit resets all changes to the "qpsLimit" field.
+func (m *SubscriptionPlanMutation) ResetQpsLimit() {
+	m.qpsLimit = nil
+	m.addqpsLimit = nil
 }
 
 // SetSortOrder sets the "sortOrder" field.
@@ -14815,7 +15727,7 @@ func (m *SubscriptionPlanMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *SubscriptionPlanMutation) Fields() []string {
-	fields := make([]string, 0, 10)
+	fields := make([]string, 0, 11)
 	if m.title != nil {
 		fields = append(fields, subscriptionplan.FieldTitle)
 	}
@@ -14824,6 +15736,9 @@ func (m *SubscriptionPlanMutation) Fields() []string {
 	}
 	if m.totalCredits != nil {
 		fields = append(fields, subscriptionplan.FieldTotalCredits)
+	}
+	if m.qpsLimit != nil {
+		fields = append(fields, subscriptionplan.FieldQpsLimit)
 	}
 	if m.sortOrder != nil {
 		fields = append(fields, subscriptionplan.FieldSortOrder)
@@ -14860,6 +15775,8 @@ func (m *SubscriptionPlanMutation) Field(name string) (ent.Value, bool) {
 		return m.Price()
 	case subscriptionplan.FieldTotalCredits:
 		return m.TotalCredits()
+	case subscriptionplan.FieldQpsLimit:
+		return m.QpsLimit()
 	case subscriptionplan.FieldSortOrder:
 		return m.SortOrder()
 	case subscriptionplan.FieldValidityDuration:
@@ -14889,6 +15806,8 @@ func (m *SubscriptionPlanMutation) OldField(ctx context.Context, name string) (e
 		return m.OldPrice(ctx)
 	case subscriptionplan.FieldTotalCredits:
 		return m.OldTotalCredits(ctx)
+	case subscriptionplan.FieldQpsLimit:
+		return m.OldQpsLimit(ctx)
 	case subscriptionplan.FieldSortOrder:
 		return m.OldSortOrder(ctx)
 	case subscriptionplan.FieldValidityDuration:
@@ -14932,6 +15851,13 @@ func (m *SubscriptionPlanMutation) SetField(name string, value ent.Value) error 
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetTotalCredits(v)
+		return nil
+	case subscriptionplan.FieldQpsLimit:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetQpsLimit(v)
 		return nil
 	case subscriptionplan.FieldSortOrder:
 		v, ok := value.(int)
@@ -14996,6 +15922,9 @@ func (m *SubscriptionPlanMutation) AddedFields() []string {
 	if m.addtotalCredits != nil {
 		fields = append(fields, subscriptionplan.FieldTotalCredits)
 	}
+	if m.addqpsLimit != nil {
+		fields = append(fields, subscriptionplan.FieldQpsLimit)
+	}
 	if m.addsortOrder != nil {
 		fields = append(fields, subscriptionplan.FieldSortOrder)
 	}
@@ -15014,6 +15943,8 @@ func (m *SubscriptionPlanMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedPrice()
 	case subscriptionplan.FieldTotalCredits:
 		return m.AddedTotalCredits()
+	case subscriptionplan.FieldQpsLimit:
+		return m.AddedQpsLimit()
 	case subscriptionplan.FieldSortOrder:
 		return m.AddedSortOrder()
 	case subscriptionplan.FieldValidityDuration:
@@ -15040,6 +15971,13 @@ func (m *SubscriptionPlanMutation) AddField(name string, value ent.Value) error 
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddTotalCredits(v)
+		return nil
+	case subscriptionplan.FieldQpsLimit:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddQpsLimit(v)
 		return nil
 	case subscriptionplan.FieldSortOrder:
 		v, ok := value.(int)
@@ -15090,6 +16028,9 @@ func (m *SubscriptionPlanMutation) ResetField(name string) error {
 		return nil
 	case subscriptionplan.FieldTotalCredits:
 		m.ResetTotalCredits()
+		return nil
+	case subscriptionplan.FieldQpsLimit:
+		m.ResetQpsLimit()
 		return nil
 	case subscriptionplan.FieldSortOrder:
 		m.ResetSortOrder()

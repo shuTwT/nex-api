@@ -14,6 +14,7 @@ import (
 	"github.com/shuTwT/nex-api/ent/apitoken"
 	"github.com/shuTwT/nex-api/ent/apiusage"
 	"github.com/shuTwT/nex-api/ent/auditlog"
+	"github.com/shuTwT/nex-api/ent/creditallocation"
 	"github.com/shuTwT/nex-api/ent/payment"
 	"github.com/shuTwT/nex-api/ent/redemptioncode"
 	"github.com/shuTwT/nex-api/ent/scheduledjob"
@@ -173,6 +174,20 @@ func init() {
 	auditlogDescID := auditlogFields[0].Descriptor()
 	// auditlog.DefaultID holds the default value on creation for the id field.
 	auditlog.DefaultID = auditlogDescID.Default.(func() string)
+	creditallocationFields := schema.CreditAllocation{}.Fields()
+	_ = creditallocationFields
+	// creditallocationDescCredits is the schema descriptor for credits field.
+	creditallocationDescCredits := creditallocationFields[3].Descriptor()
+	// creditallocation.CreditsValidator is a validator for the "credits" field. It is called by the builders before save.
+	creditallocation.CreditsValidator = creditallocationDescCredits.Validators[0].(func(int) error)
+	// creditallocationDescCreatedAt is the schema descriptor for createdAt field.
+	creditallocationDescCreatedAt := creditallocationFields[4].Descriptor()
+	// creditallocation.DefaultCreatedAt holds the default value on creation for the createdAt field.
+	creditallocation.DefaultCreatedAt = creditallocationDescCreatedAt.Default.(func() time.Time)
+	// creditallocationDescID is the schema descriptor for id field.
+	creditallocationDescID := creditallocationFields[0].Descriptor()
+	// creditallocation.DefaultID holds the default value on creation for the id field.
+	creditallocation.DefaultID = creditallocationDescID.Default.(func() string)
 	paymentFields := schema.Payment{}.Fields()
 	_ = paymentFields
 	// paymentDescCurrency is the schema descriptor for currency field.
@@ -263,20 +278,32 @@ func init() {
 	session.DefaultID = sessionDescID.Default.(func() string)
 	subscriptionFields := schema.Subscription{}.Fields()
 	_ = subscriptionFields
+	// subscriptionDescRemainingCredits is the schema descriptor for remainingCredits field.
+	subscriptionDescRemainingCredits := subscriptionFields[5].Descriptor()
+	// subscription.DefaultRemainingCredits holds the default value on creation for the remainingCredits field.
+	subscription.DefaultRemainingCredits = subscriptionDescRemainingCredits.Default.(int)
+	// subscription.RemainingCreditsValidator is a validator for the "remainingCredits" field. It is called by the builders before save.
+	subscription.RemainingCreditsValidator = subscriptionDescRemainingCredits.Validators[0].(func(int) error)
+	// subscriptionDescQpsLimit is the schema descriptor for qpsLimit field.
+	subscriptionDescQpsLimit := subscriptionFields[6].Descriptor()
+	// subscription.DefaultQpsLimit holds the default value on creation for the qpsLimit field.
+	subscription.DefaultQpsLimit = subscriptionDescQpsLimit.Default.(int)
+	// subscription.QpsLimitValidator is a validator for the "qpsLimit" field. It is called by the builders before save.
+	subscription.QpsLimitValidator = subscriptionDescQpsLimit.Validators[0].(func(int) error)
 	// subscriptionDescStartDate is the schema descriptor for startDate field.
-	subscriptionDescStartDate := subscriptionFields[6].Descriptor()
+	subscriptionDescStartDate := subscriptionFields[8].Descriptor()
 	// subscription.DefaultStartDate holds the default value on creation for the startDate field.
 	subscription.DefaultStartDate = subscriptionDescStartDate.Default.(func() time.Time)
 	// subscriptionDescIsActive is the schema descriptor for isActive field.
-	subscriptionDescIsActive := subscriptionFields[8].Descriptor()
+	subscriptionDescIsActive := subscriptionFields[10].Descriptor()
 	// subscription.DefaultIsActive holds the default value on creation for the isActive field.
 	subscription.DefaultIsActive = subscriptionDescIsActive.Default.(bool)
 	// subscriptionDescCreatedAt is the schema descriptor for createdAt field.
-	subscriptionDescCreatedAt := subscriptionFields[9].Descriptor()
+	subscriptionDescCreatedAt := subscriptionFields[11].Descriptor()
 	// subscription.DefaultCreatedAt holds the default value on creation for the createdAt field.
 	subscription.DefaultCreatedAt = subscriptionDescCreatedAt.Default.(func() time.Time)
 	// subscriptionDescUpdatedAt is the schema descriptor for updatedAt field.
-	subscriptionDescUpdatedAt := subscriptionFields[10].Descriptor()
+	subscriptionDescUpdatedAt := subscriptionFields[12].Descriptor()
 	// subscription.DefaultUpdatedAt holds the default value on creation for the updatedAt field.
 	subscription.DefaultUpdatedAt = subscriptionDescUpdatedAt.Default.(func() time.Time)
 	// subscription.UpdateDefaultUpdatedAt holds the default value on update for the updatedAt field.
@@ -287,28 +314,34 @@ func init() {
 	subscription.DefaultID = subscriptionDescID.Default.(func() string)
 	subscriptionplanFields := schema.SubscriptionPlan{}.Fields()
 	_ = subscriptionplanFields
+	// subscriptionplanDescQpsLimit is the schema descriptor for qpsLimit field.
+	subscriptionplanDescQpsLimit := subscriptionplanFields[4].Descriptor()
+	// subscriptionplan.DefaultQpsLimit holds the default value on creation for the qpsLimit field.
+	subscriptionplan.DefaultQpsLimit = subscriptionplanDescQpsLimit.Default.(int)
+	// subscriptionplan.QpsLimitValidator is a validator for the "qpsLimit" field. It is called by the builders before save.
+	subscriptionplan.QpsLimitValidator = subscriptionplanDescQpsLimit.Validators[0].(func(int) error)
 	// subscriptionplanDescSortOrder is the schema descriptor for sortOrder field.
-	subscriptionplanDescSortOrder := subscriptionplanFields[4].Descriptor()
+	subscriptionplanDescSortOrder := subscriptionplanFields[5].Descriptor()
 	// subscriptionplan.DefaultSortOrder holds the default value on creation for the sortOrder field.
 	subscriptionplan.DefaultSortOrder = subscriptionplanDescSortOrder.Default.(int)
 	// subscriptionplanDescValidityUnit is the schema descriptor for validityUnit field.
-	subscriptionplanDescValidityUnit := subscriptionplanFields[6].Descriptor()
+	subscriptionplanDescValidityUnit := subscriptionplanFields[7].Descriptor()
 	// subscriptionplan.DefaultValidityUnit holds the default value on creation for the validityUnit field.
 	subscriptionplan.DefaultValidityUnit = subscriptionplanDescValidityUnit.Default.(string)
 	// subscriptionplanDescCreditResetCycle is the schema descriptor for creditResetCycle field.
-	subscriptionplanDescCreditResetCycle := subscriptionplanFields[7].Descriptor()
+	subscriptionplanDescCreditResetCycle := subscriptionplanFields[8].Descriptor()
 	// subscriptionplan.DefaultCreditResetCycle holds the default value on creation for the creditResetCycle field.
 	subscriptionplan.DefaultCreditResetCycle = subscriptionplanDescCreditResetCycle.Default.(string)
 	// subscriptionplanDescIsActive is the schema descriptor for isActive field.
-	subscriptionplanDescIsActive := subscriptionplanFields[8].Descriptor()
+	subscriptionplanDescIsActive := subscriptionplanFields[9].Descriptor()
 	// subscriptionplan.DefaultIsActive holds the default value on creation for the isActive field.
 	subscriptionplan.DefaultIsActive = subscriptionplanDescIsActive.Default.(bool)
 	// subscriptionplanDescCreatedAt is the schema descriptor for createdAt field.
-	subscriptionplanDescCreatedAt := subscriptionplanFields[9].Descriptor()
+	subscriptionplanDescCreatedAt := subscriptionplanFields[10].Descriptor()
 	// subscriptionplan.DefaultCreatedAt holds the default value on creation for the createdAt field.
 	subscriptionplan.DefaultCreatedAt = subscriptionplanDescCreatedAt.Default.(func() time.Time)
 	// subscriptionplanDescUpdatedAt is the schema descriptor for updatedAt field.
-	subscriptionplanDescUpdatedAt := subscriptionplanFields[10].Descriptor()
+	subscriptionplanDescUpdatedAt := subscriptionplanFields[11].Descriptor()
 	// subscriptionplan.DefaultUpdatedAt holds the default value on creation for the updatedAt field.
 	subscriptionplan.DefaultUpdatedAt = subscriptionplanDescUpdatedAt.Default.(func() time.Time)
 	// subscriptionplan.UpdateDefaultUpdatedAt holds the default value on update for the updatedAt field.

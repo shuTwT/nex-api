@@ -1,10 +1,11 @@
 package membership
 
 import (
+	"net/http"
+
 	"github.com/shuTwT/nex-api/internal/pkg/utils/httpkit"
 	servicemembership "github.com/shuTwT/nex-api/internal/service/membership"
 	"github.com/shuTwT/nex-api/pkg/domain/model"
-	"net/http"
 
 	"github.com/shuTwT/nex-api/internal/service/authz"
 )
@@ -87,7 +88,7 @@ func (h *Handler) createPlan(w http.ResponseWriter, r *http.Request) {
 		httpkit.WriteError(w, r, err)
 		return
 	}
-	input := servicemembership.PlanCreateInput{Title: body.Title, IsActive: false}
+	input := servicemembership.PlanCreateInput{Title: body.Title, QPSLimit: body.QPSLimit, IsActive: false}
 	if body.Price != nil {
 		input.Price = *body.Price
 	}

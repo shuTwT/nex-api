@@ -268,7 +268,7 @@ export default function PaymentPage() {
             返回定价页面
           </Button>
           {payment?.status === "pending" && (
-            <Button variant="ghost" onClick={() => navigate(payment.type === "recharge" ? "/console/wallet" : "/console/membership")}>
+            <Button variant="ghost" onClick={() => navigate(payment.type === "recharge" ? "/console/wallet" : "/console/usage")}>
               {payment.type === "recharge" ? "查看钱包" : "查看我的订阅"}
             </Button>
           )}

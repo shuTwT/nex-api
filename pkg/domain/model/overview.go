@@ -20,9 +20,9 @@ type OverviewRank struct {
 	Value int    `json:"value"`
 }
 type PersonalOverview struct {
-	Balance      int                    `json:"balance"`
-	MonthCredits int                    `json:"monthCredits"`
-	Subscription *UsageSubscriptionResp `json:"subscription,omitempty"`
+	SubscriptionSummary
+	Balance      int `json:"balance"`
+	MonthCredits int `json:"monthCredits"`
 }
 type PlatformOverview struct {
 	Users             int            `json:"users"`

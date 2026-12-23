@@ -23,6 +23,8 @@ type SubscriptionPlan struct {
 	Price float64 `json:"price"`
 	// TotalCredits holds the value of the "totalCredits" field.
 	TotalCredits int `json:"totalCredits,omitempty"`
+	// QpsLimit holds the value of the "qpsLimit" field.
+	QpsLimit int `json:"qpsLimit,omitempty"`
 	// SortOrder holds the value of the "sortOrder" field.
 	SortOrder int `json:"sortOrder,omitempty"`
 	// ValidityDuration holds the value of the "validityDuration" field.
@@ -70,7 +72,7 @@ func (*SubscriptionPlan) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case subscriptionplan.FieldPrice:
 			values[i] = new(sql.NullFloat64)
-		case subscriptionplan.FieldTotalCredits, subscriptionplan.FieldSortOrder, subscriptionplan.FieldValidityDuration:
+		case subscriptionplan.FieldTotalCredits, subscriptionplan.FieldQpsLimit, subscriptionplan.FieldSortOrder, subscriptionplan.FieldValidityDuration:
 			values[i] = new(sql.NullInt64)
 		case subscriptionplan.FieldID, subscriptionplan.FieldTitle, subscriptionplan.FieldValidityUnit, subscriptionplan.FieldCreditResetCycle:
 			values[i] = new(sql.NullString)
@@ -114,6 +116,12 @@ func (_m *SubscriptionPlan) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field totalCredits", values[i])
 			} else if value.Valid {
 				_m.TotalCredits = int(value.Int64)
+			}
+		case subscriptionplan.FieldQpsLimit:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field qpsLimit", values[i])
+			} else if value.Valid {
+				_m.QpsLimit = int(value.Int64)
 			}
 		case subscriptionplan.FieldSortOrder:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -206,6 +214,9 @@ func (_m *SubscriptionPlan) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("totalCredits=")
 	builder.WriteString(fmt.Sprintf("%v", _m.TotalCredits))
+	builder.WriteString(", ")
+	builder.WriteString("qpsLimit=")
+	builder.WriteString(fmt.Sprintf("%v", _m.QpsLimit))
 	builder.WriteString(", ")
 	builder.WriteString("sortOrder=")
 	builder.WriteString(fmt.Sprintf("%v", _m.SortOrder))

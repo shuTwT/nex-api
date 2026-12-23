@@ -27,6 +27,8 @@ func (Subscription) Fields() []ent.Field {
 		field.String("planId").StorageKey("planId").Optional(),
 		field.String("planName").StorageKey("planName"),
 		field.Int("credits").StorageKey("credits"),
+		field.Int("remainingCredits").StorageKey("remainingCredits").Default(0).NonNegative().StructTag(`json:"remainingCredits"`),
+		field.Int("qpsLimit").StorageKey("qpsLimit").Default(0).NonNegative(),
 		field.Float("price").StorageKey("price"),
 		field.Time("startDate").StorageKey("startDate").Default(time.Now).Annotations(entsql.Default("CURRENT_TIMESTAMP")),
 		field.Time("endDate").StorageKey("endDate"),

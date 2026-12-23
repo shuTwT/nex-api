@@ -12,6 +12,7 @@ interface SubscriptionPlan {
   title: string;
   price: number;
   totalCredits: number;
+  qpsLimit?: number;
   sortOrder: number;
   validityDuration: number;
   validityUnit: string;
@@ -175,6 +176,9 @@ export default function SubscriptionPlansPage() {
               align: "right",
               width: 120,
               render: (price) => price.toLocaleString("zh-CN", { minimumFractionDigits: 2 }),
+            },
+            {
+              title: "QPS 上限", dataIndex: "qpsLimit", width: 110, render: (limit) => limit || "默认",
             },
             {
               title: "总积分",

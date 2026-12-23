@@ -80,6 +80,11 @@ func TotalCredits(v int) predicate.SubscriptionPlan {
 	return predicate.SubscriptionPlan(sql.FieldEQ(FieldTotalCredits, v))
 }
 
+// QpsLimit applies equality check predicate on the "qpsLimit" field. It's identical to QpsLimitEQ.
+func QpsLimit(v int) predicate.SubscriptionPlan {
+	return predicate.SubscriptionPlan(sql.FieldEQ(FieldQpsLimit, v))
+}
+
 // SortOrder applies equality check predicate on the "sortOrder" field. It's identical to SortOrderEQ.
 func SortOrder(v int) predicate.SubscriptionPlan {
 	return predicate.SubscriptionPlan(sql.FieldEQ(FieldSortOrder, v))
@@ -258,6 +263,46 @@ func TotalCreditsLT(v int) predicate.SubscriptionPlan {
 // TotalCreditsLTE applies the LTE predicate on the "totalCredits" field.
 func TotalCreditsLTE(v int) predicate.SubscriptionPlan {
 	return predicate.SubscriptionPlan(sql.FieldLTE(FieldTotalCredits, v))
+}
+
+// QpsLimitEQ applies the EQ predicate on the "qpsLimit" field.
+func QpsLimitEQ(v int) predicate.SubscriptionPlan {
+	return predicate.SubscriptionPlan(sql.FieldEQ(FieldQpsLimit, v))
+}
+
+// QpsLimitNEQ applies the NEQ predicate on the "qpsLimit" field.
+func QpsLimitNEQ(v int) predicate.SubscriptionPlan {
+	return predicate.SubscriptionPlan(sql.FieldNEQ(FieldQpsLimit, v))
+}
+
+// QpsLimitIn applies the In predicate on the "qpsLimit" field.
+func QpsLimitIn(vs ...int) predicate.SubscriptionPlan {
+	return predicate.SubscriptionPlan(sql.FieldIn(FieldQpsLimit, vs...))
+}
+
+// QpsLimitNotIn applies the NotIn predicate on the "qpsLimit" field.
+func QpsLimitNotIn(vs ...int) predicate.SubscriptionPlan {
+	return predicate.SubscriptionPlan(sql.FieldNotIn(FieldQpsLimit, vs...))
+}
+
+// QpsLimitGT applies the GT predicate on the "qpsLimit" field.
+func QpsLimitGT(v int) predicate.SubscriptionPlan {
+	return predicate.SubscriptionPlan(sql.FieldGT(FieldQpsLimit, v))
+}
+
+// QpsLimitGTE applies the GTE predicate on the "qpsLimit" field.
+func QpsLimitGTE(v int) predicate.SubscriptionPlan {
+	return predicate.SubscriptionPlan(sql.FieldGTE(FieldQpsLimit, v))
+}
+
+// QpsLimitLT applies the LT predicate on the "qpsLimit" field.
+func QpsLimitLT(v int) predicate.SubscriptionPlan {
+	return predicate.SubscriptionPlan(sql.FieldLT(FieldQpsLimit, v))
+}
+
+// QpsLimitLTE applies the LTE predicate on the "qpsLimit" field.
+func QpsLimitLTE(v int) predicate.SubscriptionPlan {
+	return predicate.SubscriptionPlan(sql.FieldLTE(FieldQpsLimit, v))
 }
 
 // SortOrderEQ applies the EQ predicate on the "sortOrder" field.

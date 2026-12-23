@@ -144,7 +144,16 @@ func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
 		httpkit.WriteFail(w, r, http.StatusInternalServerError, "csrf_unavailable", "无法生成 CSRF 令牌", nil)
 		return
 	}
-	httpkit.WriteData(w, http.StatusOK, authContext.User)
+	h.writeAccount(w, r, authContext.User)
+}
+
+func (h *Handler) writeAccount(w http.ResponseWriter, r *http.Request, account serviceauth.User) {
+	view, err := h.service.DisplayUser(r.Context(), account)
+	if err != nil {
+		httpkit.WriteError(w, r, err)
+		return
+	}
+	httpkit.WriteData(w, http.StatusOK, view)
 }
 
 // me handles GET /api/auth/me.
@@ -166,7 +175,7 @@ func (h *Handler) me(w http.ResponseWriter, r *http.Request) {
 		httpkit.WriteFail(w, r, http.StatusUnauthorized, "unauthorized", "未登录或登录已过期", nil)
 		return
 	}
-	httpkit.WriteData(w, http.StatusOK, authContext.User)
+	h.writeAccount(w, r, authContext.User)
 }
 
 // logout handles POST /api/auth/logout.

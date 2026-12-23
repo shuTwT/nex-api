@@ -5,6 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
+
+	"github.com/shuTwT/nex-api/internal/service/credits"
 
 	"github.com/shuTwT/nex-api/ent"
 	"github.com/shuTwT/nex-api/ent/apiusage"
@@ -41,6 +44,10 @@ func (s *ProfileService) Get(ctx context.Context, ownerID string) (ProfileView, 
 		}
 		return ProfileView{}, fmt.Errorf("get profile: %w", err)
 	}
+	benefits, err := credits.Active(ctx, s.client, ownerID, time.Now())
+	if err != nil {
+		return ProfileView{}, err
+	}
 	spent := 0
 	usage, err := s.client.ApiUsage.Query().Where(apiusage.UserIdEQ(ownerID), apiusage.StatusEQ("success")).All(ctx)
 	if err != nil {
@@ -49,7 +56,7 @@ func (s *ProfileService) Get(ctx context.Context, ownerID string) (ProfileView, 
 	for _, item := range usage {
 		spent += item.Credits
 	}
-	return ProfileView{ID: entity.ID, Name: entity.Name, Email: entity.Email, Image: entity.Image, Username: entity.Username, Role: entity.Role, Credits: entity.Credits, CreatedAt: entity.CreatedAt, TotalCreditsSpent: spent, TotalRequests: len(usage)}, nil
+	return ProfileView{ID: entity.ID, Name: entity.Name, Email: entity.Email, Image: entity.Image, Username: entity.Username, Role: entity.Role, Credits: entity.Credits + benefits.Remaining, CreatedAt: entity.CreatedAt, TotalCreditsSpent: spent, TotalRequests: len(usage)}, nil
 }
 
 func (s *ProfileService) Update(ctx context.Context, ownerID string, request ProfileUpdateRequest, metadata AuditMetadata) (ProfileView, error) {

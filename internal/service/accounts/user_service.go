@@ -12,6 +12,7 @@ import (
 	"github.com/shuTwT/nex-api/ent/subscription"
 	"github.com/shuTwT/nex-api/ent/user"
 	"github.com/shuTwT/nex-api/internal/service/auth"
+	"github.com/shuTwT/nex-api/internal/service/credits"
 )
 
 type UserService struct {
@@ -73,7 +74,7 @@ func (s *UserService) Get(ctx context.Context, id string) (UserView, error) {
 		return UserView{}, fmt.Errorf("get user: %w", ErrNotFound)
 	}
 	entity, err := s.client.User.Query().Where(user.IDEQ(id)).
-		WithSubscriptions(func(q *ent.SubscriptionQuery) { q.Order(ent.Desc(subscription.FieldCreatedAt)).Limit(1) }).
+		WithSubscriptions(func(q *ent.SubscriptionQuery) { q.Where(subscription.IsActive(true)) }).
 		WithApiUsage(func(q *ent.ApiUsageQuery) { q.Order(ent.Desc(apiusage.FieldCreatedAt)).Limit(10).WithAPI() }).Only(ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {
@@ -146,7 +147,7 @@ func (s *UserService) List(ctx context.Context, filter UserListFilter, page Page
 	if err != nil {
 		return nil, PageInfo{}, fmt.Errorf("count users: %w", err)
 	}
-	entities, err := query.Order(ent.Desc(user.FieldCreatedAt)).Offset((page.Page - 1) * page.Size).Limit(page.Size).All(ctx)
+	entities, err := query.WithSubscriptions(func(q *ent.SubscriptionQuery) { q.Where(subscription.IsActive(true)) }).Order(ent.Desc(user.FieldCreatedAt)).Offset((page.Page - 1) * page.Size).Limit(page.Size).All(ctx)
 	if err != nil {
 		return nil, PageInfo{}, fmt.Errorf("list users: %w", err)
 	}
@@ -202,9 +203,10 @@ func validateUserCreate(request UserCreateRequest) error {
 
 func userView(entity *ent.User) UserView {
 	view := UserView{ID: entity.ID, Name: entity.Name, Email: entity.Email, Username: entity.Username, Role: entity.Role, Credits: entity.Credits, CreatedAt: entity.CreatedAt, UpdatedAt: entity.UpdatedAt}
-	if subscriptions := entity.Edges.Subscriptions; len(subscriptions) > 0 {
-		item := subscriptions[0]
-		view.Subscription = &SubscriptionView{ID: item.ID, PlanName: item.PlanName, Credits: item.Credits, Price: item.Price, StartDate: item.StartDate, EndDate: item.EndDate, IsActive: item.IsActive}
+	b := credits.Evaluate(entity.Edges.Subscriptions, time.Now())
+	view.AccountBalance = entity.Credits + b.Remaining
+	for _, item := range b.Subscriptions {
+		view.Subscriptions = append(view.Subscriptions, SubscriptionView{ID: item.ID, PlanName: item.PlanName, Credits: item.Credits, RemainingCredits: item.RemainingCredits, Price: item.Price, StartDate: item.StartDate, EndDate: item.EndDate, IsActive: item.IsActive})
 	}
 	if entity.Edges.ApiUsage != nil {
 		view.APIUsage = make([]UsageView, len(entity.Edges.ApiUsage))

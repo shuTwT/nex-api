@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/shuTwT/nex-api/internal/service/credits"
+
 	_ "github.com/mattn/go-sqlite3"
 	"github.com/shuTwT/nex-api/ent"
 	"github.com/shuTwT/nex-api/ent/enttest"
@@ -367,7 +369,7 @@ func TestZeroPriceSubscriptionSettlesOnceWithoutProvider(t *testing.T) {
 		t.Fatalf("payment: %+v, %v", view, err)
 	}
 	sub := db.Subscription.Query().OnlyX(ctx)
-	if sub.PaymentId != order.PaymentID || !sub.IsActive || sub.PlanId != plan.ID || db.User.GetX(ctx, "u-1").Credits != 1025 || db.Payment.Query().CountX(ctx) != 1 {
+	if sub.PaymentId != order.PaymentID || !sub.IsActive || sub.PlanId != plan.ID || db.User.GetX(ctx, "u-1").Credits != 1000 || sub.RemainingCredits != 25 || db.Payment.Query().CountX(ctx) != 1 {
 		t.Fatalf("unexpected subscription or repeated grant: %+v", sub)
 	}
 }
@@ -385,5 +387,31 @@ func TestPaidPlanRequiresChannel(t *testing.T) {
 	}
 	if db.Payment.Query().ExistX(ctx) || db.Subscription.Query().ExistX(ctx) || db.User.GetX(ctx, "u-1").Credits != 1000 {
 		t.Fatal("unexpected payment or grant")
+	}
+}
+
+func TestRepeatPurchasePreservesSubscriptionSnapshots(t *testing.T) {
+	ctx := t.Context()
+	db := newPaymentTestClient(t)
+	for key, value := range map[string]string{"mockPaymentEnabled": "true", "mockPaymentAutoSuccess": "true"} {
+		db.SystemSetting.Create().SetKey(key).SetValue(value).SetCategory("payment").SaveX(ctx)
+	}
+	service, err := NewService(db, "https://app.example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	service.schedule = func(_ time.Duration, cb func()) { cb() }
+	plan := db.SubscriptionPlan.Create().SetTitle("Pro").SetTotalCredits(30).SetQpsLimit(20).SetPrice(5).SetValidityDuration(30).SetValidityUnit("day").SaveX(ctx)
+	for i := range 2 {
+		if i == 1 {
+			db.SubscriptionPlan.UpdateOneID(plan.ID).SetTotalCredits(50).SetQpsLimit(8).ExecX(ctx)
+		}
+		if _, err := service.CreateSubscriptionPayment(ctx, "u-1", plan.ID, pay.PaymentMethodMock, ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	summary, err := credits.Summary(ctx, db, "u-1", time.Now())
+	if err != nil || len(summary.Subscriptions) != 2 || summary.GeneralCredits != 1000 || summary.AccountBalance != 1080 || summary.QPSLimit != 20 {
+		t.Fatalf("snapshot: %+v %v", summary, err)
 	}
 }

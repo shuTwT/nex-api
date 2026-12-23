@@ -13,7 +13,8 @@ interface User {
   role: string;
   credits: number;
   createdAt: Date;
-  subscription?: { planName: string; endDate: Date } | null;
+  accountBalance: number;
+  subscriptions?: { planName: string }[];
 }
 
 interface UserStats {
@@ -118,8 +119,8 @@ export default function UsersPage() {
           columns={[
             { title: "用户信息", key: "user", render: (_, user) => <Space><Avatar style={{ background: "linear-gradient(135deg, #1677ff, #13c2c2)" }}>{user.username.charAt(0).toUpperCase()}</Avatar><Flex vertical gap={0}><Typography.Text strong>{user.username}</Typography.Text><Typography.Text type="secondary">{user.email}</Typography.Text></Flex></Space> },
             { title: "角色", dataIndex: "role", render: (role) => <Tag color={role === "admin" ? "purple" : "default"}>{role === "admin" ? "管理员" : "用户"}</Tag> },
-            { title: "订阅计划", key: "subscription", render: (_, user) => user.subscription?.planName || "免费版" },
-            { title: "剩余积分", dataIndex: "credits", render: (credits) => Number(credits).toLocaleString() },
+            { title: "订阅计划", key: "subscription", render: (_, user) => user.subscriptions?.map((item) => item.planName).join("、") || "免费版" },
+            { title: "可用积分", dataIndex: "accountBalance", render: (credits) => Number(credits).toLocaleString() },
             { title: "注册时间", dataIndex: "createdAt", render: (createdAt) => new Date(createdAt).toLocaleDateString("zh-CN") },
             {
               title: "操作",

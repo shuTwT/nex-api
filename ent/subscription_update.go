@@ -100,6 +100,48 @@ func (_u *SubscriptionUpdate) AddCredits(v int) *SubscriptionUpdate {
 	return _u
 }
 
+// SetRemainingCredits sets the "remainingCredits" field.
+func (_u *SubscriptionUpdate) SetRemainingCredits(v int) *SubscriptionUpdate {
+	_u.mutation.ResetRemainingCredits()
+	_u.mutation.SetRemainingCredits(v)
+	return _u
+}
+
+// SetNillableRemainingCredits sets the "remainingCredits" field if the given value is not nil.
+func (_u *SubscriptionUpdate) SetNillableRemainingCredits(v *int) *SubscriptionUpdate {
+	if v != nil {
+		_u.SetRemainingCredits(*v)
+	}
+	return _u
+}
+
+// AddRemainingCredits adds value to the "remainingCredits" field.
+func (_u *SubscriptionUpdate) AddRemainingCredits(v int) *SubscriptionUpdate {
+	_u.mutation.AddRemainingCredits(v)
+	return _u
+}
+
+// SetQpsLimit sets the "qpsLimit" field.
+func (_u *SubscriptionUpdate) SetQpsLimit(v int) *SubscriptionUpdate {
+	_u.mutation.ResetQpsLimit()
+	_u.mutation.SetQpsLimit(v)
+	return _u
+}
+
+// SetNillableQpsLimit sets the "qpsLimit" field if the given value is not nil.
+func (_u *SubscriptionUpdate) SetNillableQpsLimit(v *int) *SubscriptionUpdate {
+	if v != nil {
+		_u.SetQpsLimit(*v)
+	}
+	return _u
+}
+
+// AddQpsLimit adds value to the "qpsLimit" field.
+func (_u *SubscriptionUpdate) AddQpsLimit(v int) *SubscriptionUpdate {
+	_u.mutation.AddQpsLimit(v)
+	return _u
+}
+
 // SetPrice sets the "price" field.
 func (_u *SubscriptionUpdate) SetPrice(v float64) *SubscriptionUpdate {
 	_u.mutation.ResetPrice()
@@ -313,6 +355,16 @@ func (_u *SubscriptionUpdate) defaults() {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *SubscriptionUpdate) check() error {
+	if v, ok := _u.mutation.RemainingCredits(); ok {
+		if err := subscription.RemainingCreditsValidator(v); err != nil {
+			return &ValidationError{Name: "remainingCredits", err: fmt.Errorf(`ent: validator failed for field "Subscription.remainingCredits": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.QpsLimit(); ok {
+		if err := subscription.QpsLimitValidator(v); err != nil {
+			return &ValidationError{Name: "qpsLimit", err: fmt.Errorf(`ent: validator failed for field "Subscription.qpsLimit": %w`, err)}
+		}
+	}
 	if _u.mutation.UserCleared() && len(_u.mutation.UserIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "Subscription.user"`)
 	}
@@ -339,6 +391,18 @@ func (_u *SubscriptionUpdate) sqlSave(ctx context.Context) (_node int, err error
 	}
 	if value, ok := _u.mutation.AddedCredits(); ok {
 		_spec.AddField(subscription.FieldCredits, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.RemainingCredits(); ok {
+		_spec.SetField(subscription.FieldRemainingCredits, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedRemainingCredits(); ok {
+		_spec.AddField(subscription.FieldRemainingCredits, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.QpsLimit(); ok {
+		_spec.SetField(subscription.FieldQpsLimit, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedQpsLimit(); ok {
+		_spec.AddField(subscription.FieldQpsLimit, field.TypeInt, value)
 	}
 	if value, ok := _u.mutation.Price(); ok {
 		_spec.SetField(subscription.FieldPrice, field.TypeFloat64, value)
@@ -534,6 +598,48 @@ func (_u *SubscriptionUpdateOne) SetNillableCredits(v *int) *SubscriptionUpdateO
 // AddCredits adds value to the "credits" field.
 func (_u *SubscriptionUpdateOne) AddCredits(v int) *SubscriptionUpdateOne {
 	_u.mutation.AddCredits(v)
+	return _u
+}
+
+// SetRemainingCredits sets the "remainingCredits" field.
+func (_u *SubscriptionUpdateOne) SetRemainingCredits(v int) *SubscriptionUpdateOne {
+	_u.mutation.ResetRemainingCredits()
+	_u.mutation.SetRemainingCredits(v)
+	return _u
+}
+
+// SetNillableRemainingCredits sets the "remainingCredits" field if the given value is not nil.
+func (_u *SubscriptionUpdateOne) SetNillableRemainingCredits(v *int) *SubscriptionUpdateOne {
+	if v != nil {
+		_u.SetRemainingCredits(*v)
+	}
+	return _u
+}
+
+// AddRemainingCredits adds value to the "remainingCredits" field.
+func (_u *SubscriptionUpdateOne) AddRemainingCredits(v int) *SubscriptionUpdateOne {
+	_u.mutation.AddRemainingCredits(v)
+	return _u
+}
+
+// SetQpsLimit sets the "qpsLimit" field.
+func (_u *SubscriptionUpdateOne) SetQpsLimit(v int) *SubscriptionUpdateOne {
+	_u.mutation.ResetQpsLimit()
+	_u.mutation.SetQpsLimit(v)
+	return _u
+}
+
+// SetNillableQpsLimit sets the "qpsLimit" field if the given value is not nil.
+func (_u *SubscriptionUpdateOne) SetNillableQpsLimit(v *int) *SubscriptionUpdateOne {
+	if v != nil {
+		_u.SetQpsLimit(*v)
+	}
+	return _u
+}
+
+// AddQpsLimit adds value to the "qpsLimit" field.
+func (_u *SubscriptionUpdateOne) AddQpsLimit(v int) *SubscriptionUpdateOne {
+	_u.mutation.AddQpsLimit(v)
 	return _u
 }
 
@@ -763,6 +869,16 @@ func (_u *SubscriptionUpdateOne) defaults() {
 
 // check runs all checks and user-defined validators on the builder.
 func (_u *SubscriptionUpdateOne) check() error {
+	if v, ok := _u.mutation.RemainingCredits(); ok {
+		if err := subscription.RemainingCreditsValidator(v); err != nil {
+			return &ValidationError{Name: "remainingCredits", err: fmt.Errorf(`ent: validator failed for field "Subscription.remainingCredits": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.QpsLimit(); ok {
+		if err := subscription.QpsLimitValidator(v); err != nil {
+			return &ValidationError{Name: "qpsLimit", err: fmt.Errorf(`ent: validator failed for field "Subscription.qpsLimit": %w`, err)}
+		}
+	}
 	if _u.mutation.UserCleared() && len(_u.mutation.UserIDs()) > 0 {
 		return errors.New(`ent: clearing a required unique edge "Subscription.user"`)
 	}
@@ -806,6 +922,18 @@ func (_u *SubscriptionUpdateOne) sqlSave(ctx context.Context) (_node *Subscripti
 	}
 	if value, ok := _u.mutation.AddedCredits(); ok {
 		_spec.AddField(subscription.FieldCredits, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.RemainingCredits(); ok {
+		_spec.SetField(subscription.FieldRemainingCredits, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedRemainingCredits(); ok {
+		_spec.AddField(subscription.FieldRemainingCredits, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.QpsLimit(); ok {
+		_spec.SetField(subscription.FieldQpsLimit, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedQpsLimit(); ok {
+		_spec.AddField(subscription.FieldQpsLimit, field.TypeInt, value)
 	}
 	if value, ok := _u.mutation.Price(); ok {
 		_spec.SetField(subscription.FieldPrice, field.TypeFloat64, value)

@@ -120,7 +120,7 @@ export default function PaymentResultPage() {
                     ? "/payment?outTradeNo=" + outTradeNo
                     : isRecharge
                       ? "/console/wallet"
-                      : "/console/membership",
+                      : "/console/usage",
                 )
               }
               className="w-full"

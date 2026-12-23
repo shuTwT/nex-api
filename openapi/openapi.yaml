@@ -2216,6 +2216,26 @@ paths:
       summary: GET /api/membership/plans
       tags:
         - membership
+  /api/membership/subscriptions:
+    get:
+      operationId: membership_subscriptions_get
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/main.SwaggerEnvelope"
+                  - properties:
+                      data:
+                        $ref: "#/components/schemas/model.SubscriptionSummary"
+                    type: object
+      security:
+        - SessionCookie: []
+      summary: Active subscriptions in spending order and total balance
+      tags:
+        - membership
   "/api/payment/{outTradeNo}":
     get:
       operationId: payment_outtradeno_route_get
@@ -5623,6 +5643,8 @@ components:
           type: boolean
         price:
           type: number
+        qpsLimit:
+          type: integer
         sortOrder:
           type: integer
         title:
@@ -6180,12 +6202,20 @@ components:
       type: object
     model.PersonalOverview:
       properties:
+        accountBalance:
+          type: integer
         balance:
+          type: integer
+        generalCredits:
           type: integer
         monthCredits:
           type: integer
-        subscription:
-          $ref: "#/components/schemas/model.UsageSubscriptionResp"
+        qpsLimit:
+          type: integer
+        subscriptions:
+          items:
+            $ref: "#/components/schemas/model.UsageSubscriptionResp"
+          type: array
       type: object
     model.PlatformOverview:
       properties:
@@ -6388,8 +6418,12 @@ components:
           type: string
         price:
           type: number
+        remainingCredits:
+          type: integer
         startDate:
           type: string
+      required:
+        - remainingCredits
       type: object
     model.SubscriptionPaymentCreateReq:
       properties:
@@ -6406,6 +6440,8 @@ components:
           type: boolean
         price:
           type: number
+        qpsLimit:
+          type: integer
         sortOrder:
           type: integer
         title:
@@ -6429,6 +6465,8 @@ components:
           type: boolean
         price:
           type: number
+        qpsLimit:
+          type: integer
         sortOrder:
           type: integer
         title:
@@ -6462,12 +6500,31 @@ components:
           type: string
         price:
           type: number
+        qpsLimit:
+          type: integer
+        remainingCredits:
+          type: integer
         startDate:
           type: string
         updatedAt:
           type: string
         userId:
           type: string
+      required:
+        - remainingCredits
+      type: object
+    model.SubscriptionSummary:
+      properties:
+        accountBalance:
+          type: integer
+        generalCredits:
+          type: integer
+        qpsLimit:
+          type: integer
+        subscriptions:
+          items:
+            $ref: "#/components/schemas/model.UsageSubscriptionResp"
+          type: array
       type: object
     model.SystemInitializeReq:
       properties:
@@ -6771,12 +6828,18 @@ components:
           items:
             type: string
           type: array
+        generalCredits:
+          type: integer
         last7DaysCredits:
           type: integer
         last30DaysCredits:
           type: integer
-        subscription:
-          $ref: "#/components/schemas/model.UsageSubscriptionResp"
+        qpsLimit:
+          type: integer
+        subscriptions:
+          items:
+            $ref: "#/components/schemas/model.UsageSubscriptionResp"
+          type: array
         todayCredits:
           type: integer
         todayHourlyCredits:
@@ -6796,12 +6859,22 @@ components:
           type: integer
         endDate:
           type: string
+        id:
+          type: string
+        planId:
+          type: string
         planName:
           type: string
+        qpsLimit:
+          type: integer
+        remainingCredits:
+          type: integer
         spent:
           type: integer
         startDate:
           type: string
+      required:
+        - remainingCredits
       type: object
     model.UserCreateReq:
       properties:
@@ -6818,6 +6891,8 @@ components:
       type: object
     model.UserResp:
       properties:
+        accountBalance:
+          type: integer
         apiUsage:
           items:
             $ref: "#/components/schemas/model.UsageDTO"
@@ -6834,8 +6909,10 @@ components:
           type: string
         role:
           type: string
-        subscription:
-          $ref: "#/components/schemas/model.SubscriptionDTO"
+        subscriptions:
+          items:
+            $ref: "#/components/schemas/model.SubscriptionDTO"
+          type: array
         updatedAt:
           type: string
         username:

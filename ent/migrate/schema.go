@@ -341,6 +341,41 @@ var (
 			},
 		},
 	}
+	// CreditAllocationColumns holds the columns for the "CreditAllocation" table.
+	CreditAllocationColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString},
+		{Name: "credits", Type: field.TypeInt},
+		{Name: "createdAt", Type: field.TypeTime},
+		{Name: "apiUsageId", Type: field.TypeString},
+		{Name: "subscriptionId", Type: field.TypeString, Nullable: true},
+	}
+	// CreditAllocationTable holds the schema information for the "CreditAllocation" table.
+	CreditAllocationTable = &schema.Table{
+		Name:       "CreditAllocation",
+		Columns:    CreditAllocationColumns,
+		PrimaryKey: []*schema.Column{CreditAllocationColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "CreditAllocation_ApiUsage_usage",
+				Columns:    []*schema.Column{CreditAllocationColumns[3]},
+				RefColumns: []*schema.Column{ApiUsageColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "CreditAllocation_Subscription_subscription",
+				Columns:    []*schema.Column{CreditAllocationColumns[4]},
+				RefColumns: []*schema.Column{SubscriptionColumns[0]},
+				OnDelete:   schema.Restrict,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "CreditAllocation_usage_idx",
+				Unique:  false,
+				Columns: []*schema.Column{CreditAllocationColumns[3]},
+			},
+		},
+	}
 	// PaymentColumns holds the columns for the "Payment" table.
 	PaymentColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeString},
@@ -543,6 +578,8 @@ var (
 		{Name: "id", Type: field.TypeString},
 		{Name: "planName", Type: field.TypeString},
 		{Name: "credits", Type: field.TypeInt},
+		{Name: "remainingCredits", Type: field.TypeInt, Default: 0},
+		{Name: "qpsLimit", Type: field.TypeInt, Default: 0},
 		{Name: "price", Type: field.TypeFloat64},
 		{Name: "startDate", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
 		{Name: "endDate", Type: field.TypeTime},
@@ -561,19 +598,19 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "Subscription_paymentId_fkey",
-				Columns:    []*schema.Column{SubscriptionColumns[9]},
+				Columns:    []*schema.Column{SubscriptionColumns[11]},
 				RefColumns: []*schema.Column{PaymentColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "Subscription_planId_fkey",
-				Columns:    []*schema.Column{SubscriptionColumns[10]},
+				Columns:    []*schema.Column{SubscriptionColumns[12]},
 				RefColumns: []*schema.Column{SubscriptionPlanColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "Subscription_userId_fkey",
-				Columns:    []*schema.Column{SubscriptionColumns[11]},
+				Columns:    []*schema.Column{SubscriptionColumns[13]},
 				RefColumns: []*schema.Column{UserColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
@@ -582,22 +619,22 @@ var (
 			{
 				Name:    "Subscription_userId_idx",
 				Unique:  false,
-				Columns: []*schema.Column{SubscriptionColumns[11]},
+				Columns: []*schema.Column{SubscriptionColumns[13]},
 			},
 			{
 				Name:    "Subscription_planId_idx",
 				Unique:  false,
-				Columns: []*schema.Column{SubscriptionColumns[10]},
+				Columns: []*schema.Column{SubscriptionColumns[12]},
 			},
 			{
 				Name:    "Subscription_isActive_idx",
 				Unique:  false,
-				Columns: []*schema.Column{SubscriptionColumns[6]},
+				Columns: []*schema.Column{SubscriptionColumns[8]},
 			},
 			{
 				Name:    "Subscription_paymentId_idx",
 				Unique:  false,
-				Columns: []*schema.Column{SubscriptionColumns[9]},
+				Columns: []*schema.Column{SubscriptionColumns[11]},
 			},
 		},
 	}
@@ -607,6 +644,7 @@ var (
 		{Name: "title", Type: field.TypeString},
 		{Name: "price", Type: field.TypeFloat64},
 		{Name: "totalCredits", Type: field.TypeInt},
+		{Name: "qpsLimit", Type: field.TypeInt, Default: 0},
 		{Name: "sortOrder", Type: field.TypeInt, Default: 0},
 		{Name: "validityDuration", Type: field.TypeInt},
 		{Name: "validityUnit", Type: field.TypeString, Default: "day"},
@@ -629,12 +667,12 @@ var (
 			{
 				Name:    "SubscriptionPlan_sortOrder_idx",
 				Unique:  false,
-				Columns: []*schema.Column{SubscriptionPlanColumns[4]},
+				Columns: []*schema.Column{SubscriptionPlanColumns[5]},
 			},
 			{
 				Name:    "SubscriptionPlan_isActive_idx",
 				Unique:  false,
-				Columns: []*schema.Column{SubscriptionPlanColumns[8]},
+				Columns: []*schema.Column{SubscriptionPlanColumns[9]},
 			},
 		},
 	}
@@ -801,6 +839,7 @@ var (
 		ApiTokenTable,
 		ApiUsageTable,
 		AuditLogTable,
+		CreditAllocationTable,
 		PaymentTable,
 		RedemptionCodeTable,
 		ScheduledJobTable,
@@ -850,6 +889,11 @@ func init() {
 	AuditLogTable.ForeignKeys[0].RefTable = UserTable
 	AuditLogTable.Annotation = &entsql.Annotation{
 		Table: "AuditLog",
+	}
+	CreditAllocationTable.ForeignKeys[0].RefTable = ApiUsageTable
+	CreditAllocationTable.ForeignKeys[1].RefTable = SubscriptionTable
+	CreditAllocationTable.Annotation = &entsql.Annotation{
+		Table: "CreditAllocation",
 	}
 	PaymentTable.ForeignKeys[0].RefTable = UserTable
 	PaymentTable.Annotation = &entsql.Annotation{

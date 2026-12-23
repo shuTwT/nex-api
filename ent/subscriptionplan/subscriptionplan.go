@@ -20,6 +20,8 @@ const (
 	FieldPrice = "price"
 	// FieldTotalCredits holds the string denoting the totalcredits field in the database.
 	FieldTotalCredits = "totalCredits"
+	// FieldQpsLimit holds the string denoting the qpslimit field in the database.
+	FieldQpsLimit = "qpsLimit"
 	// FieldSortOrder holds the string denoting the sortorder field in the database.
 	FieldSortOrder = "sortOrder"
 	// FieldValidityDuration holds the string denoting the validityduration field in the database.
@@ -53,6 +55,7 @@ var Columns = []string{
 	FieldTitle,
 	FieldPrice,
 	FieldTotalCredits,
+	FieldQpsLimit,
 	FieldSortOrder,
 	FieldValidityDuration,
 	FieldValidityUnit,
@@ -73,6 +76,10 @@ func ValidColumn(column string) bool {
 }
 
 var (
+	// DefaultQpsLimit holds the default value on creation for the "qpsLimit" field.
+	DefaultQpsLimit int
+	// QpsLimitValidator is a validator for the "qpsLimit" field. It is called by the builders before save.
+	QpsLimitValidator func(int) error
 	// DefaultSortOrder holds the default value on creation for the "sortOrder" field.
 	DefaultSortOrder int
 	// DefaultValidityUnit holds the default value on creation for the "validityUnit" field.
@@ -112,6 +119,11 @@ func ByPrice(opts ...sql.OrderTermOption) OrderOption {
 // ByTotalCredits orders the results by the totalCredits field.
 func ByTotalCredits(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldTotalCredits, opts...).ToFunc()
+}
+
+// ByQpsLimit orders the results by the qpsLimit field.
+func ByQpsLimit(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldQpsLimit, opts...).ToFunc()
 }
 
 // BySortOrder orders the results by the sortOrder field.

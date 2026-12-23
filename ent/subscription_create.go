@@ -55,6 +55,34 @@ func (_c *SubscriptionCreate) SetCredits(v int) *SubscriptionCreate {
 	return _c
 }
 
+// SetRemainingCredits sets the "remainingCredits" field.
+func (_c *SubscriptionCreate) SetRemainingCredits(v int) *SubscriptionCreate {
+	_c.mutation.SetRemainingCredits(v)
+	return _c
+}
+
+// SetNillableRemainingCredits sets the "remainingCredits" field if the given value is not nil.
+func (_c *SubscriptionCreate) SetNillableRemainingCredits(v *int) *SubscriptionCreate {
+	if v != nil {
+		_c.SetRemainingCredits(*v)
+	}
+	return _c
+}
+
+// SetQpsLimit sets the "qpsLimit" field.
+func (_c *SubscriptionCreate) SetQpsLimit(v int) *SubscriptionCreate {
+	_c.mutation.SetQpsLimit(v)
+	return _c
+}
+
+// SetNillableQpsLimit sets the "qpsLimit" field if the given value is not nil.
+func (_c *SubscriptionCreate) SetNillableQpsLimit(v *int) *SubscriptionCreate {
+	if v != nil {
+		_c.SetQpsLimit(*v)
+	}
+	return _c
+}
+
 // SetPrice sets the "price" field.
 func (_c *SubscriptionCreate) SetPrice(v float64) *SubscriptionCreate {
 	_c.mutation.SetPrice(v)
@@ -235,6 +263,14 @@ func (_c *SubscriptionCreate) ExecX(ctx context.Context) {
 
 // defaults sets the default values of the builder before save.
 func (_c *SubscriptionCreate) defaults() {
+	if _, ok := _c.mutation.RemainingCredits(); !ok {
+		v := subscription.DefaultRemainingCredits
+		_c.mutation.SetRemainingCredits(v)
+	}
+	if _, ok := _c.mutation.QpsLimit(); !ok {
+		v := subscription.DefaultQpsLimit
+		_c.mutation.SetQpsLimit(v)
+	}
 	if _, ok := _c.mutation.StartDate(); !ok {
 		v := subscription.DefaultStartDate()
 		_c.mutation.SetStartDate(v)
@@ -267,6 +303,22 @@ func (_c *SubscriptionCreate) check() error {
 	}
 	if _, ok := _c.mutation.Credits(); !ok {
 		return &ValidationError{Name: "credits", err: errors.New(`ent: missing required field "Subscription.credits"`)}
+	}
+	if _, ok := _c.mutation.RemainingCredits(); !ok {
+		return &ValidationError{Name: "remainingCredits", err: errors.New(`ent: missing required field "Subscription.remainingCredits"`)}
+	}
+	if v, ok := _c.mutation.RemainingCredits(); ok {
+		if err := subscription.RemainingCreditsValidator(v); err != nil {
+			return &ValidationError{Name: "remainingCredits", err: fmt.Errorf(`ent: validator failed for field "Subscription.remainingCredits": %w`, err)}
+		}
+	}
+	if _, ok := _c.mutation.QpsLimit(); !ok {
+		return &ValidationError{Name: "qpsLimit", err: errors.New(`ent: missing required field "Subscription.qpsLimit"`)}
+	}
+	if v, ok := _c.mutation.QpsLimit(); ok {
+		if err := subscription.QpsLimitValidator(v); err != nil {
+			return &ValidationError{Name: "qpsLimit", err: fmt.Errorf(`ent: validator failed for field "Subscription.qpsLimit": %w`, err)}
+		}
 	}
 	if _, ok := _c.mutation.Price(); !ok {
 		return &ValidationError{Name: "price", err: errors.New(`ent: missing required field "Subscription.price"`)}
@@ -331,6 +383,14 @@ func (_c *SubscriptionCreate) createSpec() (*Subscription, *sqlgraph.CreateSpec)
 	if value, ok := _c.mutation.Credits(); ok {
 		_spec.SetField(subscription.FieldCredits, field.TypeInt, value)
 		_node.Credits = value
+	}
+	if value, ok := _c.mutation.RemainingCredits(); ok {
+		_spec.SetField(subscription.FieldRemainingCredits, field.TypeInt, value)
+		_node.RemainingCredits = value
+	}
+	if value, ok := _c.mutation.QpsLimit(); ok {
+		_spec.SetField(subscription.FieldQpsLimit, field.TypeInt, value)
+		_node.QpsLimit = value
 	}
 	if value, ok := _c.mutation.Price(); ok {
 		_spec.SetField(subscription.FieldPrice, field.TypeFloat64, value)

@@ -6,6 +6,8 @@ import (
 	"sort"
 	"time"
 
+	"github.com/shuTwT/nex-api/internal/service/credits"
+
 	"github.com/shuTwT/nex-api/ent/api"
 	"github.com/shuTwT/nex-api/ent/apiusage"
 	"github.com/shuTwT/nex-api/ent/payment"
@@ -40,20 +42,13 @@ func (s *Service) overviewAt(ctx context.Context, id string, platform bool, now 
 		}
 		recent.Where(apiusage.Status("failed"))
 	} else {
-		account, err := s.db.User.Query().Where(user.ID(id)).Select(user.FieldCredits).Only(ctx)
+		summary, err := credits.Summary(ctx, s.db, id, now)
 		if err != nil {
 			return nil, err
 		}
-		plan, err := s.currentPlan(ctx, id, now)
-		if err != nil {
-			return nil, err
-		}
-		out.Personal = &model.PersonalOverview{Balance: account.Credits, Subscription: plan}
+		out.Personal = &model.PersonalOverview{Balance: summary.AccountBalance, SubscriptionSummary: summary}
 		if month.Before(since) {
 			since = month
-		}
-		if plan != nil && plan.StartDate.Before(since) {
-			since = plan.StartDate
 		}
 		calls.Where(apiusage.UserId(id))
 		recent.Where(apiusage.UserId(id))
@@ -81,13 +76,8 @@ func (s *Service) overviewAt(ctx context.Context, id string, platform bool, now 
 				continue
 			}
 			success := r.Status == "success"
-			if p := out.Personal; p != nil && success {
-				if !at.Before(month) {
-					p.MonthCredits += r.Credits
-				}
-				if plan := p.Subscription; plan != nil && !at.Before(plan.StartDate) {
-					plan.Spent += r.Credits
-				}
+			if p := out.Personal; p != nil && success && !at.Before(month) {
+				p.MonthCredits += r.Credits
 			}
 			if at.Before(week) {
 				continue

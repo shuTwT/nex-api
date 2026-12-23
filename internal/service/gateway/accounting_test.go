@@ -10,6 +10,7 @@ import (
 	"github.com/shuTwT/nex-api/internal/infra/database"
 	"github.com/shuTwT/nex-api/internal/infra/database/redistest"
 	"github.com/shuTwT/nex-api/internal/service/accounts"
+	"github.com/shuTwT/nex-api/internal/service/credits"
 	"github.com/shuTwT/nex-api/internal/service/dashboard"
 	"github.com/shuTwT/nex-api/internal/service/gateway"
 	"github.com/shuTwT/nex-api/internal/service/marketplace"
@@ -137,5 +138,102 @@ func TestGatewayAccountingAfterRestart(t *testing.T) {
 	}
 	if got := db.Api.GetX(ctx, item.ID).CallCount; got != 3 {
 		t.Fatalf("repaired total %d, want 3", got)
+	}
+}
+
+func TestSubscriptionAllocationAndRecovery(t *testing.T) {
+	ctx := t.Context()
+	db, err := database.Open(ctx, config.Database{URL: t.TempDir() + "/balances.db"}, slog.Default())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	u := db.User.Create().SetUsername("member").SetEmail("member@example.com").SetPassword("test").SetCredits(9).SaveX(ctx)
+	cat := db.ApiCategory.Create().SetName("Tools").SetDescription("").SaveX(ctx)
+	api := db.Api.Create().SetName("Weather").SetAlias("weather").SetCategory(cat).SetMethod("GET").SetDescription("").SetEndpoint("/weather").SaveX(ctx)
+	now := time.Now().UTC()
+	grant := func(name string, start, end time.Time, amount, qps int) string {
+		return db.Subscription.Create().SetUserId(u.ID).SetPlanName(name).SetPrice(10).SetCredits(amount).SetRemainingCredits(amount).SetQpsLimit(qps).SetStartDate(start).SetEndDate(end).SaveX(ctx).ID
+	}
+	later := grant("annual", now.Add(-24*time.Hour), now.AddDate(1, 0, 0), 7, 5)
+	first := grant("monthly", now.Add(-time.Hour), now.Add(time.Hour), 3, 20)
+	grant("expired", now.Add(-time.Hour), now, 1000, 1000)
+	grant("future", now.Add(time.Hour), now.AddDate(0, 1, 0), 1000, 1000)
+	ledger := gateway.NewEntAccountant(db)
+	reserve := func(amount int) (gateway.CreditReservation, error) {
+		return ledger.Reserve(ctx, gateway.CreditRequest{UserID: u.ID, APIID: api.ID, Credits: amount})
+	}
+	check := func(early, late, general int) {
+		t.Helper()
+		a, b, w := db.Subscription.GetX(ctx, first).RemainingCredits, db.Subscription.GetX(ctx, later).RemainingCredits, db.User.GetX(ctx, u.ID).Credits
+		if a != early || b != late || w != general {
+			t.Fatalf("balances = %d/%d/%d, want %d/%d/%d", a, b, w, early, late, general)
+		}
+	}
+	if _, err := reserve(20); !errors.Is(err, gateway.ErrInsufficientCredits) {
+		t.Fatalf("insufficient: %v", err)
+	}
+	check(3, 7, 9)
+	if db.ApiUsage.Query().ExistX(ctx) || db.CreditAllocation.Query().ExistX(ctx) {
+		t.Fatal("partial reservation committed")
+	}
+	r, err := reserve(5)
+	if err != nil {
+		t.Fatal(err)
+	}
+	check(0, 5, 9)
+	if err := ledger.Finalize(ctx, r); err != nil {
+		t.Fatal(err)
+	}
+	b, err := credits.Summary(ctx, db, u.ID, now)
+	if err != nil || b.AccountBalance != 14 || b.QPSLimit != 20 || len(b.Subscriptions) != 2 || b.Subscriptions[0].ID != first || b.Subscriptions[1].Spent != 2 {
+		t.Fatalf("summary %+v: %v", b, err)
+	}
+	r, err = reserve(8)
+	if err != nil {
+		t.Fatal(err)
+	}
+	check(0, 0, 6)
+	db.ApiUsage.UpdateOneID(r.ID).SetCreatedAt(now.Add(-10 * time.Minute)).ExecX(ctx)
+	if n, err := ledger.RecoverExpired(ctx, now); err != nil || n != 1 {
+		t.Fatalf("recovery %d %v", n, err)
+	}
+	check(0, 5, 9)
+	if err := ledger.Refund(ctx, r); !errors.Is(err, gateway.ErrReservationState) {
+		t.Fatal("duplicate refund accepted")
+	}
+	r, err = reserve(7)
+	if err != nil {
+		t.Fatal(err)
+	}
+	db.Subscription.UpdateOneID(later).SetEndDate(now).ExecX(ctx)
+	if err := ledger.Refund(ctx, r); err != nil {
+		t.Fatal(err)
+	}
+	check(0, 5, 9)
+	b, err = credits.Summary(ctx, db, u.ID, now)
+	if err != nil || b.AccountBalance != 9 {
+		t.Fatalf("expired refund became spendable: %+v %v", b, err)
+	}
+	missing := db.ApiUsage.Create().SetUserId(u.ID).SetApiId(api.ID).SetStatus("reserved").SetCredits(2).SaveX(ctx)
+	if err := ledger.Refund(ctx, gateway.CreditReservation{ID: missing.ID}); err == nil || db.ApiUsage.GetX(ctx, missing.ID).Status != "reserved" {
+		t.Fatal("refund without matching allocations was not rolled back")
+	}
+	check(0, 5, 9)
+	grant("concurrent", now.Add(-time.Hour), now.Add(time.Hour), 5, 1)
+	results := make(chan error, 12)
+	for range 12 {
+		go func() { _, err := reserve(2); results <- err }()
+	}
+	successes := 0
+	for range 12 {
+		if e := <-results; e == nil {
+			successes++
+		} else if !errors.Is(e, gateway.ErrInsufficientCredits) {
+			t.Fatal(e)
+		}
+	}
+	if successes != 7 {
+		t.Fatalf("concurrent successful reservations: %d", successes)
 	}
 }

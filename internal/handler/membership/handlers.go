@@ -41,6 +41,7 @@ func RegisterRoutes(r chi.Router, handler *Handler) error {
 	r.Method(http.MethodPut, "/api/subscription-plans/{id}", admin(http.HandlerFunc(h.updatePlan)))
 	r.Method(http.MethodDelete, "/api/subscription-plans/{id}", admin(http.HandlerFunc(h.deletePlan)))
 	r.Get("/api/membership/plans", h.membershipPlans)
+	r.Method(http.MethodGet, "/api/membership/subscriptions", user(http.HandlerFunc(h.subscriptions)))
 	r.Method(http.MethodGet, "/api/membership/current", user(http.HandlerFunc(h.currentMembership)))
 	r.Method(http.MethodGet, "/api/redemption-codes", admin(http.HandlerFunc(h.listCodes)))
 	r.Method(http.MethodPost, "/api/redemption-codes", admin(http.HandlerFunc(h.createCodes)))
@@ -106,6 +107,27 @@ func (h *Handler) currentMembership(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	appRuntime.WriteData(w, http.StatusOK, current)
+}
+
+// @Summary Active subscriptions in spending order and total balance
+// @ID membership_subscriptions_get
+// @Tags membership
+// @Produce json
+// @Security SessionCookie
+// @Success 200 {object} main.SwaggerEnvelope{data=model.SubscriptionSummary}
+// @Router /api/membership/subscriptions [get]
+func (h *Handler) subscriptions(w http.ResponseWriter, r *http.Request) {
+	principal, err := serviceauthz.RequestPrincipal(r.Context())
+	if err != nil {
+		appRuntime.WriteError(w, r, err)
+		return
+	}
+	result, err := h.membership.Summary(r.Context(), principal.UserID)
+	if err != nil {
+		appRuntime.WriteError(w, r, err)
+		return
+	}
+	appRuntime.WriteData(w, http.StatusOK, result)
 }
 
 func planFilter(r *http.Request) (servicemembership.PlanListFilter, error) {

@@ -594,6 +594,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/membership/subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Active subscriptions in spending order and total balance */
+        get: operations["membership_subscriptions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/payment/{outTradeNo}": {
         parameters: {
             query?: never;
@@ -1464,6 +1481,7 @@ export interface components {
             creditResetCycle?: string;
             isActive?: boolean;
             price?: number;
+            qpsLimit?: number;
             sortOrder?: number;
             title?: string;
             totalCredits?: number;
@@ -1745,9 +1763,12 @@ export interface components {
             wechatEnabled?: boolean;
         };
         "model.PersonalOverview": {
+            accountBalance?: number;
             balance?: number;
+            generalCredits?: number;
             monthCredits?: number;
-            subscription?: components["schemas"]["model.UsageSubscriptionResp"];
+            qpsLimit?: number;
+            subscriptions?: components["schemas"]["model.UsageSubscriptionResp"][];
         };
         "model.PlatformOverview": {
             activeUsers?: number;
@@ -1855,6 +1876,7 @@ export interface components {
             isActive?: boolean;
             planName?: string;
             price?: number;
+            remainingCredits: number;
             startDate?: string;
         };
         "model.SubscriptionPaymentCreateReq": {
@@ -1865,6 +1887,7 @@ export interface components {
             creditResetCycle?: string;
             isActive?: boolean;
             price?: number;
+            qpsLimit?: number;
             sortOrder?: number;
             title?: string;
             totalCredits?: number;
@@ -1877,6 +1900,7 @@ export interface components {
             id?: string;
             isActive?: boolean;
             price?: number;
+            qpsLimit?: number;
             sortOrder?: number;
             title?: string;
             totalCredits?: number;
@@ -1894,9 +1918,17 @@ export interface components {
             planId?: string;
             planName?: string;
             price?: number;
+            qpsLimit?: number;
+            remainingCredits: number;
             startDate?: string;
             updatedAt?: string;
             userId?: string;
+        };
+        "model.SubscriptionSummary": {
+            accountBalance?: number;
+            generalCredits?: number;
+            qpsLimit?: number;
+            subscriptions?: components["schemas"]["model.UsageSubscriptionResp"][];
         };
         "model.SystemInitializeReq": {
             confirmPassword?: string;
@@ -2048,9 +2080,11 @@ export interface components {
             apis?: components["schemas"]["model.UsageRankings"];
             dailyCredits?: number[];
             dates?: string[];
+            generalCredits?: number;
             last7DaysCredits?: number;
             last30DaysCredits?: number;
-            subscription?: components["schemas"]["model.UsageSubscriptionResp"];
+            qpsLimit?: number;
+            subscriptions?: components["schemas"]["model.UsageSubscriptionResp"][];
             todayCredits?: number;
             todayHourlyCredits?: number[];
             tokens?: components["schemas"]["model.UsageRankings"];
@@ -2060,7 +2094,11 @@ export interface components {
         "model.UsageSubscriptionResp": {
             credits?: number;
             endDate?: string;
+            id?: string;
+            planId?: string;
             planName?: string;
+            qpsLimit?: number;
+            remainingCredits: number;
             spent?: number;
             startDate?: string;
         };
@@ -2072,6 +2110,7 @@ export interface components {
             username?: string;
         };
         "model.UserResp": {
+            accountBalance?: number;
             apiUsage?: components["schemas"]["model.UsageDTO"][];
             createdAt?: string;
             credits?: number;
@@ -2079,7 +2118,7 @@ export interface components {
             id?: string;
             name?: string;
             role?: string;
-            subscription?: components["schemas"]["model.SubscriptionDTO"];
+            subscriptions?: components["schemas"]["model.SubscriptionDTO"][];
             updatedAt?: string;
             username?: string;
         };
@@ -4752,6 +4791,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["main.SwaggerEnvelope"];
+                };
+            };
+        };
+    };
+    membership_subscriptions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["main.SwaggerEnvelope"] & {
+                        data?: components["schemas"]["model.SubscriptionSummary"];
+                    };
                 };
             };
         };

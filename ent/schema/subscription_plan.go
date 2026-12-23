@@ -26,6 +26,7 @@ func (SubscriptionPlan) Fields() []ent.Field {
 		field.String("title").StorageKey("title"),
 		field.Float("price").StorageKey("price").StructTag(`json:"price"`),
 		field.Int("totalCredits").StorageKey("totalCredits"),
+		field.Int("qpsLimit").StorageKey("qpsLimit").Default(0).NonNegative(),
 		field.Int("sortOrder").StorageKey("sortOrder").Default(0),
 		field.Int("validityDuration").StorageKey("validityDuration"),
 		field.String("validityUnit").StorageKey("validityUnit").Default("day"),

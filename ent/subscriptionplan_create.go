@@ -39,6 +39,20 @@ func (_c *SubscriptionPlanCreate) SetTotalCredits(v int) *SubscriptionPlanCreate
 	return _c
 }
 
+// SetQpsLimit sets the "qpsLimit" field.
+func (_c *SubscriptionPlanCreate) SetQpsLimit(v int) *SubscriptionPlanCreate {
+	_c.mutation.SetQpsLimit(v)
+	return _c
+}
+
+// SetNillableQpsLimit sets the "qpsLimit" field if the given value is not nil.
+func (_c *SubscriptionPlanCreate) SetNillableQpsLimit(v *int) *SubscriptionPlanCreate {
+	if v != nil {
+		_c.SetQpsLimit(*v)
+	}
+	return _c
+}
+
 // SetSortOrder sets the "sortOrder" field.
 func (_c *SubscriptionPlanCreate) SetSortOrder(v int) *SubscriptionPlanCreate {
 	_c.mutation.SetSortOrder(v)
@@ -193,6 +207,10 @@ func (_c *SubscriptionPlanCreate) ExecX(ctx context.Context) {
 
 // defaults sets the default values of the builder before save.
 func (_c *SubscriptionPlanCreate) defaults() {
+	if _, ok := _c.mutation.QpsLimit(); !ok {
+		v := subscriptionplan.DefaultQpsLimit
+		_c.mutation.SetQpsLimit(v)
+	}
 	if _, ok := _c.mutation.SortOrder(); !ok {
 		v := subscriptionplan.DefaultSortOrder
 		_c.mutation.SetSortOrder(v)
@@ -233,6 +251,14 @@ func (_c *SubscriptionPlanCreate) check() error {
 	}
 	if _, ok := _c.mutation.TotalCredits(); !ok {
 		return &ValidationError{Name: "totalCredits", err: errors.New(`ent: missing required field "SubscriptionPlan.totalCredits"`)}
+	}
+	if _, ok := _c.mutation.QpsLimit(); !ok {
+		return &ValidationError{Name: "qpsLimit", err: errors.New(`ent: missing required field "SubscriptionPlan.qpsLimit"`)}
+	}
+	if v, ok := _c.mutation.QpsLimit(); ok {
+		if err := subscriptionplan.QpsLimitValidator(v); err != nil {
+			return &ValidationError{Name: "qpsLimit", err: fmt.Errorf(`ent: validator failed for field "SubscriptionPlan.qpsLimit": %w`, err)}
+		}
 	}
 	if _, ok := _c.mutation.SortOrder(); !ok {
 		return &ValidationError{Name: "sortOrder", err: errors.New(`ent: missing required field "SubscriptionPlan.sortOrder"`)}
@@ -301,6 +327,10 @@ func (_c *SubscriptionPlanCreate) createSpec() (*SubscriptionPlan, *sqlgraph.Cre
 	if value, ok := _c.mutation.TotalCredits(); ok {
 		_spec.SetField(subscriptionplan.FieldTotalCredits, field.TypeInt, value)
 		_node.TotalCredits = value
+	}
+	if value, ok := _c.mutation.QpsLimit(); ok {
+		_spec.SetField(subscriptionplan.FieldQpsLimit, field.TypeInt, value)
+		_node.QpsLimit = value
 	}
 	if value, ok := _c.mutation.SortOrder(); ok {
 		_spec.SetField(subscriptionplan.FieldSortOrder, field.TypeInt, value)

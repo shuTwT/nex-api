@@ -24,6 +24,7 @@ import (
 	"github.com/shuTwT/nex-api/ent/apitoken"
 	"github.com/shuTwT/nex-api/ent/apiusage"
 	"github.com/shuTwT/nex-api/ent/auditlog"
+	"github.com/shuTwT/nex-api/ent/creditallocation"
 	"github.com/shuTwT/nex-api/ent/payment"
 	"github.com/shuTwT/nex-api/ent/redemptioncode"
 	"github.com/shuTwT/nex-api/ent/scheduledjob"
@@ -60,6 +61,8 @@ type Client struct {
 	ApiUsage *ApiUsageClient
 	// AuditLog is the client for interacting with the AuditLog builders.
 	AuditLog *AuditLogClient
+	// CreditAllocation is the client for interacting with the CreditAllocation builders.
+	CreditAllocation *CreditAllocationClient
 	// Payment is the client for interacting with the Payment builders.
 	Payment *PaymentClient
 	// RedemptionCode is the client for interacting with the RedemptionCode builders.
@@ -102,6 +105,7 @@ func (c *Client) init() {
 	c.ApiToken = NewApiTokenClient(c.config)
 	c.ApiUsage = NewApiUsageClient(c.config)
 	c.AuditLog = NewAuditLogClient(c.config)
+	c.CreditAllocation = NewCreditAllocationClient(c.config)
 	c.Payment = NewPaymentClient(c.config)
 	c.RedemptionCode = NewRedemptionCodeClient(c.config)
 	c.ScheduledJob = NewScheduledJobClient(c.config)
@@ -214,6 +218,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		ApiToken:          NewApiTokenClient(cfg),
 		ApiUsage:          NewApiUsageClient(cfg),
 		AuditLog:          NewAuditLogClient(cfg),
+		CreditAllocation:  NewCreditAllocationClient(cfg),
 		Payment:           NewPaymentClient(cfg),
 		RedemptionCode:    NewRedemptionCodeClient(cfg),
 		ScheduledJob:      NewScheduledJobClient(cfg),
@@ -253,6 +258,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		ApiToken:          NewApiTokenClient(cfg),
 		ApiUsage:          NewApiUsageClient(cfg),
 		AuditLog:          NewAuditLogClient(cfg),
+		CreditAllocation:  NewCreditAllocationClient(cfg),
 		Payment:           NewPaymentClient(cfg),
 		RedemptionCode:    NewRedemptionCodeClient(cfg),
 		ScheduledJob:      NewScheduledJobClient(cfg),
@@ -294,9 +300,10 @@ func (c *Client) Close() error {
 func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
 		c.Account, c.Advertisement, c.Api, c.ApiCategory, c.ApiParameter, c.ApiResponse,
-		c.ApiToken, c.ApiUsage, c.AuditLog, c.Payment, c.RedemptionCode,
-		c.ScheduledJob, c.Session, c.Subscription, c.SubscriptionPlan, c.SystemSetting,
-		c.Ticket, c.TicketMessage, c.User, c.VerificationToken,
+		c.ApiToken, c.ApiUsage, c.AuditLog, c.CreditAllocation, c.Payment,
+		c.RedemptionCode, c.ScheduledJob, c.Session, c.Subscription,
+		c.SubscriptionPlan, c.SystemSetting, c.Ticket, c.TicketMessage, c.User,
+		c.VerificationToken,
 	} {
 		n.Use(hooks...)
 	}
@@ -307,9 +314,10 @@ func (c *Client) Use(hooks ...Hook) {
 func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
 		c.Account, c.Advertisement, c.Api, c.ApiCategory, c.ApiParameter, c.ApiResponse,
-		c.ApiToken, c.ApiUsage, c.AuditLog, c.Payment, c.RedemptionCode,
-		c.ScheduledJob, c.Session, c.Subscription, c.SubscriptionPlan, c.SystemSetting,
-		c.Ticket, c.TicketMessage, c.User, c.VerificationToken,
+		c.ApiToken, c.ApiUsage, c.AuditLog, c.CreditAllocation, c.Payment,
+		c.RedemptionCode, c.ScheduledJob, c.Session, c.Subscription,
+		c.SubscriptionPlan, c.SystemSetting, c.Ticket, c.TicketMessage, c.User,
+		c.VerificationToken,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -336,6 +344,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.ApiUsage.mutate(ctx, m)
 	case *AuditLogMutation:
 		return c.AuditLog.mutate(ctx, m)
+	case *CreditAllocationMutation:
+		return c.CreditAllocation.mutate(ctx, m)
 	case *PaymentMutation:
 		return c.Payment.mutate(ctx, m)
 	case *RedemptionCodeMutation:
@@ -1749,6 +1759,171 @@ func (c *AuditLogClient) mutate(ctx context.Context, m *AuditLogMutation) (Value
 		return (&AuditLogDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown AuditLog mutation op: %q", m.Op())
+	}
+}
+
+// CreditAllocationClient is a client for the CreditAllocation schema.
+type CreditAllocationClient struct {
+	config
+}
+
+// NewCreditAllocationClient returns a client for the CreditAllocation from the given config.
+func NewCreditAllocationClient(c config) *CreditAllocationClient {
+	return &CreditAllocationClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `creditallocation.Hooks(f(g(h())))`.
+func (c *CreditAllocationClient) Use(hooks ...Hook) {
+	c.hooks.CreditAllocation = append(c.hooks.CreditAllocation, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `creditallocation.Intercept(f(g(h())))`.
+func (c *CreditAllocationClient) Intercept(interceptors ...Interceptor) {
+	c.inters.CreditAllocation = append(c.inters.CreditAllocation, interceptors...)
+}
+
+// Create returns a builder for creating a CreditAllocation entity.
+func (c *CreditAllocationClient) Create() *CreditAllocationCreate {
+	mutation := newCreditAllocationMutation(c.config, OpCreate)
+	return &CreditAllocationCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of CreditAllocation entities.
+func (c *CreditAllocationClient) CreateBulk(builders ...*CreditAllocationCreate) *CreditAllocationCreateBulk {
+	return &CreditAllocationCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *CreditAllocationClient) MapCreateBulk(slice any, setFunc func(*CreditAllocationCreate, int)) *CreditAllocationCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &CreditAllocationCreateBulk{err: fmt.Errorf("calling to CreditAllocationClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*CreditAllocationCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &CreditAllocationCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for CreditAllocation.
+func (c *CreditAllocationClient) Update() *CreditAllocationUpdate {
+	mutation := newCreditAllocationMutation(c.config, OpUpdate)
+	return &CreditAllocationUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *CreditAllocationClient) UpdateOne(_m *CreditAllocation) *CreditAllocationUpdateOne {
+	mutation := newCreditAllocationMutation(c.config, OpUpdateOne, withCreditAllocation(_m))
+	return &CreditAllocationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *CreditAllocationClient) UpdateOneID(id string) *CreditAllocationUpdateOne {
+	mutation := newCreditAllocationMutation(c.config, OpUpdateOne, withCreditAllocationID(id))
+	return &CreditAllocationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for CreditAllocation.
+func (c *CreditAllocationClient) Delete() *CreditAllocationDelete {
+	mutation := newCreditAllocationMutation(c.config, OpDelete)
+	return &CreditAllocationDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *CreditAllocationClient) DeleteOne(_m *CreditAllocation) *CreditAllocationDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *CreditAllocationClient) DeleteOneID(id string) *CreditAllocationDeleteOne {
+	builder := c.Delete().Where(creditallocation.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &CreditAllocationDeleteOne{builder}
+}
+
+// Query returns a query builder for CreditAllocation.
+func (c *CreditAllocationClient) Query() *CreditAllocationQuery {
+	return &CreditAllocationQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeCreditAllocation},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a CreditAllocation entity by its id.
+func (c *CreditAllocationClient) Get(ctx context.Context, id string) (*CreditAllocation, error) {
+	return c.Query().Where(creditallocation.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *CreditAllocationClient) GetX(ctx context.Context, id string) *CreditAllocation {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryUsage queries the usage edge of a CreditAllocation.
+func (c *CreditAllocationClient) QueryUsage(_m *CreditAllocation) *ApiUsageQuery {
+	query := (&ApiUsageClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(creditallocation.Table, creditallocation.FieldID, id),
+			sqlgraph.To(apiusage.Table, apiusage.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, creditallocation.UsageTable, creditallocation.UsageColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// QuerySubscription queries the subscription edge of a CreditAllocation.
+func (c *CreditAllocationClient) QuerySubscription(_m *CreditAllocation) *SubscriptionQuery {
+	query := (&SubscriptionClient{config: c.config}).Query()
+	query.path = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(creditallocation.Table, creditallocation.FieldID, id),
+			sqlgraph.To(subscription.Table, subscription.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, creditallocation.SubscriptionTable, creditallocation.SubscriptionColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *CreditAllocationClient) Hooks() []Hook {
+	return c.hooks.CreditAllocation
+}
+
+// Interceptors returns the client interceptors.
+func (c *CreditAllocationClient) Interceptors() []Interceptor {
+	return c.inters.CreditAllocation
+}
+
+func (c *CreditAllocationClient) mutate(ctx context.Context, m *CreditAllocationMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&CreditAllocationCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&CreditAllocationUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&CreditAllocationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&CreditAllocationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown CreditAllocation mutation op: %q", m.Op())
 	}
 }
 
@@ -3507,14 +3682,14 @@ func (c *VerificationTokenClient) mutate(ctx context.Context, m *VerificationTok
 type (
 	hooks struct {
 		Account, Advertisement, Api, ApiCategory, ApiParameter, ApiResponse, ApiToken,
-		ApiUsage, AuditLog, Payment, RedemptionCode, ScheduledJob, Session,
-		Subscription, SubscriptionPlan, SystemSetting, Ticket, TicketMessage, User,
-		VerificationToken []ent.Hook
+		ApiUsage, AuditLog, CreditAllocation, Payment, RedemptionCode, ScheduledJob,
+		Session, Subscription, SubscriptionPlan, SystemSetting, Ticket, TicketMessage,
+		User, VerificationToken []ent.Hook
 	}
 	inters struct {
 		Account, Advertisement, Api, ApiCategory, ApiParameter, ApiResponse, ApiToken,
-		ApiUsage, AuditLog, Payment, RedemptionCode, ScheduledJob, Session,
-		Subscription, SubscriptionPlan, SystemSetting, Ticket, TicketMessage, User,
-		VerificationToken []ent.Interceptor
+		ApiUsage, AuditLog, CreditAllocation, Payment, RedemptionCode, ScheduledJob,
+		Session, Subscription, SubscriptionPlan, SystemSetting, Ticket, TicketMessage,
+		User, VerificationToken []ent.Interceptor
 	}
 )

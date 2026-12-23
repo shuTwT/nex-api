@@ -2,76 +2,81 @@ import { Link } from "react-router";
 import { Card, Progress, Tag, Typography, theme } from "antd";
 import { ArrowUpRight, Crown } from "lucide-react";
 import type { components } from "@/api/generated/schema";
-type Plan = Required<components["schemas"]["model.UsageSubscriptionResp"]>;
+
+type Summary = components["schemas"]["model.SubscriptionSummary"];
 const number = new Intl.NumberFormat("zh-CN");
-const date = new Intl.DateTimeFormat("zh-CN", { year: "numeric", month: "2-digit", day: "2-digit" });
-export function PlanUsage({ plan }: { plan?: Plan }) {
+const date = new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short" });
+
+export function PlanUsage({ summary }: { summary: Summary }) {
   const { token } = theme.useToken();
-  const used = plan ? Math.min(plan.spent, plan.credits) : 0;
-  const percent = plan?.credits ? (used / plan.credits) * 100 : 0;
+  const plans = summary.subscriptions ?? [];
+  const next = plans.find((plan) => plan.remainingCredits > 0);
+  const total = summary.accountBalance ?? 0;
+  const general = summary.generalCredits ?? 0;
   return (
     <Card
       title={
         <h2 className="flex items-center gap-2">
           <Crown size={19} color={token.colorPrimary} />
-          订阅套餐消耗
+          有效订阅（{plans.length}）
         </h2>
       }
       extra={
-        <Link className="inline-flex items-center gap-1" to="/console/membership">
-          {plan ? "管理订阅" : "查看套餐"}
+        <Link className="inline-flex items-center gap-1" to="/pricing">
+          查看套餐
           <ArrowUpRight size={15} />
         </Link>
       }
     >
-      {!plan ? (
-        <Typography.Text type="secondary">
-          暂无生效中的订阅套餐。下方可查看账户的积分消耗。
-        </Typography.Text>
-      ) : (
-        <>
-          <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:items-center">
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <strong className="text-xl [overflow-wrap:anywhere]">{plan.planName}</strong>
-                <Tag color="green">生效中</Tag>
-              </div>
-              <Typography.Text type="secondary" className="mt-1 block text-xs">
-                {date.format(new Date(plan.startDate))} 至 {date.format(new Date(plan.endDate))}
-              </Typography.Text>
-            </div>
-            <div>
-              <div className="flex flex-wrap items-baseline justify-between gap-1 tabular-nums">
-                <span>
-                  <strong className="text-2xl">{number.format(used)}</strong>
-                  <Typography.Text type="secondary">
-                    {" "}
-                    / {number.format(plan.credits)} 积分
-                  </Typography.Text>
-                </span>
-                <span>预计剩余 {number.format(plan.credits - used)} 积分</span>
-              </div>
-              <Progress
-                percent={percent}
-                showInfo={false}
-                strokeColor={token.colorPrimary}
-                size={{ height: 10 }}
-              />
-              <div className="flex flex-wrap justify-between gap-1">
-                <Typography.Text type="secondary">
-                  有效期内已消耗 {number.format(plan.spent)} 积分
-                </Typography.Text>
-                <Typography.Text type="secondary">
-                  {plan.credits ? "已用 " + Number(percent.toFixed(1)) + "%" : "套餐未含积分"}
-                </Typography.Text>
-              </div>
-            </div>
+      <div className="grid grid-cols-2 gap-4 pb-4 sm:grid-cols-4">
+        {[
+          ["可用积分", number.format(total)],
+          ["订阅积分", number.format(total - general)],
+          ["通用积分", number.format(general)],
+          ["套餐 QPS", summary.qpsLimit || "默认"],
+        ].map(([label, value]) => (
+          <div key={label}>
+            <Typography.Text type="secondary">{label}</Typography.Text>
+            <div className="mt-1 text-xl font-semibold tabular-nums">{value}</div>
           </div>
-          <Typography.Text type="secondary" className="mt-5 block text-xs">
-            套餐与充值积分共用余额，套餐用量按优先使用套餐积分估算。
-          </Typography.Text>
-        </>
-      )}
+        ))}
+      </div>
+      <div className="max-h-96 divide-y overflow-y-auto">
+        {plans.map((plan) => {
+          const remaining = plan.remainingCredits;
+          return (
+            <div key={plan.id} className="grid gap-3 py-4 md:grid-cols-2 md:items-center">
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <strong className="wrap-anywhere">{plan.planName}</strong>
+                  {plan === next && <Tag color="blue">优先扣除</Tag>}
+                  {!!plan.qpsLimit && <Tag>{plan.qpsLimit} QPS</Tag>}
+                </div>
+                <div className="mt-1 text-xs text-muted-foreground">
+                  {date.format(new Date(plan.startDate!))} 至 {date.format(new Date(plan.endDate!))}
+                </div>
+              </div>
+              <div>
+                <div className="flex justify-between gap-2 tabular-nums">
+                  <span>剩余 {number.format(remaining)} 积分</span>
+                  <Typography.Text type="secondary">共 {number.format(plan.credits ?? 0)}</Typography.Text>
+                </div>
+                <Progress
+                  percent={plan.credits ? (remaining / plan.credits) * 100 : 0}
+                  showInfo={false}
+                  strokeColor={token.colorPrimary}
+                  size="small"
+                />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <Typography.Text type="secondary" className="block text-xs">
+        {plans.length
+          ? "优先使用最早到期的订阅积分，最后使用通用积分。订阅到期后未用积分失效，套餐 QPS 取有效订阅中的最高值。"
+          : "暂无有效订阅，当前使用通用积分。"}
+      </Typography.Text>
     </Card>
   );
 }

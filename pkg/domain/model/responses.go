@@ -76,22 +76,33 @@ type DashboardTopAPIResp struct {
 }
 
 // UsageResp separates successful call counts from settled credit totals.
+type SubscriptionSummary struct {
+	Subscriptions  []UsageSubscriptionResp `json:"subscriptions"`
+	QPSLimit       int                     `json:"qpsLimit"`
+	GeneralCredits int                     `json:"generalCredits"`
+	AccountBalance int                     `json:"accountBalance"`
+}
+
 type UsageResp struct {
-	AccountBalance     int                    `json:"accountBalance"`
-	TotalUsage         int                    `json:"totalUsage"`
-	TotalCreditsSpent  int                    `json:"totalCreditsSpent"`
-	TodayCredits       int                    `json:"todayCredits"`
-	Last7DaysCredits   int                    `json:"last7DaysCredits"`
-	Last30DaysCredits  int                    `json:"last30DaysCredits"`
-	TodayHourlyCredits []int                  `json:"todayHourlyCredits"`
-	DailyCredits       []int                  `json:"dailyCredits"`
-	Dates              []string               `json:"dates"`
-	Subscription       *UsageSubscriptionResp `json:"subscription,omitempty"`
-	APIs               UsageRankings          `json:"apis"`
-	Tokens             UsageRankings          `json:"tokens"`
+	SubscriptionSummary
+	TotalUsage         int           `json:"totalUsage"`
+	TotalCreditsSpent  int           `json:"totalCreditsSpent"`
+	TodayCredits       int           `json:"todayCredits"`
+	Last7DaysCredits   int           `json:"last7DaysCredits"`
+	Last30DaysCredits  int           `json:"last30DaysCredits"`
+	TodayHourlyCredits []int         `json:"todayHourlyCredits"`
+	DailyCredits       []int         `json:"dailyCredits"`
+	Dates              []string      `json:"dates"`
+	APIs               UsageRankings `json:"apis"`
+	Tokens             UsageRankings `json:"tokens"`
 }
 
 type UsageSubscriptionResp struct {
+	PlanID           string `json:"planId"`
+	QPSLimit         int    `json:"qpsLimit"`
+	RemainingCredits int    `json:"remainingCredits" validate:"required"`
+	ID               string `json:"id"`
+
 	PlanName  string    `json:"planName"`
 	Credits   int       `json:"credits"`
 	StartDate time.Time `json:"startDate"`

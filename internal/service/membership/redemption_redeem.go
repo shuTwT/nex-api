@@ -8,6 +8,7 @@ import (
 	"github.com/shuTwT/nex-api/ent"
 	"github.com/shuTwT/nex-api/ent/redemptioncode"
 	appRuntime "github.com/shuTwT/nex-api/internal/service/apierror"
+	"github.com/shuTwT/nex-api/internal/service/credits"
 )
 
 func (s *RedemptionService) Lookup(ctx context.Context, codeInput string) (RedemptionLookup, error) {
@@ -90,7 +91,7 @@ func (s *RedemptionService) Redeem(ctx context.Context, userID, codeInput string
 			if planErr != nil {
 				return fmt.Errorf("get redemption plan: %w", planErr)
 			}
-			if _, err := activateSubscription(ctx, tx, userID, plan, 0, now); err != nil {
+			if _, err := credits.Grant(ctx, tx, userID, plan, 0, now, nil); err != nil {
 				return err
 			}
 			result = RedemptionResult{Message: fmt.Sprintf("兑换成功！获得 %s 订阅", item.PlanName), Type: item.Type}

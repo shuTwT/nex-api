@@ -1,6 +1,5 @@
 import {
   LayoutDashboard,
-  Crown,
   Settings,
   BarChart3,
   FileText,
@@ -47,12 +46,6 @@ export const consoleMenuItems: MenuItem[] = [
     name: "钱包",
     icon: Wallet,
     href: "/console/wallet",
-    adminOnly: false,
-  },
-  {
-    name: "我的会员",
-    icon: Crown,
-    href: "/console/membership",
     adminOnly: false,
   },
   {

@@ -108,7 +108,7 @@ export function UserForm({ user, onClose, onSuccess, formId }: UserFormProps) {
           ]}
         />
       </Form.Item>
-      <Form.Item name="credits" label="积分">
+      <Form.Item name="credits" label="通用积分">
         <InputNumber min={0} className="w-full" placeholder="1000" />
       </Form.Item>
       {error && <Alert type="error" message={error} showIcon />}

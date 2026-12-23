@@ -82,7 +82,7 @@ func TestUsageRankingsAndSubscription(t *testing.T) {
 	for _, id := range []string{"app", "worker"} {
 		db.ApiToken.Create().SetID(id).SetUserId("alice").SetName(id + " key").SetToken("test-" + id).SetPermissions("read").SaveX(ctx)
 	}
-	db.Subscription.Create().SetUserId("alice").SetPlanName("Pro").SetCredits(100).SetPrice(10).SetStartDate(now.AddDate(0, 0, -40).UTC()).SetEndDate(now.AddDate(0, 0, 1)).SetIsActive(true).SaveX(ctx)
+	db.Subscription.Create().SetUserId("alice").SetPlanName("Pro").SetCredits(100).SetRemainingCredits(19).SetPrice(10).SetStartDate(now.AddDate(0, 0, -40).UTC()).SetEndDate(now.AddDate(0, 0, 1)).SetIsActive(true).SaveX(ctx)
 	for _, r := range []struct {
 		owner, api, key, status string
 		days, credits           int
@@ -103,7 +103,7 @@ func TestUsageRankingsAndSubscription(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.Subscription == nil || got.Subscription.Spent != 81 || got.Subscription.Credits != 100 || got.Last7DaysCredits != 19 || got.Last30DaysCredits != 61 {
+	if len(got.Subscriptions) != 1 || got.Subscriptions[0].Spent != 81 || got.Subscriptions[0].Credits != 100 || got.Last7DaysCredits != 19 || got.Last30DaysCredits != 61 {
 		t.Fatalf("summary: %+v", got)
 	}
 	a, b := got.APIs.Last7Days, got.APIs.Last30Days
@@ -115,8 +115,8 @@ func TestUsageRankingsAndSubscription(t *testing.T) {
 		t.Fatalf("tokens: %+v", got.Tokens)
 	}
 	expired, err := s.usageAt(ctx, "alice", now.AddDate(0, 0, 2))
-	if err != nil || expired.Subscription != nil {
-		t.Fatalf("expired %v %v", expired.Subscription, err)
+	if err != nil || len(expired.Subscriptions) != 0 {
+		t.Fatalf("expired %v %v", expired.Subscriptions, err)
 	}
 }
 
@@ -144,7 +144,7 @@ func TestOverviewScopes(t *testing.T) {
 	}{{"a", "success", 8, yesterday}, {"a", "reserved", 20, now}, {"a", "success", 2, now.UTC()}, {"b", "success", 12, now}, {"b", "failed", 8, now}} {
 		db.ApiUsage.Create().SetUserId(r.id).SetApiId(item.ID).SetStatus(r.status).SetCredits(r.credits).SetCreatedAt(r.when).SaveX(ctx)
 	}
-	db.Subscription.Create().SetUserId("a").SetPlanName("Pro").SetCredits(100).SetPrice(10).SetStartDate(yesterday).SetEndDate(now.Add(time.Hour)).SetIsActive(true).SaveX(ctx)
+	db.Subscription.Create().SetUserId("a").SetPlanName("Pro").SetCredits(100).SetRemainingCredits(90).SetPrice(10).SetStartDate(yesterday).SetEndDate(now.Add(time.Hour)).SetIsActive(true).SaveX(ctx)
 	db.Ticket.Create().SetUserId("b").SetCategory("api").SetSubject("test").SetStatus("pending").SaveX(ctx)
 	for _, id := range []string{"paid", "mock", "old", "pending", "expired"} {
 		b := db.Payment.Create().SetUserId("b").SetOutTradeNo(id).SetMethod("alipay").SetAmount(12.34)
@@ -167,7 +167,7 @@ func TestOverviewScopes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if me.Platform != nil || me.Personal.MonthCredits != 2 || me.Personal.Subscription.Spent != 10 || me.Days[6].Calls != 1 || len(me.Recent) != 3 || me.APIs[0].Value != 2 {
+	if me.Platform != nil || me.Personal.MonthCredits != 2 || len(me.Personal.Subscriptions) != 1 || me.Personal.Subscriptions[0].Spent != 10 || me.Days[6].Calls != 1 || len(me.Recent) != 3 || me.APIs[0].Value != 2 {
 		t.Fatalf("personal %+v %+v", me, me.Personal)
 	}
 	all, err := s.overviewAt(ctx, "a", true, now)

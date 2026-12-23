@@ -22,6 +22,10 @@ const (
 	FieldPlanName = "planName"
 	// FieldCredits holds the string denoting the credits field in the database.
 	FieldCredits = "credits"
+	// FieldRemainingCredits holds the string denoting the remainingcredits field in the database.
+	FieldRemainingCredits = "remainingCredits"
+	// FieldQpsLimit holds the string denoting the qpslimit field in the database.
+	FieldQpsLimit = "qpsLimit"
 	// FieldPrice holds the string denoting the price field in the database.
 	FieldPrice = "price"
 	// FieldStartDate holds the string denoting the startdate field in the database.
@@ -74,6 +78,8 @@ var Columns = []string{
 	FieldPlanId,
 	FieldPlanName,
 	FieldCredits,
+	FieldRemainingCredits,
+	FieldQpsLimit,
 	FieldPrice,
 	FieldStartDate,
 	FieldEndDate,
@@ -94,6 +100,14 @@ func ValidColumn(column string) bool {
 }
 
 var (
+	// DefaultRemainingCredits holds the default value on creation for the "remainingCredits" field.
+	DefaultRemainingCredits int
+	// RemainingCreditsValidator is a validator for the "remainingCredits" field. It is called by the builders before save.
+	RemainingCreditsValidator func(int) error
+	// DefaultQpsLimit holds the default value on creation for the "qpsLimit" field.
+	DefaultQpsLimit int
+	// QpsLimitValidator is a validator for the "qpsLimit" field. It is called by the builders before save.
+	QpsLimitValidator func(int) error
 	// DefaultStartDate holds the default value on creation for the "startDate" field.
 	DefaultStartDate func() time.Time
 	// DefaultIsActive holds the default value on creation for the "isActive" field.
@@ -134,6 +148,16 @@ func ByPlanName(opts ...sql.OrderTermOption) OrderOption {
 // ByCredits orders the results by the credits field.
 func ByCredits(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldCredits, opts...).ToFunc()
+}
+
+// ByRemainingCredits orders the results by the remainingCredits field.
+func ByRemainingCredits(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRemainingCredits, opts...).ToFunc()
+}
+
+// ByQpsLimit orders the results by the qpsLimit field.
+func ByQpsLimit(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldQpsLimit, opts...).ToFunc()
 }
 
 // ByPrice orders the results by the price field.

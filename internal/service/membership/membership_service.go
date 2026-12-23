@@ -4,12 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 	"time"
 
-	"entgo.io/ent/dialect/sql"
 	"github.com/shuTwT/nex-api/ent"
-	"github.com/shuTwT/nex-api/ent/subscription"
+	"github.com/shuTwT/nex-api/internal/service/credits"
+	"github.com/shuTwT/nex-api/pkg/domain/model"
+
 	"github.com/shuTwT/nex-api/ent/subscriptionplan"
 	appRuntime "github.com/shuTwT/nex-api/internal/service/apierror"
 )
@@ -47,92 +47,28 @@ func (s *MembershipService) Current(ctx context.Context, userID string) (*ent.Su
 	if err := validateUserID(userID); err != nil {
 		return nil, err
 	}
-	now := s.clock.Now().UTC()
-	current, err := s.client.Subscription.Query().
-		Where(
-			subscription.UserId(userID),
-			subscription.IsActive(true),
-			subscription.EndDateGTE(now),
-		).
-		WithPlan().
-		Order(subscription.ByCreatedAt(sql.OrderDesc())).
-		First(ctx)
-	if ent.IsNotFound(err) {
-		return nil, nil
-	}
+	b, err := credits.Active(ctx, s.client, userID, s.clock.Now())
 	if err != nil {
-		return nil, fmt.Errorf("get current subscription: %w", err)
+		return nil, err
 	}
-	return current, nil
+	var latest *ent.Subscription
+	for _, item := range b.Subscriptions {
+		if latest == nil || item.CreatedAt.After(latest.CreatedAt) {
+			latest = item
+		}
+	}
+	if latest != nil && latest.PlanId != "" {
+		latest.Edges.Plan, err = latest.QueryPlan().Only(ctx)
+	}
+	return latest, err
+}
+
+func (s *MembershipService) Summary(ctx context.Context, userID string) (model.SubscriptionSummary, error) {
+	return credits.Summary(ctx, s.client, userID, s.clock.Now())
 }
 
 func (s *MembershipService) CurrentSubscription(ctx context.Context, userID string) (*ent.Subscription, error) {
 	return s.Current(ctx, userID)
-}
-
-func calculateEndDate(start time.Time, unit string, duration int) (time.Time, error) {
-	if duration < 1 {
-		return time.Time{}, appRuntime.NewValidationError(appRuntime.FieldError{Field: "validityDuration", Reason: "must be positive"})
-	}
-	switch strings.ToLower(strings.TrimSpace(unit)) {
-	case "day":
-		return start.AddDate(0, 0, duration), nil
-	case "week":
-		return start.AddDate(0, 0, duration*7), nil
-	case "month":
-		return start.AddDate(0, duration, 0), nil
-	case "year":
-		return start.AddDate(duration, 0, 0), nil
-	default:
-		return time.Time{}, appRuntime.NewValidationError(appRuntime.FieldError{Field: "validityUnit", Reason: "must be day, week, month, or year"})
-	}
-}
-
-func createSubscription(ctx context.Context, tx *ent.Tx, userID string, plan *ent.SubscriptionPlan, price float64, start time.Time) (*ent.Subscription, error) {
-	end, err := calculateEndDate(start, plan.ValidityUnit, plan.ValidityDuration)
-	if err != nil {
-		return nil, err
-	}
-	created, err := tx.Subscription.Create().
-		SetUserId(userID).
-		SetPlanId(plan.ID).
-		SetPlanName(plan.Title).
-		SetCredits(plan.TotalCredits).
-		SetPrice(price).
-		SetStartDate(start).
-		SetEndDate(end).
-		SetIsActive(true).
-		SetCreatedAt(start).
-		SetUpdatedAt(start).
-		Save(ctx)
-	if err != nil {
-		if ent.IsConstraintError(err) {
-			return nil, fmt.Errorf("create subscription: %w", appRuntime.ErrConflict)
-		}
-		return nil, fmt.Errorf("create subscription: %w", err)
-	}
-	return created, nil
-}
-
-func activateSubscription(ctx context.Context, tx *ent.Tx, userID string, plan *ent.SubscriptionPlan, price float64, now time.Time) (*ent.Subscription, error) {
-	if err := updateUserCredits(ctx, tx, userID, 0, now); err != nil {
-		return nil, err
-	}
-	if _, err := tx.Subscription.Update().
-		Where(subscription.UserId(userID), subscription.IsActive(true)).
-		SetIsActive(false).
-		SetUpdatedAt(now).
-		Save(ctx); err != nil {
-		return nil, fmt.Errorf("deactivate current subscriptions: %w", err)
-	}
-	created, err := createSubscription(ctx, tx, userID, plan, price, now)
-	if err != nil {
-		return nil, err
-	}
-	if err := updateUserCredits(ctx, tx, userID, plan.TotalCredits, now); err != nil {
-		return nil, err
-	}
-	return created, nil
 }
 
 func updateUserCredits(ctx context.Context, tx *ent.Tx, userID string, credits int, now time.Time) error {

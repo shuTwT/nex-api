@@ -13,10 +13,11 @@ import (
 	"time"
 
 	"github.com/redis/go-redis/v9"
-	"github.com/shuTwT/nex-api/internal/infra/config"
 	"github.com/shuTwT/nex-api/ent"
 	"github.com/shuTwT/nex-api/ent/session"
 	"github.com/shuTwT/nex-api/ent/user"
+	"github.com/shuTwT/nex-api/internal/infra/config"
+	"github.com/shuTwT/nex-api/internal/service/credits"
 )
 
 const (
@@ -312,6 +313,16 @@ func (s *Service) SecureCookies() bool { return s.secureCookies }
 
 // SessionTTL reports the session lifetime used for cookie expiration.
 func (s *Service) SessionTTL() time.Duration { return s.sessionTTL }
+
+// DisplayUser includes active subscription credits only for public account views.
+func (s *Service) DisplayUser(ctx context.Context, account User) (User, error) {
+	summary, err := credits.Summary(ctx, s.client, account.ID, s.clock.Now())
+	if err != nil {
+		return User{}, err
+	}
+	account.Credits = summary.AccountBalance
+	return account, nil
+}
 
 func toUser(account *ent.User) User {
 	return User{ID: account.ID, Email: account.Email, Username: account.Username, Role: account.Role, Credits: account.Credits}

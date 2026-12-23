@@ -85,6 +85,27 @@ func (_u *SubscriptionPlanUpdate) AddTotalCredits(v int) *SubscriptionPlanUpdate
 	return _u
 }
 
+// SetQpsLimit sets the "qpsLimit" field.
+func (_u *SubscriptionPlanUpdate) SetQpsLimit(v int) *SubscriptionPlanUpdate {
+	_u.mutation.ResetQpsLimit()
+	_u.mutation.SetQpsLimit(v)
+	return _u
+}
+
+// SetNillableQpsLimit sets the "qpsLimit" field if the given value is not nil.
+func (_u *SubscriptionPlanUpdate) SetNillableQpsLimit(v *int) *SubscriptionPlanUpdate {
+	if v != nil {
+		_u.SetQpsLimit(*v)
+	}
+	return _u
+}
+
+// AddQpsLimit adds value to the "qpsLimit" field.
+func (_u *SubscriptionPlanUpdate) AddQpsLimit(v int) *SubscriptionPlanUpdate {
+	_u.mutation.AddQpsLimit(v)
+	return _u
+}
+
 // SetSortOrder sets the "sortOrder" field.
 func (_u *SubscriptionPlanUpdate) SetSortOrder(v int) *SubscriptionPlanUpdate {
 	_u.mutation.ResetSortOrder()
@@ -266,7 +287,20 @@ func (_u *SubscriptionPlanUpdate) defaults() {
 	}
 }
 
+// check runs all checks and user-defined validators on the builder.
+func (_u *SubscriptionPlanUpdate) check() error {
+	if v, ok := _u.mutation.QpsLimit(); ok {
+		if err := subscriptionplan.QpsLimitValidator(v); err != nil {
+			return &ValidationError{Name: "qpsLimit", err: fmt.Errorf(`ent: validator failed for field "SubscriptionPlan.qpsLimit": %w`, err)}
+		}
+	}
+	return nil
+}
+
 func (_u *SubscriptionPlanUpdate) sqlSave(ctx context.Context) (_node int, err error) {
+	if err := _u.check(); err != nil {
+		return _node, err
+	}
 	_spec := sqlgraph.NewUpdateSpec(subscriptionplan.Table, subscriptionplan.Columns, sqlgraph.NewFieldSpec(subscriptionplan.FieldID, field.TypeString))
 	if ps := _u.mutation.predicates; len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
@@ -289,6 +323,12 @@ func (_u *SubscriptionPlanUpdate) sqlSave(ctx context.Context) (_node int, err e
 	}
 	if value, ok := _u.mutation.AddedTotalCredits(); ok {
 		_spec.AddField(subscriptionplan.FieldTotalCredits, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.QpsLimit(); ok {
+		_spec.SetField(subscriptionplan.FieldQpsLimit, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedQpsLimit(); ok {
+		_spec.AddField(subscriptionplan.FieldQpsLimit, field.TypeInt, value)
 	}
 	if value, ok := _u.mutation.SortOrder(); ok {
 		_spec.SetField(subscriptionplan.FieldSortOrder, field.TypeInt, value)
@@ -435,6 +475,27 @@ func (_u *SubscriptionPlanUpdateOne) SetNillableTotalCredits(v *int) *Subscripti
 // AddTotalCredits adds value to the "totalCredits" field.
 func (_u *SubscriptionPlanUpdateOne) AddTotalCredits(v int) *SubscriptionPlanUpdateOne {
 	_u.mutation.AddTotalCredits(v)
+	return _u
+}
+
+// SetQpsLimit sets the "qpsLimit" field.
+func (_u *SubscriptionPlanUpdateOne) SetQpsLimit(v int) *SubscriptionPlanUpdateOne {
+	_u.mutation.ResetQpsLimit()
+	_u.mutation.SetQpsLimit(v)
+	return _u
+}
+
+// SetNillableQpsLimit sets the "qpsLimit" field if the given value is not nil.
+func (_u *SubscriptionPlanUpdateOne) SetNillableQpsLimit(v *int) *SubscriptionPlanUpdateOne {
+	if v != nil {
+		_u.SetQpsLimit(*v)
+	}
+	return _u
+}
+
+// AddQpsLimit adds value to the "qpsLimit" field.
+func (_u *SubscriptionPlanUpdateOne) AddQpsLimit(v int) *SubscriptionPlanUpdateOne {
+	_u.mutation.AddQpsLimit(v)
 	return _u
 }
 
@@ -632,7 +693,20 @@ func (_u *SubscriptionPlanUpdateOne) defaults() {
 	}
 }
 
+// check runs all checks and user-defined validators on the builder.
+func (_u *SubscriptionPlanUpdateOne) check() error {
+	if v, ok := _u.mutation.QpsLimit(); ok {
+		if err := subscriptionplan.QpsLimitValidator(v); err != nil {
+			return &ValidationError{Name: "qpsLimit", err: fmt.Errorf(`ent: validator failed for field "SubscriptionPlan.qpsLimit": %w`, err)}
+		}
+	}
+	return nil
+}
+
 func (_u *SubscriptionPlanUpdateOne) sqlSave(ctx context.Context) (_node *SubscriptionPlan, err error) {
+	if err := _u.check(); err != nil {
+		return _node, err
+	}
 	_spec := sqlgraph.NewUpdateSpec(subscriptionplan.Table, subscriptionplan.Columns, sqlgraph.NewFieldSpec(subscriptionplan.FieldID, field.TypeString))
 	id, ok := _u.mutation.ID()
 	if !ok {
@@ -672,6 +746,12 @@ func (_u *SubscriptionPlanUpdateOne) sqlSave(ctx context.Context) (_node *Subscr
 	}
 	if value, ok := _u.mutation.AddedTotalCredits(); ok {
 		_spec.AddField(subscriptionplan.FieldTotalCredits, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.QpsLimit(); ok {
+		_spec.SetField(subscriptionplan.FieldQpsLimit, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedQpsLimit(); ok {
+		_spec.AddField(subscriptionplan.FieldQpsLimit, field.TypeInt, value)
 	}
 	if value, ok := _u.mutation.SortOrder(); ok {
 		_spec.SetField(subscriptionplan.FieldSortOrder, field.TypeInt, value)

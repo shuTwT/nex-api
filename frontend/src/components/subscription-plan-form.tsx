@@ -7,6 +7,7 @@ interface SubscriptionPlan {
   title: string;
   price: number;
   totalCredits: number;
+  qpsLimit?: number;
   sortOrder: number;
   validityDuration: number;
   validityUnit: string;
@@ -22,6 +23,7 @@ interface SubscriptionPlanValues {
   title: string;
   price: number;
   totalCredits: number;
+  qpsLimit?: number;
   sortOrder?: number;
   validityDuration: number;
   validityUnit: string;
@@ -65,6 +67,7 @@ export function SubscriptionPlanForm({
         title: plan?.title ?? "",
         price: plan?.price ?? 0,
         totalCredits: plan?.totalCredits ?? 0,
+        qpsLimit: plan?.qpsLimit ?? 0,
         sortOrder: plan?.sortOrder ?? 0,
         validityDuration: plan?.validityDuration ?? 30,
         validityUnit: plan?.validityUnit ?? "day",
@@ -97,6 +100,9 @@ export function SubscriptionPlanForm({
           rules={[{ required: true, message: "请输入总积分" }]}
         >
           <InputNumber min={0} className="w-full" placeholder="例如：1000" />
+        </Form.Item>
+        <Form.Item name="qpsLimit" label="QPS 上限" extra="0 表示使用默认值。仅记录套餐权益，暂未启用限流。" rules={[{required:true,message:"请输入 QPS 上限"}]}>
+          <InputNumber min={0} precision={0} className="w-full" />
         </Form.Item>
         <Form.Item name="sortOrder" label="排序">
           <InputNumber

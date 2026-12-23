@@ -28,6 +28,10 @@ type Subscription struct {
 	PlanName string `json:"planName,omitempty"`
 	// Credits holds the value of the "credits" field.
 	Credits int `json:"credits,omitempty"`
+	// RemainingCredits holds the value of the "remainingCredits" field.
+	RemainingCredits int `json:"remainingCredits"`
+	// QpsLimit holds the value of the "qpsLimit" field.
+	QpsLimit int `json:"qpsLimit,omitempty"`
 	// Price holds the value of the "price" field.
 	Price float64 `json:"price,omitempty"`
 	// StartDate holds the value of the "startDate" field.
@@ -103,7 +107,7 @@ func (*Subscription) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case subscription.FieldPrice:
 			values[i] = new(sql.NullFloat64)
-		case subscription.FieldCredits:
+		case subscription.FieldCredits, subscription.FieldRemainingCredits, subscription.FieldQpsLimit:
 			values[i] = new(sql.NullInt64)
 		case subscription.FieldID, subscription.FieldUserId, subscription.FieldPlanId, subscription.FieldPlanName, subscription.FieldPaymentId:
 			values[i] = new(sql.NullString)
@@ -153,6 +157,18 @@ func (_m *Subscription) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field credits", values[i])
 			} else if value.Valid {
 				_m.Credits = int(value.Int64)
+			}
+		case subscription.FieldRemainingCredits:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field remainingCredits", values[i])
+			} else if value.Valid {
+				_m.RemainingCredits = int(value.Int64)
+			}
+		case subscription.FieldQpsLimit:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field qpsLimit", values[i])
+			} else if value.Valid {
+				_m.QpsLimit = int(value.Int64)
 			}
 		case subscription.FieldPrice:
 			if value, ok := values[i].(*sql.NullFloat64); !ok {
@@ -258,6 +274,12 @@ func (_m *Subscription) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("credits=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Credits))
+	builder.WriteString(", ")
+	builder.WriteString("remainingCredits=")
+	builder.WriteString(fmt.Sprintf("%v", _m.RemainingCredits))
+	builder.WriteString(", ")
+	builder.WriteString("qpsLimit=")
+	builder.WriteString(fmt.Sprintf("%v", _m.QpsLimit))
 	builder.WriteString(", ")
 	builder.WriteString("price=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Price))

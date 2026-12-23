@@ -78,6 +78,8 @@ definitions:
         type: boolean
       price:
         type: number
+      qpsLimit:
+        type: integer
       sortOrder:
         type: integer
       title:
@@ -635,12 +637,20 @@ definitions:
     type: object
   model.PersonalOverview:
     properties:
+      accountBalance:
+        type: integer
       balance:
+        type: integer
+      generalCredits:
         type: integer
       monthCredits:
         type: integer
-      subscription:
-        $ref: '#/definitions/model.UsageSubscriptionResp'
+      qpsLimit:
+        type: integer
+      subscriptions:
+        items:
+          $ref: '#/definitions/model.UsageSubscriptionResp'
+        type: array
     type: object
   model.PlatformOverview:
     properties:
@@ -843,8 +853,12 @@ definitions:
         type: string
       price:
         type: number
+      remainingCredits:
+        type: integer
       startDate:
         type: string
+    required:
+    - remainingCredits
     type: object
   model.SubscriptionPaymentCreateReq:
     properties:
@@ -861,6 +875,8 @@ definitions:
         type: boolean
       price:
         type: number
+      qpsLimit:
+        type: integer
       sortOrder:
         type: integer
       title:
@@ -884,6 +900,8 @@ definitions:
         type: boolean
       price:
         type: number
+      qpsLimit:
+        type: integer
       sortOrder:
         type: integer
       title:
@@ -917,12 +935,31 @@ definitions:
         type: string
       price:
         type: number
+      qpsLimit:
+        type: integer
+      remainingCredits:
+        type: integer
       startDate:
         type: string
       updatedAt:
         type: string
       userId:
         type: string
+    required:
+    - remainingCredits
+    type: object
+  model.SubscriptionSummary:
+    properties:
+      accountBalance:
+        type: integer
+      generalCredits:
+        type: integer
+      qpsLimit:
+        type: integer
+      subscriptions:
+        items:
+          $ref: '#/definitions/model.UsageSubscriptionResp'
+        type: array
     type: object
   model.SystemInitializeReq:
     properties:
@@ -1226,12 +1263,18 @@ definitions:
         items:
           type: string
         type: array
+      generalCredits:
+        type: integer
       last7DaysCredits:
         type: integer
       last30DaysCredits:
         type: integer
-      subscription:
-        $ref: '#/definitions/model.UsageSubscriptionResp'
+      qpsLimit:
+        type: integer
+      subscriptions:
+        items:
+          $ref: '#/definitions/model.UsageSubscriptionResp'
+        type: array
       todayCredits:
         type: integer
       todayHourlyCredits:
@@ -1251,12 +1294,22 @@ definitions:
         type: integer
       endDate:
         type: string
+      id:
+        type: string
+      planId:
+        type: string
       planName:
         type: string
+      qpsLimit:
+        type: integer
+      remainingCredits:
+        type: integer
       spent:
         type: integer
       startDate:
         type: string
+    required:
+    - remainingCredits
     type: object
   model.UserCreateReq:
     properties:
@@ -1273,6 +1326,8 @@ definitions:
     type: object
   model.UserResp:
     properties:
+      accountBalance:
+        type: integer
       apiUsage:
         items:
           $ref: '#/definitions/model.UsageDTO'
@@ -1289,8 +1344,10 @@ definitions:
         type: string
       role:
         type: string
-      subscription:
-        $ref: '#/definitions/model.SubscriptionDTO'
+      subscriptions:
+        items:
+          $ref: '#/definitions/model.SubscriptionDTO'
+        type: array
       updatedAt:
         type: string
       username:
@@ -3274,6 +3331,26 @@ paths:
           schema:
             $ref: '#/definitions/main.SwaggerEnvelope'
       summary: GET /api/membership/plans
+      tags:
+      - membership
+  /api/membership/subscriptions:
+    get:
+      operationId: membership_subscriptions_get
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/main.SwaggerEnvelope'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.SubscriptionSummary'
+              type: object
+      security:
+      - SessionCookie: []
+      summary: Active subscriptions in spending order and total balance
       tags:
       - membership
   /api/payment/{outTradeNo}:
