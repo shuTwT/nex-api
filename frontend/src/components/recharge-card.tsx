@@ -5,6 +5,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { PaymentMethodPicker } from "@/components/payment-method-picker";
 import { useEffect, useState } from "react";
 
+import { rechargeCredits } from "@/lib/recharge";
 import { Coins } from "lucide-react";
 import { api, responseData, isOk } from "@/lib/api";
 import { toast } from "sonner";
@@ -43,8 +44,7 @@ export function RechargeCard() {
     }
     void loadSettings();
   }, []);
-  const credits =
-    amount && settings && settings.creditPrice > 0 ? Math.floor(amount / settings.creditPrice) : 0;
+  const credits = settings && amount !== null ? rechargeCredits(amount, settings.creditPrice) : 0;
   const isValidAmount = settings !== null && amount !== null && amount >= settings.minRecharge && credits > 0;
   async function handleRecharge() {
     if (!isValidAmount || !paymentMethod || amount === null)
@@ -116,7 +116,7 @@ export function RechargeCard() {
               />
               {amount !== null && !isValidAmount && (
                 <span className="text-destructive">
-                  充值金额需达到 ¥{settings.minRecharge} 且至少可兑换 1 积分
+                  充值金额最多两位小数，需达到 ¥{settings.minRecharge} 且至少可兑换 1 积分
                 </span>
               )}
             </div>

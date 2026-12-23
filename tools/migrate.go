@@ -10,6 +10,7 @@ import (
 
 	"ariga.io/atlas/sql/migrate"
 	atlassqlite "ariga.io/atlas/sql/sqlite"
+	"github.com/shuTwT/nex-api/internal/infra/database/dbversion"
 )
 
 // MigrationConfig identifies an isolated database and its Atlas migration directory.
@@ -33,10 +34,7 @@ func ApplyMigrations(ctx context.Context, config MigrationConfig) (err error) {
 		return err
 	}
 	defer func() { err = errors.Join(err, db.Close()) }()
-	if _, err := pendingFiles(ctx, executor); err != nil {
-		return fmt.Errorf("inspect pending migrations: %w", err)
-	}
-	if err := executor.ExecuteN(ctx, 0); err != nil {
+	if err := executor.ExecuteN(ctx, 0); err != nil && !errors.Is(err, migrate.ErrNoPendingFiles) {
 		return fmt.Errorf("apply Atlas migrations: %w", err)
 	}
 	report, err := migrationStatus(ctx, executor, revisions)
@@ -116,9 +114,19 @@ func newMigrationExecutor(ctx context.Context, config MigrationConfig) (*sql.DB,
 		return nil, nil, nil, fmt.Errorf("open Atlas migration directory: %w", err)
 	}
 	revisions := &revisionStore{db: db}
-	if err := revisions.ensure(ctx); err != nil {
+	if err := dbversion.Ensure(ctx, db); err != nil {
 		db.Close()
 		return nil, nil, nil, fmt.Errorf("prepare Atlas revision table: %w", err)
+	}
+	if config.Baseline == LegacyBaseline || config.Baseline == "" {
+		baseline, err := unversionedEntBaseline(ctx, db)
+		if err != nil {
+			db.Close()
+			return nil, nil, nil, err
+		}
+		if baseline != "" {
+			config.Baseline = baseline
+		}
 	}
 	options := make([]migrate.ExecutorOption, 0, 1)
 	if config.Baseline != "" {
@@ -166,4 +174,53 @@ func pendingFiles(ctx context.Context, executor *migrate.Executor) ([]migrate.Fi
 		return nil, err
 	}
 	return pending, nil
+}
+
+const LegacyBaseline = "20260730160000"
+
+// Older Ent installations had no revision table. Recognize the known schema
+// by migration milestones, never by the latest filename in the directory.
+func unversionedEntBaseline(ctx context.Context, db *sql.DB) (string, error) {
+	var found bool
+	err := db.QueryRowContext(ctx, `SELECT
+  NOT EXISTS (SELECT 1 FROM atlas_schema_revisions)
+  AND NOT EXISTS (SELECT 1 FROM sqlite_master WHERE type='table' AND name IN ('McpService','McpUsage'))
+  AND (SELECT count(*) FROM pragma_table_info('Payment') WHERE name IN ('callbackKey','callbackVersion','callbackProcessedAt')) = 3
+  AND EXISTS (SELECT 1 FROM pragma_table_info('ScheduledJob') WHERE name='taskKey')
+  AND (SELECT count(*) FROM pragma_table_info('Api') WHERE name IN ('details','requestExample','responseExample')) = 3
+  AND EXISTS (SELECT 1 FROM pragma_table_info('ApiParameter') WHERE name='location')
+  AND EXISTS (SELECT 1 FROM pragma_table_info('ApiResponse') WHERE name='position')
+  AND EXISTS (SELECT 1 FROM pragma_table_info('Ticket') WHERE name='userId')
+  AND EXISTS (SELECT 1 FROM pragma_table_info('TicketMessage') WHERE name='ticketId')
+  AND EXISTS (SELECT 1 FROM pragma_table_info('ApiUsage') WHERE name='tokenId')`).Scan(&found)
+	if err != nil {
+		return "", fmt.Errorf("check unversioned Ent schema: %w", err)
+	}
+	if !found {
+		return "", nil
+	}
+
+	// A pre-balance Ent database still needs both subscription migrations.
+	// Reject partial layouts rather than recording a baseline that skips data conversion.
+	var planQPS, subQPS, allocations, balance, required bool
+	err = db.QueryRowContext(ctx, `SELECT
+  EXISTS (SELECT 1 FROM pragma_table_info('SubscriptionPlan') WHERE name='qpsLimit'),
+  EXISTS (SELECT 1 FROM pragma_table_info('Subscription') WHERE name='qpsLimit'),
+  EXISTS (SELECT 1 FROM pragma_table_info('CreditAllocation') WHERE name='apiUsageId'),
+  EXISTS (SELECT 1 FROM pragma_table_info('Subscription') WHERE name='remainingCredits'),
+  EXISTS (SELECT 1 FROM pragma_table_info('Subscription') WHERE name='remainingCredits' AND "notnull"=1)`).Scan(&planQPS, &subQPS, &allocations, &balance, &required)
+	if err != nil {
+		return "", err
+	}
+	switch {
+	case !planQPS && !subQPS && !allocations && !balance:
+		return "20261223040000", nil
+	case planQPS && subQPS && allocations && balance:
+		if required {
+			return dbversion.EntBaseline, nil
+		}
+		return "20261223050000", nil
+	default:
+		return "", errors.New("incomplete subscription schema, cannot determine Atlas baseline")
+	}
 }

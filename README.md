@@ -17,7 +17,7 @@ frontend/    React + Vite 单页应用
 
 ## 本地开发
 
-需要 Go 1.26+、Node.js 22+ 和 npm。
+需要 Go 1.26+、Node.js 22.6+ 和 npm。
 
 ```bash
 make doctor
@@ -43,7 +43,7 @@ Vite 在 `http://localhost:3000` 运行，并将 `/api` 请求代理到 Go 后�
 
 ```bash
 make generate  # 从 Swaggo 注释生成 OpenAPI 与前端 TypeScript 类型
-make test      # Go 测试和 Vite 类型检查
+make test      # Go 测试、前端类型检查和前端单元测试
 make build     # 构建多平台 Go 二进制与 Vite 静态资源
 ```
 
@@ -65,13 +65,27 @@ HTTP 文档源位于 `cmd/server/swagger.go` 的 Swaggo 注释。`make generate`
 
 付费订阅和订阅兑换码每次开通都独立生效，积分一次性发放。按到期时间、开始时间、创建时间、订阅 ID 升序扣除，单次请求可以跨订阅，最后使用通用积分。有效期为左闭右开区间，退款按原扣费明细退回，不延长有效期。免费套餐在同一计划有效期间不能重复领取。
 
+充值金额以元传入，最多两位小数。积分按金额除以单价向下取整，支持低于 0.01 元的积分单价。付费订阅以订单创建时的名称、价格、积分、QPS 和有效期为准，付款成功时起算。删除套餐后订单仍保留原套餐 ID，已删除套餐对应的订阅外键为空。旧待支付订单在首次通过后台修改或删除套餐前补存当时可用的权益。
+
+管理员通过 PUT /api/users/{id} 编辑资料时省略 credits 和 expectedCredits。调整通用积分时同时提交目标值 credits 和读取时的通用积分 expectedCredits，余额已变化时返回 409，需刷新后重新确认。创建用户时显式提交 0 会保留零余额。
+
 已有数据库升级前请停写并备份，在副本上执行下方的迁移命令。迁移会删除未独立记账的旧订阅，保留通用余额和已独立记账的订阅。GET /api/membership/subscriptions 返回各订阅余额、通用余额、可用总额及最高套餐 QPS。QPS 为开通时的快照，积分耗尽后仍计入最高值，0 表示默认。当前仅记录权益，网关尚未执行 QPS 限流。
 
 服务启动时及此后每分钟检查一次预扣记录。仍处于 `reserved` 状态且已满 5 分钟的记录会自动退款并标为 `failed`。该检查独立于 `CRON_ENABLED`。启用定时任务后，`stats_sync` 会按成功结算记录补齐偏低的累计调用次数，保留更高的历史计数。Redis 用于近期趋势，清空 Redis 不会覆盖数据库中的累计调用次数。
 
-## HTTP 接口文档迁移
+## 数据库升级与 HTTP 接口文档迁移
 
-新库启动时自动建表。旧库先停写、备份，在副本上按顺序运行以下命令。历史迁移会移除 MCP 表，请保留原库。
+新库首次启动时自动建表并记录 Atlas 基线。迁移工具可以识别此前由 Ent 自动创建且结构对应 20261223040000、20261223050000 或 20261223060000 的无版本库，已完成的迁移可重复执行。历史迁移会移除 MCP 表和未独立记账的订阅，请停写并保留原库。
+
+可用以下命令演练备份、迁移与回滚，三个输出目录均须为新目录。
+
+~~~sh
+go run ./tools/cmd pipeline --database /path/to/source.db --uploads data/upload --backup backup --migrated migrated --rollback rollback
+~~~
+
+backup 存放原始备份，只有 migrated/database.sqlite 会执行迁移，rollback 从原始备份恢复并核对结构和数据。省略 --migrated 时默认使用备份目录名加 -migrated。命令不会切换服务数据库。若使用此流程，直接对迁移副本执行下方第二条命令即可。
+
+也可以另行备份后，在独立工作副本上按顺序运行以下命令。
 
 ~~~sh
 go run ./tools/cmd migrate --database /path/to/copy.db

@@ -145,7 +145,19 @@ func (s *Service) CreateSubscriptionPayment(ctx context.Context, userID, planID 
 	if method == pay.PaymentMethodFree {
 		return CreatePaymentResult{}, appRuntime.NewValidationError(appRuntime.FieldError{Field: "method", Reason: "a paid plan requires a payment channel"})
 	}
-	return s.createPayment(ctx, createPaymentInput{UserID: userID, Amount: plan.Price, Currency: "CNY", Method: method, PlanID: plan.ID, Subject: plan.Title, ClientIP: clientIP, Metadata: map[string]json.RawMessage{"type": json.RawMessage(`"subscription"`), "planId": json.RawMessage(fmt.Sprintf("%q", plan.ID))}})
+	snapshot, err := json.Marshal(snapshotPlan(plan))
+	if err != nil {
+		return CreatePaymentResult{}, err
+	}
+	planKey, err := json.Marshal(plan.ID)
+	if err != nil {
+		return CreatePaymentResult{}, err
+	}
+	return s.createPayment(ctx, createPaymentInput{
+		UserID: userID, Amount: plan.Price, Currency: "CNY", Method: method,
+		Subject: plan.Title, ClientIP: clientIP,
+		Metadata: map[string]json.RawMessage{"type": json.RawMessage(`"subscription"`), "planId": planKey, "planSnapshot": snapshot},
+	})
 }
 
 func (s *Service) CreateSubscriptionPaymentByMethod(ctx context.Context, userID, planID, method, clientIP string) (CreatePaymentResult, error) {
@@ -351,14 +363,17 @@ func (s *Service) CreateRechargePayment(ctx context.Context, userID string, amou
 	if amount < settings.MinRecharge {
 		return CreatePaymentResult{}, appRuntime.NewError(appRuntime.KindInvalidInput, "minimum_recharge", "recharge amount is below the minimum", nil)
 	}
-	expectedCredits := int(amount / settings.CreditPrice)
+	expectedCredits, valid := rechargeCredits(amount, settings.CreditPrice)
+	if !valid {
+		return CreatePaymentResult{}, appRuntime.NewValidationError(appRuntime.FieldError{Field: "amount", Reason: "must be payable in whole fen and buy at least one credit"})
+	}
 	if credits != expectedCredits {
 		return CreatePaymentResult{}, appRuntime.NewError(appRuntime.KindInvalidInput, "invalid_credits", "credit calculation is invalid", nil)
 	}
 	metadata := map[string]json.RawMessage{
 		"type":        json.RawMessage(`"recharge"`),
-		"credits":     json.RawMessage(strconv.Itoa(credits)),
-		"creditPrice": json.RawMessage(strconv.FormatFloat(settings.CreditPrice, 'f', 2, 64)),
+		"credits":     json.RawMessage(strconv.Itoa(expectedCredits)),
+		"creditPrice": json.RawMessage(strconv.FormatFloat(settings.CreditPrice, 'f', -1, 64)),
 	}
 	return s.createPayment(ctx, createPaymentInput{UserID: userID, Amount: amount, Currency: "CNY", Method: method, Subject: "积分充值", ClientIP: clientIP, Metadata: metadata})
 }

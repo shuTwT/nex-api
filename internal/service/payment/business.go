@@ -8,16 +8,33 @@ import (
 	"time"
 
 	"github.com/shuTwT/nex-api/ent"
+	"github.com/shuTwT/nex-api/ent/payment"
 	pay "github.com/shuTwT/nex-api/internal/infra/pay"
 	appRuntime "github.com/shuTwT/nex-api/internal/service/apierror"
 	"github.com/shuTwT/nex-api/internal/service/credits"
 )
 
+type planSnapshot struct {
+	Title            string `json:"title"`
+	TotalCredits     int    `json:"totalCredits"`
+	QPSLimit         int    `json:"qpsLimit"`
+	ValidityDuration int    `json:"validityDuration"`
+	ValidityUnit     string `json:"validityUnit"`
+}
+
+func snapshotPlan(plan *ent.SubscriptionPlan) planSnapshot {
+	return planSnapshot{
+		Title: plan.Title, TotalCredits: plan.TotalCredits, QPSLimit: plan.QpsLimit,
+		ValidityDuration: plan.ValidityDuration, ValidityUnit: plan.ValidityUnit,
+	}
+}
+
 type paymentMetadata struct {
-	Type        string  `json:"type"`
-	PlanID      string  `json:"planId"`
-	Credits     int     `json:"credits"`
-	CreditPrice float64 `json:"creditPrice"`
+	PlanSnapshot *planSnapshot `json:"planSnapshot,omitempty"`
+	Type         string        `json:"type"`
+	PlanID       string        `json:"planId"`
+	Credits      int           `json:"credits"`
+	CreditPrice  float64       `json:"creditPrice"`
 }
 
 func (s *Service) grantBusinessValue(ctx context.Context, tx *ent.Tx, record *ent.Payment, now time.Time) error {
@@ -32,7 +49,7 @@ func (s *Service) grantBusinessValue(ctx context.Context, tx *ent.Tx, record *en
 		}
 		return addCredits(ctx, tx, record.UserId, metadata.Credits, now)
 	case "subscription":
-		return activatePaidSubscription(ctx, tx, record, metadata.PlanID, now)
+		return activatePaidSubscription(ctx, tx, record, metadata, now)
 	default:
 		return nil
 	}
@@ -67,16 +84,27 @@ func (s *Service) settleFreeSubscription(ctx context.Context, userID, planID str
 	return CreatePaymentResult{Success: true, PaymentID: order.ID, OutTradeNo: tradeNo}, nil
 }
 
-func activatePaidSubscription(ctx context.Context, tx *ent.Tx, record *ent.Payment, planID string, now time.Time) error {
+func activatePaidSubscription(ctx context.Context, tx *ent.Tx, record *ent.Payment, metadata paymentMetadata, now time.Time) error {
+	planID := metadata.PlanID
 	if planID == "" {
 		return appRuntime.NewValidationError(appRuntime.FieldError{Field: "planId", Reason: "required"})
 	}
+	// Keep the original ID in the order even if the optional foreign key
+	// must be null because the catalog entry was deleted.
 	plan, err := tx.SubscriptionPlan.Get(ctx, planID)
-	if ent.IsNotFound(err) {
-		return fmt.Errorf("subscription plan %q: %w", planID, appRuntime.ErrNotFound)
-	}
-	if err != nil {
+	if err != nil && !ent.IsNotFound(err) {
 		return fmt.Errorf("load paid subscription plan: %w", err)
+	}
+	if snapshot := metadata.PlanSnapshot; snapshot != nil && record.Method != string(pay.PaymentMethodFree) {
+		if ent.IsNotFound(err) {
+			planID = ""
+		}
+		plan = &ent.SubscriptionPlan{
+			ID: planID, Title: snapshot.Title, TotalCredits: snapshot.TotalCredits, QpsLimit: snapshot.QPSLimit,
+			ValidityDuration: snapshot.ValidityDuration, ValidityUnit: snapshot.ValidityUnit,
+		}
+	} else if ent.IsNotFound(err) {
+		return fmt.Errorf("subscription plan %q: %w", planID, appRuntime.ErrNotFound)
 	}
 	if record.Method == string(pay.PaymentMethodFree) {
 		if !plan.IsActive || plan.Price != 0 {
@@ -112,4 +140,53 @@ func parseSettingFloat(values map[string]string, key string, fallback float64) f
 		return fallback
 	}
 	return value
+}
+
+// FreezePendingPlan preserves grants on orders created before snapshots were
+// introduced. Run in the same transaction as the catalog change. Leave other
+// metadata (including the payment gateway) untouched.
+func FreezePendingPlan(ctx context.Context, tx *ent.Tx, planID string) error {
+	orders, err := tx.Payment.Query().Where(
+		payment.StatusEQ(string(pay.PaymentStatePending)), payment.MetadataContains(planID),
+		payment.Not(payment.MetadataContains(`"planSnapshot"`)),
+	).Select(payment.FieldID, payment.FieldMetadata).All(ctx)
+	if err != nil {
+		return fmt.Errorf("list legacy subscription orders: %w", err)
+	}
+	if len(orders) == 0 {
+		return nil
+	}
+	plan, err := tx.SubscriptionPlan.Get(ctx, planID)
+	if ent.IsNotFound(err) {
+		return appRuntime.ErrNotFound
+	}
+	if err != nil {
+		return err
+	}
+	snapshot, err := json.Marshal(snapshotPlan(plan))
+	if err != nil {
+		return err
+	}
+	for _, order := range orders {
+		var meta paymentMetadata
+		if err := json.Unmarshal([]byte(order.Metadata), &meta); err != nil {
+			return fmt.Errorf("read order %s: %w", order.ID, err)
+		}
+		if meta.Type != "subscription" || meta.PlanID != planID || meta.PlanSnapshot != nil {
+			continue
+		}
+		var fields map[string]json.RawMessage
+		if err := json.Unmarshal([]byte(order.Metadata), &fields); err != nil {
+			return err
+		}
+		fields["planSnapshot"] = snapshot
+		data, err := json.Marshal(fields)
+		if err != nil {
+			return err
+		}
+		if err := tx.Payment.UpdateOneID(order.ID).SetMetadata(string(data)).Exec(ctx); err != nil {
+			return err
+		}
+	}
+	return nil
 }

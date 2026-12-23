@@ -11,6 +11,7 @@ import (
 	"github.com/shuTwT/nex-api/ent/apiusage"
 	"github.com/shuTwT/nex-api/ent/subscription"
 	"github.com/shuTwT/nex-api/ent/user"
+	"github.com/shuTwT/nex-api/internal/service/apierror"
 	"github.com/shuTwT/nex-api/internal/service/auth"
 	"github.com/shuTwT/nex-api/internal/service/credits"
 )
@@ -40,9 +41,12 @@ func (s *UserService) Create(ctx context.Context, request UserCreateRequest, met
 	if role == "" {
 		role = "user"
 	}
-	credits := request.Credits
-	if credits == 0 {
-		credits = 1000
+	credits := 1000
+	if request.Credits != nil {
+		if *request.Credits < 0 {
+			return UserView{}, ErrInvalidRequest
+		}
+		credits = *request.Credits
 	}
 	hash, err := auth.HashPassword(request.Password)
 	if err != nil {
@@ -105,12 +109,27 @@ func (s *UserService) Update(ctx context.Context, id string, request UserUpdateR
 		}
 		query.SetRole(*request.Role)
 	}
+	if (request.Credits == nil) != (request.ExpectedCredits == nil) {
+		return UserView{}, apierror.NewValidationError(apierror.FieldError{Field: "expectedCredits", Reason: "credits and expectedCredits must be provided together"})
+	}
 	if request.Credits != nil {
-		query.SetCredits(*request.Credits)
+		if *request.Credits < 0 {
+			return UserView{}, ErrInvalidRequest
+		}
+		query.Where(user.CreditsEQ(*request.ExpectedCredits)).SetCredits(*request.Credits)
 	}
 	updated, err := query.Save(ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {
+			if request.Credits != nil {
+				exists, lookupErr := s.client.User.Query().Where(user.ID(id)).Exist(ctx)
+				if lookupErr != nil {
+					return UserView{}, lookupErr
+				}
+				if exists {
+					return UserView{}, apierror.NewError(apierror.KindConflict, "credits_changed", "通用积分已变动，请刷新用户列表后重新调整", ErrConflict)
+				}
+			}
 			return UserView{}, fmt.Errorf("update user: %w", ErrNotFound)
 		}
 		if ent.IsConstraintError(err) {

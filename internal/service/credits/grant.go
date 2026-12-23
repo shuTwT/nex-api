@@ -34,9 +34,8 @@ func Grant(ctx context.Context, tx *ent.Tx, userID string, plan *ent.Subscriptio
 	if err != nil {
 		return nil, err
 	}
-	created, err := tx.Subscription.Create().
+	builder := tx.Subscription.Create().
 		SetUserId(userID).
-		SetPlanId(plan.ID).
 		SetPlanName(plan.Title).
 		SetCredits(plan.TotalCredits).
 		SetRemainingCredits(plan.TotalCredits).
@@ -47,8 +46,11 @@ func Grant(ctx context.Context, tx *ent.Tx, userID string, plan *ent.Subscriptio
 		SetEndDate(end).
 		SetIsActive(true).
 		SetCreatedAt(start).
-		SetUpdatedAt(start).
-		Save(ctx)
+		SetUpdatedAt(start)
+	if plan.ID != "" {
+		builder.SetPlanId(plan.ID)
+	}
+	created, err := builder.Save(ctx)
 	if err != nil {
 		if ent.IsConstraintError(err) {
 			return nil, fmt.Errorf("create subscription: %w", appRuntime.ErrConflict)

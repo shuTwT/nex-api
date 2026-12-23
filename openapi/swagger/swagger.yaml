@@ -1370,6 +1370,10 @@ definitions:
         type: integer
       email:
         type: string
+      expectedCredits:
+        description: Required with credits. Omit both fields when editing profile
+          data only.
+        type: integer
       role:
         type: string
       username:
@@ -5935,6 +5939,10 @@ paths:
             $ref: '#/definitions/main.SwaggerEnvelope'
         "403":
           description: Forbidden
+          schema:
+            $ref: '#/definitions/main.SwaggerEnvelope'
+        "409":
+          description: General credit balance changed
           schema:
             $ref: '#/definitions/main.SwaggerEnvelope'
         "500":

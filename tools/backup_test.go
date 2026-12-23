@@ -49,14 +49,19 @@ func TestBackupRestore(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	migratedDir := filepath.Join(root, "migrated")
+	if err := RestoreBackup(ctx, RestoreConfig{BackupDirectory: backupDir, Destination: migratedDir}); err != nil {
+		t.Fatal(err)
+	}
+	migratedDB := filepath.Join(migratedDir, databaseFilename)
 	if err := ApplyMigrations(ctx, MigrationConfig{
-		DatabasePath:  manifest.DatabasePath,
+		DatabasePath:  migratedDB,
 		MigrationsDir: migrationsDir(t),
 		Baseline:      "20260730160000",
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := VerifyDatabase(ctx, manifest.DatabasePath); err != nil {
+	if _, err := VerifyDatabase(ctx, migratedDB); err != nil {
 		t.Fatal(err)
 	}
 	rollbackDir := filepath.Join(root, "rollback")
@@ -68,6 +73,9 @@ func TestBackupRestore(t *testing.T) {
 	}
 
 	// Then
+	if got, err := fileSHA256(manifest.DatabasePath); err != nil || got != manifest.DatabaseSHA256 {
+		t.Fatalf("backup changed: %s, %v", got, err)
+	}
 	if manifest.RowCounts["User"] != 1 || len(manifest.RowCounts) != len(coreTables) {
 		t.Fatalf("unexpected manifest row counts: %#v", manifest.RowCounts)
 	}

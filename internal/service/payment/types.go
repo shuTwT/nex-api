@@ -12,7 +12,6 @@ type createPaymentInput struct {
 	Amount    float64
 	Currency  string
 	Method    pay.PaymentMethod
-	PlanID    string
 	Subject   string
 	ClientIP  string
 	NotifyURL string

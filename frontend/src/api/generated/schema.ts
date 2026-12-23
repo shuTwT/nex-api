@@ -2131,6 +2131,8 @@ export interface components {
         "model.UserUpdateReq": {
             credits?: number;
             email?: string;
+            /** @description Required with credits. Omit both fields when editing profile data only. */
+            expectedCredits?: number;
             role?: string;
             username?: string;
         };
@@ -8422,6 +8424,15 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["main.SwaggerEnvelope"];
+                };
+            };
+            /** @description General credit balance changed */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

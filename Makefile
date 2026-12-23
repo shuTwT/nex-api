@@ -16,8 +16,9 @@ doctor:
 	node_version="$$(node --version)"; \
 	node_version="$${node_version#v}"; \
 	node_major="$${node_version%%.*}"; \
-	if [ "$$node_major" -lt 22 ]; then \
-		printf 'Node 22+ is required; found v%s\n' "$$node_version"; \
+	node_minor="$${node_version#*.}"; \
+	if [ "$$node_major" -lt 22 ] || { [ "$$node_major" -eq 22 ] && [ "$${node_minor%%.*}" -lt 6 ]; }; then \
+		printf 'Node 22.6+ is required; found v%s\n' "$$node_version"; \
 		exit 1; \
 	fi; \
 	printf 'Node: v%s\n' "$$node_version"; \
@@ -79,6 +80,7 @@ frontend-build:
 test:
 	go test -race -shuffle=on -count=1 ./...
 	npm --prefix frontend run typecheck
+	$(NPM) --prefix frontend test
 
 clean:
 	rm -rf bin

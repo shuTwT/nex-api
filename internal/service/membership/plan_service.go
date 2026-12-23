@@ -9,6 +9,7 @@ import (
 	"github.com/shuTwT/nex-api/ent"
 	"github.com/shuTwT/nex-api/ent/subscriptionplan"
 	appRuntime "github.com/shuTwT/nex-api/internal/service/apierror"
+	"github.com/shuTwT/nex-api/internal/service/payment"
 )
 
 type PlanCreateInput struct {
@@ -169,6 +170,9 @@ func (s *PlanService) Update(ctx context.Context, actorID, id string, input Plan
 	now := s.clock.Now().UTC()
 	var plan *ent.SubscriptionPlan
 	err := runTransaction(ctx, s.client, func(tx *ent.Tx) error {
+		if err := payment.FreezePendingPlan(ctx, tx, id); err != nil {
+			return err
+		}
 		builder := tx.SubscriptionPlan.UpdateOneID(id).SetUpdatedAt(now)
 		if input.Title != nil {
 			builder.SetTitle(strings.TrimSpace(*input.Title))
@@ -223,6 +227,9 @@ func (s *PlanService) Delete(ctx context.Context, actorID, id string) error {
 	}
 	now := s.clock.Now().UTC()
 	return runTransaction(ctx, s.client, func(tx *ent.Tx) error {
+		if err := payment.FreezePendingPlan(ctx, tx, id); err != nil {
+			return err
+		}
 		deleted, err := tx.SubscriptionPlan.Delete().Where(subscriptionplan.ID(id)).Exec(ctx)
 		if err != nil {
 			return wrapPlanWriteError("delete subscription plan", err)

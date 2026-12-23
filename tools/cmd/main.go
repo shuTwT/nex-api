@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"syscall"
 
@@ -74,7 +75,7 @@ func runMigrate(ctx context.Context, args []string, output, errorsOutput io.Writ
 	flags.SetOutput(errorsOutput)
 	database := flags.String("database", "", "isolated SQLite file path or DATABASE_URL")
 	migrations := flags.String("migrations", defaultMigrationsDirectory(), "Atlas migration directory")
-	baseline := flags.String("baseline", "20260730160000", "Atlas baseline version for the legacy schema")
+	baseline := flags.String("baseline", tools.LegacyBaseline, "Atlas baseline version for the legacy schema")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
@@ -134,8 +135,9 @@ func runPipeline(ctx context.Context, args []string, output, errorsOutput io.Wri
 	uploads := flags.String("uploads", "data/upload", "upload directory")
 	backup := flags.String("backup", "backup", "new backup directory")
 	rollback := flags.String("rollback", "rollback", "new rollback directory")
+	migrated := flags.String("migrated", "", "new migration directory (default: <backup>-migrated)")
 	migrations := flags.String("migrations", defaultMigrationsDirectory(), "Atlas migration directory")
-	baseline := flags.String("baseline", "20260730160000", "Atlas baseline version for the legacy schema")
+	baseline := flags.String("baseline", tools.LegacyBaseline, "Atlas baseline version for the legacy schema")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
@@ -151,14 +153,21 @@ func runPipeline(ctx context.Context, args []string, output, errorsOutput io.Wri
 	if err != nil {
 		return err
 	}
-	migrationConfig := tools.MigrationConfig{DatabasePath: manifest.DatabasePath, MigrationsDir: *migrations, Baseline: *baseline}
+	if *migrated == "" {
+		*migrated = filepath.Clean(*backup) + "-migrated"
+	}
+	if err := tools.RestoreBackup(ctx, tools.RestoreConfig{BackupDirectory: *backup, Destination: *migrated}); err != nil {
+		return fmt.Errorf("stage migration: %w", err)
+	}
+	migratedDB := filepath.Join(*migrated, "database.sqlite")
+	migrationConfig := tools.MigrationConfig{DatabasePath: migratedDB, MigrationsDir: *migrations, Baseline: *baseline}
 	if err := tools.ApplyMigrations(ctx, migrationConfig); err != nil {
 		return err
 	}
 	if err := tools.VerifyMigrations(ctx, migrationConfig); err != nil {
 		return err
 	}
-	integrity, err := tools.VerifyDatabase(ctx, manifest.DatabasePath)
+	integrity, err := tools.VerifyDatabase(ctx, migratedDB)
 	if err != nil {
 		return err
 	}
@@ -169,13 +178,18 @@ func runPipeline(ctx context.Context, args []string, output, errorsOutput io.Wri
 	if err != nil {
 		return fmt.Errorf("verify rollback: %w", err)
 	}
+	if !reflect.DeepEqual(rollbackIntegrity, manifest.IntegrityReport) {
+		return errors.New("rollback does not match the original backup")
+	}
 	return writeJSON(output, struct {
 		Backup            tools.BackupManifest  `json:"backup"`
+		MigratedDatabase  string                `json:"migratedDatabase"`
 		MigratedIntegrity tools.IntegrityReport `json:"migratedIntegrity"`
 		RollbackIntegrity tools.IntegrityReport `json:"rollbackIntegrity"`
 		RollbackDirectory string                `json:"rollbackDirectory"`
 	}{
 		Backup:            manifest,
+		MigratedDatabase:  migratedDB,
 		MigratedIntegrity: integrity,
 		RollbackIntegrity: rollbackIntegrity,
 		RollbackDirectory: filepath.Clean(*rollback),

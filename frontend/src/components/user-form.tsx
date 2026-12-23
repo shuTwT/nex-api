@@ -39,8 +39,13 @@ export function UserForm({ user, onClose, onSuccess, formId }: UserFormProps) {
       email: values.email,
       username: values.username,
       role: values.role,
-      credits: values.credits ?? 1000,
     };
+    if (!user) {
+      body.credits = values.credits ?? 1000;
+    } else if (values.credits !== undefined && values.credits !== user.credits) {
+      body.credits = values.credits;
+      body.expectedCredits = user.credits;
+    }
     if (!isEdit) body.password = values.password ?? "";
 
     try {
@@ -135,6 +140,7 @@ export function UserForm({ user, onClose, onSuccess, formId }: UserFormProps) {
             <Input
               id="user-credits"
               name="credits"
+              required
               defaultValue={user?.credits ?? 1000}
               type="number"
               min={0}

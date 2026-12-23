@@ -16,6 +16,7 @@ import (
 
 	"github.com/shuTwT/nex-api/ent"
 	"github.com/shuTwT/nex-api/internal/infra/config"
+	"github.com/shuTwT/nex-api/internal/infra/database/dbversion"
 )
 
 // Open 打开数据库并返回 Ent client。
@@ -76,6 +77,10 @@ func openSQLite(ctx context.Context, cfg config.Database, dsn string, logger *sl
 		if err := client.Schema.Create(ctx); err != nil {
 			_ = client.Close()
 			return nil, fmt.Errorf("create sqlite schema: %w", err)
+		}
+		if err := dbversion.StampNew(ctx, db); err != nil {
+			_ = client.Close()
+			return nil, fmt.Errorf("stamp sqlite schema: %w", err)
 		}
 		logger.Info("created database schema for new sqlite database")
 	} else {

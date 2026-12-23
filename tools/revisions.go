@@ -19,25 +19,6 @@ func (s *revisionStore) Ident() *migrate.TableIdent {
 	return &migrate.TableIdent{Name: "atlas_schema_revisions"}
 }
 
-func (s *revisionStore) ensure(ctx context.Context) error {
-	_, err := s.db.ExecContext(ctx, `
-		CREATE TABLE IF NOT EXISTS "atlas_schema_revisions" (
-			version TEXT NOT NULL PRIMARY KEY,
-			description TEXT NOT NULL DEFAULT '',
-			type INTEGER NOT NULL DEFAULT 2,
-			applied INTEGER NOT NULL DEFAULT 0,
-			total INTEGER NOT NULL DEFAULT 0,
-			executed_at DATETIME NOT NULL,
-			execution_time INTEGER NOT NULL DEFAULT 0,
-			error TEXT NOT NULL DEFAULT '',
-			error_stmt TEXT NOT NULL DEFAULT '',
-			hash TEXT NOT NULL DEFAULT '',
-			partial_hashes TEXT NOT NULL DEFAULT '',
-			operator_version TEXT NOT NULL DEFAULT ''
-		)`)
-	return err
-}
-
 func (s *revisionStore) ReadRevisions(ctx context.Context) ([]*migrate.Revision, error) {
 	rows, err := s.db.QueryContext(ctx, revisionSelect+" ORDER BY version")
 	if err != nil {

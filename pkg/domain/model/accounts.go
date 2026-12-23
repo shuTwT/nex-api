@@ -8,13 +8,15 @@ type UserCreateReq struct {
 	Username string `json:"username"`
 	Password string `json:"password"`
 	Role     string `json:"role"`
-	Credits  int    `json:"credits"`
+	Credits  *int   `json:"credits"`
 }
 type UserUpdateReq struct {
-	Email    *string `json:"email"`
-	Username *string `json:"username"`
-	Role     *string `json:"role"`
-	Credits  *int    `json:"credits"`
+	// Required with credits. Omit both fields when editing profile data only.
+	ExpectedCredits *int    `json:"expectedCredits"`
+	Email           *string `json:"email"`
+	Username        *string `json:"username"`
+	Role            *string `json:"role"`
+	Credits         *int    `json:"credits"`
 }
 type SubscriptionDTO struct {
 	RemainingCredits int       `json:"remainingCredits" validate:"required"`

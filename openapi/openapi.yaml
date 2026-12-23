@@ -5260,6 +5260,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/main.SwaggerEnvelope"
+        "409":
+          description: General credit balance changed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/main.SwaggerEnvelope"
         "500":
           description: Internal Server Error
           content:
@@ -6935,6 +6941,10 @@ components:
           type: integer
         email:
           type: string
+        expectedCredits:
+          description: Required with credits. Omit both fields when editing profile data
+            only.
+          type: integer
         role:
           type: string
         username:
