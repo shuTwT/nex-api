@@ -19,6 +19,13 @@ func (s *Service) ExpirePendingPayments(ctx context.Context) (int, error) {
 	const batch = 100
 	var last string
 	var failures []error
+	// Keep speculative queries bounded and behind confirmed notifications and expirations.
+	closed, err := s.client.Payment.Query().Where(dbPayment.MethodIn("alipay", "wechat"), dbPayment.StatusIn("failed", "cancelled", "expired"), dbPayment.ConfirmationIdIsNil(),
+		dbPayment.UpdatedAtGTE(now.Add(-72*time.Hour)), dbPayment.RecoveryAttemptsLT(len(recoveryDelays)), dbPayment.RecoveryNextGTE(0), dbPayment.RecoveryNextLTE(now.Unix())).
+		Order(dbPayment.ByRecoveryNext(), dbPayment.ByUpdatedAt(), dbPayment.ByID()).Limit(batch).All(ctx)
+	if err != nil {
+		return 0, err
+	}
 	expired := 0
 	for {
 		items, err := s.client.Payment.Query().Where(dbPayment.IDGT(last), dbPayment.Or(
@@ -53,9 +60,18 @@ func (s *Service) ExpirePendingPayments(ctx context.Context) (int, error) {
 			}
 		}
 		if len(items) < batch {
-			return expired, errors.Join(failures...)
+			break
 		}
 	}
+	for _, item := range closed {
+		if ctx.Err() != nil {
+			return expired, errors.Join(append(failures, ctx.Err())...)
+		}
+		if err := s.recheckClosed(ctx, item, now); err != nil {
+			failures = append(failures, fmt.Errorf("recheck %s: %w", item.OutTradeNo, err))
+		}
+	}
+	return expired, errors.Join(failures...)
 }
 
 // Manual cancellations and expiry share the same provider checks. On an
@@ -85,4 +101,50 @@ func (s *Service) closeOrder(ctx context.Context, item *ent.Payment, target pay.
 		return nil, fmt.Errorf("close provider order: %w", err)
 	}
 	return s.applyCallback(ctx, method, pay.ProviderCallback{OutTradeNo: item.OutTradeNo, Status: target, CallbackKey: item.Method + ":" + string(target) + ":" + item.OutTradeNo})
+}
+
+// Closed orders can miss a success notification entirely. Keep the original
+// closure timestamp so retries never extend the lookback window.
+var recoveryDelays = [...]time.Duration{time.Hour, 5 * time.Hour, 18 * time.Hour, 0}
+
+func (s *Service) recheckClosed(ctx context.Context, item *ent.Payment, now time.Time) error {
+	attempt := item.RecoveryAttempts
+	if attempt < 0 || attempt >= len(recoveryDelays) || item.UpdatedAt.Before(now.Add(-72*time.Hour)) {
+		return nil
+	}
+	provider, err := s.orderProvider(ctx, item)
+	result := "query_error"
+	if err == nil {
+		var status pay.ProviderStatus
+		status, err = provider.Query(ctx, item.OutTradeNo)
+		if err == nil {
+			if status.Status == pay.PaymentStatePaid {
+				_, err = s.applyQueryResult(ctx, provider, item, nil, status)
+				if err == nil {
+					return nil
+				}
+				result = "settlement_error"
+			} else if status.Status == pay.PaymentStateCancelled || status.Status == pay.PaymentStateFailed || status.Status == pay.PaymentStatePending {
+				result = string(status.Status)
+			} else {
+				err = pay.ErrInvalidTransition
+			}
+		}
+	}
+	next := now.Add(recoveryDelays[attempt]).Unix()
+	if attempt+1 == len(recoveryDelays) || next > item.UpdatedAt.Add(72*time.Hour).Unix() {
+		next = -1
+		if err != nil || result == "pending" {
+			result = "review:" + result
+		}
+	}
+	// Do not overwrite a concurrent settlement, notification or another worker's retry.
+	update := s.client.Payment.Update().Where(dbPayment.ID(item.ID), dbPayment.Status(item.Status), dbPayment.ConfirmationIdIsNil(), dbPayment.RecoveryAttempts(attempt)).
+		SetRecoveryAttempts(attempt + 1).SetRecoveryNext(next).SetRecoveryResult(result).SetUpdatedAt(item.UpdatedAt)
+
+	n, saveErr := update.Save(ctx)
+	if n > 0 && next < 0 && result == "review:pending" {
+		err = errors.New("provider still pending after final check, manual review required")
+	}
+	return errors.Join(err, saveErr)
 }

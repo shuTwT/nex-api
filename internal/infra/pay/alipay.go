@@ -63,9 +63,15 @@ func (p *AlipayProvider) VerifyCallback(_ context.Context, request ProviderCallb
 	if err != nil {
 		return ProviderCallback{}, fmt.Errorf("parse alipay amount: %w", err)
 	}
-	status := PaymentStateFailed
-	if firstHeader(request.Form, "trade_status") == "TRADE_SUCCESS" || firstHeader(request.Form, "trade_status") == "TRADE_FINISHED" {
+	status := PaymentStatePending
+	switch firstHeader(request.Form, "trade_status") {
+	case "TRADE_SUCCESS", "TRADE_FINISHED":
 		status = PaymentStatePaid
+	case "TRADE_CLOSED":
+		status = PaymentStateCancelled
+	case "WAIT_BUYER_PAY":
+	default:
+		return ProviderCallback{}, fmt.Errorf("unknown alipay notification status: %w", ErrInvalidTransition)
 	}
 	paidAt, _ := time.Parse("2006-01-02 15:04:05", firstHeader(request.Form, "gmt_payment"))
 	transactionID := firstHeader(request.Form, "trade_no")

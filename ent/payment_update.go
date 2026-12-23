@@ -78,6 +78,62 @@ func (_u *PaymentUpdate) ClearConfirmationId() *PaymentUpdate {
 	return _u
 }
 
+// SetRecoveryAttempts sets the "recoveryAttempts" field.
+func (_u *PaymentUpdate) SetRecoveryAttempts(v int) *PaymentUpdate {
+	_u.mutation.ResetRecoveryAttempts()
+	_u.mutation.SetRecoveryAttempts(v)
+	return _u
+}
+
+// SetNillableRecoveryAttempts sets the "recoveryAttempts" field if the given value is not nil.
+func (_u *PaymentUpdate) SetNillableRecoveryAttempts(v *int) *PaymentUpdate {
+	if v != nil {
+		_u.SetRecoveryAttempts(*v)
+	}
+	return _u
+}
+
+// AddRecoveryAttempts adds value to the "recoveryAttempts" field.
+func (_u *PaymentUpdate) AddRecoveryAttempts(v int) *PaymentUpdate {
+	_u.mutation.AddRecoveryAttempts(v)
+	return _u
+}
+
+// SetRecoveryNext sets the "recoveryNext" field.
+func (_u *PaymentUpdate) SetRecoveryNext(v int64) *PaymentUpdate {
+	_u.mutation.ResetRecoveryNext()
+	_u.mutation.SetRecoveryNext(v)
+	return _u
+}
+
+// SetNillableRecoveryNext sets the "recoveryNext" field if the given value is not nil.
+func (_u *PaymentUpdate) SetNillableRecoveryNext(v *int64) *PaymentUpdate {
+	if v != nil {
+		_u.SetRecoveryNext(*v)
+	}
+	return _u
+}
+
+// AddRecoveryNext adds value to the "recoveryNext" field.
+func (_u *PaymentUpdate) AddRecoveryNext(v int64) *PaymentUpdate {
+	_u.mutation.AddRecoveryNext(v)
+	return _u
+}
+
+// SetRecoveryResult sets the "recoveryResult" field.
+func (_u *PaymentUpdate) SetRecoveryResult(v string) *PaymentUpdate {
+	_u.mutation.SetRecoveryResult(v)
+	return _u
+}
+
+// SetNillableRecoveryResult sets the "recoveryResult" field if the given value is not nil.
+func (_u *PaymentUpdate) SetNillableRecoveryResult(v *string) *PaymentUpdate {
+	if v != nil {
+		_u.SetRecoveryResult(*v)
+	}
+	return _u
+}
+
 // SetTransactionId sets the "transactionId" field.
 func (_u *PaymentUpdate) SetTransactionId(v string) *PaymentUpdate {
 	_u.mutation.SetTransactionId(v)
@@ -494,6 +550,21 @@ func (_u *PaymentUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.ConfirmationIdCleared() {
 		_spec.ClearField(payment.FieldConfirmationId, field.TypeString)
 	}
+	if value, ok := _u.mutation.RecoveryAttempts(); ok {
+		_spec.SetField(payment.FieldRecoveryAttempts, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedRecoveryAttempts(); ok {
+		_spec.AddField(payment.FieldRecoveryAttempts, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.RecoveryNext(); ok {
+		_spec.SetField(payment.FieldRecoveryNext, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedRecoveryNext(); ok {
+		_spec.AddField(payment.FieldRecoveryNext, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.RecoveryResult(); ok {
+		_spec.SetField(payment.FieldRecoveryResult, field.TypeString, value)
+	}
 	if value, ok := _u.mutation.TransactionId(); ok {
 		_spec.SetField(payment.FieldTransactionId, field.TypeString, value)
 	}
@@ -704,6 +775,62 @@ func (_u *PaymentUpdateOne) SetNillableConfirmationId(v *string) *PaymentUpdateO
 // ClearConfirmationId clears the value of the "confirmationId" field.
 func (_u *PaymentUpdateOne) ClearConfirmationId() *PaymentUpdateOne {
 	_u.mutation.ClearConfirmationId()
+	return _u
+}
+
+// SetRecoveryAttempts sets the "recoveryAttempts" field.
+func (_u *PaymentUpdateOne) SetRecoveryAttempts(v int) *PaymentUpdateOne {
+	_u.mutation.ResetRecoveryAttempts()
+	_u.mutation.SetRecoveryAttempts(v)
+	return _u
+}
+
+// SetNillableRecoveryAttempts sets the "recoveryAttempts" field if the given value is not nil.
+func (_u *PaymentUpdateOne) SetNillableRecoveryAttempts(v *int) *PaymentUpdateOne {
+	if v != nil {
+		_u.SetRecoveryAttempts(*v)
+	}
+	return _u
+}
+
+// AddRecoveryAttempts adds value to the "recoveryAttempts" field.
+func (_u *PaymentUpdateOne) AddRecoveryAttempts(v int) *PaymentUpdateOne {
+	_u.mutation.AddRecoveryAttempts(v)
+	return _u
+}
+
+// SetRecoveryNext sets the "recoveryNext" field.
+func (_u *PaymentUpdateOne) SetRecoveryNext(v int64) *PaymentUpdateOne {
+	_u.mutation.ResetRecoveryNext()
+	_u.mutation.SetRecoveryNext(v)
+	return _u
+}
+
+// SetNillableRecoveryNext sets the "recoveryNext" field if the given value is not nil.
+func (_u *PaymentUpdateOne) SetNillableRecoveryNext(v *int64) *PaymentUpdateOne {
+	if v != nil {
+		_u.SetRecoveryNext(*v)
+	}
+	return _u
+}
+
+// AddRecoveryNext adds value to the "recoveryNext" field.
+func (_u *PaymentUpdateOne) AddRecoveryNext(v int64) *PaymentUpdateOne {
+	_u.mutation.AddRecoveryNext(v)
+	return _u
+}
+
+// SetRecoveryResult sets the "recoveryResult" field.
+func (_u *PaymentUpdateOne) SetRecoveryResult(v string) *PaymentUpdateOne {
+	_u.mutation.SetRecoveryResult(v)
+	return _u
+}
+
+// SetNillableRecoveryResult sets the "recoveryResult" field if the given value is not nil.
+func (_u *PaymentUpdateOne) SetNillableRecoveryResult(v *string) *PaymentUpdateOne {
+	if v != nil {
+		_u.SetRecoveryResult(*v)
+	}
 	return _u
 }
 
@@ -1152,6 +1279,21 @@ func (_u *PaymentUpdateOne) sqlSave(ctx context.Context) (_node *Payment, err er
 	}
 	if _u.mutation.ConfirmationIdCleared() {
 		_spec.ClearField(payment.FieldConfirmationId, field.TypeString)
+	}
+	if value, ok := _u.mutation.RecoveryAttempts(); ok {
+		_spec.SetField(payment.FieldRecoveryAttempts, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedRecoveryAttempts(); ok {
+		_spec.AddField(payment.FieldRecoveryAttempts, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.RecoveryNext(); ok {
+		_spec.SetField(payment.FieldRecoveryNext, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedRecoveryNext(); ok {
+		_spec.AddField(payment.FieldRecoveryNext, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.RecoveryResult(); ok {
+		_spec.SetField(payment.FieldRecoveryResult, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.TransactionId(); ok {
 		_spec.SetField(payment.FieldTransactionId, field.TypeString, value)

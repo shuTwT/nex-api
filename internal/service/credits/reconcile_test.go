@@ -64,3 +64,74 @@ func TestCreditReconciliation(t *testing.T) {
 		t.Fatal("audit changed balance")
 	}
 }
+
+func TestReconcilePlanTermsAndScheduledExpiry(t *testing.T) {
+	ctx := t.Context()
+	db := enttest.Open(t, "sqlite3", "file:"+t.TempDir()+"/terms.db?_fk=1")
+	defer db.Close()
+	u := db.User.Create().SetEmail("user@example.org").SetUsername("test").SetPassword("unused").SetCredits(0).SaveX(ctx)
+	start := time.Date(2026, 1, 31, 12, 0, 0, 123456789, time.UTC)
+	o := db.Payment.Create().SetUserId(u.ID).SetStatus("paid").SetMethod("mock").SetAmount(10).SetOutTradeNo("order").SetMetadata(`{"type":"subscription","planSnapshot":{"title":"A","totalCredits":25,"qpsLimit":2,"validityDuration":1,"validityUnit":"month"}}`).SaveX(ctx)
+	tx, err := db.Tx(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan := tx.SubscriptionPlan.Create().SetTitle("A").SetQpsLimit(2).SetTotalCredits(25).SetPrice(10).SetValidityDuration(1).SetValidityUnit("month").SaveX(ctx)
+	sub, err := credits.Grant(ctx, tx, u.ID, plan, 10, start, &o.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	now := start.Add(time.Hour)
+	for _, at := range []time.Time{now, sub.EndDate} {
+		if err := credits.Reconcile(ctx, db, at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	db.CreditLedger.UpdateOneID("expiry:" + sub.ID).SetAtMicros(sub.EndDate.UnixMilli() * 1000).ExecX(ctx)
+	if err := credits.Reconcile(ctx, db, now); err != nil {
+		t.Fatal(err)
+	}
+	db.CreditLedger.UpdateOneID("expiry:" + sub.ID).SetAtMicros(start.UnixMicro()).ExecX(ctx)
+	db.Payment.UpdateOneID(o.ID).SetMetadata(`{"type":"subscription","planSnapshot":{"title":"B","totalCredits":50,"qpsLimit":8,"validityDuration":2,"validityUnit":"month"}}`).ExecX(ctx)
+	err = credits.Reconcile(ctx, db, now)
+	for _, kind := range []string{"expiry-time", "visible", "plan-credits", "plan-qps", "plan-name", "plan-end"} {
+		if err == nil || !strings.Contains(err.Error(), kind) {
+			t.Fatal(kind, err)
+		}
+	}
+}
+
+func TestReconcileRefundAfterExpiry(t *testing.T) {
+	ctx := t.Context()
+	db := enttest.Open(t, "sqlite3", "file:"+t.TempDir()+"/late.db?_fk=1")
+	defer db.Close()
+	u := db.User.Create().SetEmail("late@example.org").SetUsername("late").SetPassword("unused").SetCredits(0).SaveX(ctx)
+	cat := db.ApiCategory.Create().SetName("Tools").SetDescription("").SaveX(ctx)
+	api := db.Api.Create().SetName("Test").SetAlias("test").SetCategory(cat).SetMethod("GET").SetDescription("").SetEndpoint("/test").SaveX(ctx)
+	start := time.Now().UTC().Add(-48 * time.Hour)
+	tx, err := db.Tx(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan := tx.SubscriptionPlan.Create().SetTitle("expired").SetTotalCredits(10).SetPrice(1).SetValidityDuration(1).SetValidityUnit("day").SaveX(ctx)
+	if _, err = credits.Grant(ctx, tx, u.ID, plan, 1, start, nil); err != nil {
+		t.Fatal(err)
+	}
+	usage := tx.ApiUsage.Create().SetUserId(u.ID).SetApiId(api.ID).SetStatus("reserved").SetCredits(4).SetCreatedAt(start.Add(time.Hour)).SaveX(ctx)
+	if err = credits.Reserve(ctx, tx, usage, usage.CreatedAt); err != nil {
+		t.Fatal(err)
+	}
+	tx.ApiUsage.UpdateOneID(usage.ID).SetStatus("failed").ExecX(ctx)
+	if err = credits.Refund(ctx, tx, usage.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err = tx.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	if err = credits.Reconcile(ctx, db, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+}

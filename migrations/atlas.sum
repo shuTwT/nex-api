@@ -1,4 +1,4 @@
-h1:yd2w3wjamdKId0EJYvhMBCSOJBdRpaD0M41ZoWDCXks=
+h1:MUw1EE0YdRD5NEE9u9w6xR30zgWB4NXkZEURilSVUSg=
 20260730160000_legacy_baseline.sql h1:Z9UJ97CRj2OTuTDkqTjh27e8HVTnQn0uJS1Nh2iSnR4=
 20260730160001_add_web_session.sql h1:7J5XIYtZOIECmxZc9cqHGGdmq1gR7AgpLXnNoBtT2f4=
 20260731090000_add_payment_callback_idempotency.sql h1:+Wb1KPQyEzllNLg+MKg0viM8I+zukAj68uJ2B4AfrJ0=
@@ -15,3 +15,4 @@ h1:yd2w3wjamdKId0EJYvhMBCSOJBdRpaD0M41ZoWDCXks=
 20261223080000_credit_ledger.sql h1:MP7tbbwjTcRqSGKcr4/d67AMjQaOv/XlGOK3PnBBQqE=
 20261223090000_epay_v2.sql h1:FusAI2XNOomLR2hziRRkemhapZaI4phE8dabJkQ1F/U=
 20261223100000_order_snapshots.sql h1:CWpcfMlVDbh1yDhl6ySddhxymbD29NNeQzCgIzb10YQ=
+20261224010000_payment_recovery.sql h1:P8a68A5SdAX7C4rEQvRtZsL8Te9IokHrA6Hdek40pOA=

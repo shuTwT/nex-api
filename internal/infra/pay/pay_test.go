@@ -82,6 +82,21 @@ func TestVerifyAlipaySignatureAcceptsSignedPayloadAndRejectsMutation(t *testing.
 	if err := VerifyAlipaySignature(values, string(publicKey)); err != nil {
 		t.Fatal(err)
 	}
+	provider := NewAlipayProvider(AlipayConfiguration{AlipayPublicKey: string(publicKey)}, nil)
+	for state, want := range map[string]PaymentState{"WAIT_BUYER_PAY": PaymentStatePending, "TRADE_CLOSED": PaymentStateCancelled, "UNKNOWN": "", "TRADE_FINISHED": PaymentStatePaid} {
+		values.Set("trade_status", state)
+		sig, err := signAlipayValues(values, key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		values.Set("sign", sig)
+		got, err := provider.VerifyCallback(t.Context(), ProviderCallbackRequest{Form: values})
+		if (err != nil) != (want == "") || got.Status != want {
+			t.Fatal(state, got.Status, err)
+		}
+	}
+	values.Set("trade_status", "TRADE_SUCCESS")
+	values.Set("sign", signature)
 	values.Set("total_amount", "11.00")
 	if err := VerifyAlipaySignature(values, string(publicKey)); err == nil {
 		t.Fatal("expected mutated payload to be rejected")

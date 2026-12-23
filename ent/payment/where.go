@@ -80,6 +80,21 @@ func ConfirmationId(v string) predicate.Payment {
 	return predicate.Payment(sql.FieldEQ(FieldConfirmationId, v))
 }
 
+// RecoveryAttempts applies equality check predicate on the "recoveryAttempts" field. It's identical to RecoveryAttemptsEQ.
+func RecoveryAttempts(v int) predicate.Payment {
+	return predicate.Payment(sql.FieldEQ(FieldRecoveryAttempts, v))
+}
+
+// RecoveryNext applies equality check predicate on the "recoveryNext" field. It's identical to RecoveryNextEQ.
+func RecoveryNext(v int64) predicate.Payment {
+	return predicate.Payment(sql.FieldEQ(FieldRecoveryNext, v))
+}
+
+// RecoveryResult applies equality check predicate on the "recoveryResult" field. It's identical to RecoveryResultEQ.
+func RecoveryResult(v string) predicate.Payment {
+	return predicate.Payment(sql.FieldEQ(FieldRecoveryResult, v))
+}
+
 // TransactionId applies equality check predicate on the "transactionId" field. It's identical to TransactionIdEQ.
 func TransactionId(v string) predicate.Payment {
 	return predicate.Payment(sql.FieldEQ(FieldTransactionId, v))
@@ -368,6 +383,151 @@ func ConfirmationIdEqualFold(v string) predicate.Payment {
 // ConfirmationIdContainsFold applies the ContainsFold predicate on the "confirmationId" field.
 func ConfirmationIdContainsFold(v string) predicate.Payment {
 	return predicate.Payment(sql.FieldContainsFold(FieldConfirmationId, v))
+}
+
+// RecoveryAttemptsEQ applies the EQ predicate on the "recoveryAttempts" field.
+func RecoveryAttemptsEQ(v int) predicate.Payment {
+	return predicate.Payment(sql.FieldEQ(FieldRecoveryAttempts, v))
+}
+
+// RecoveryAttemptsNEQ applies the NEQ predicate on the "recoveryAttempts" field.
+func RecoveryAttemptsNEQ(v int) predicate.Payment {
+	return predicate.Payment(sql.FieldNEQ(FieldRecoveryAttempts, v))
+}
+
+// RecoveryAttemptsIn applies the In predicate on the "recoveryAttempts" field.
+func RecoveryAttemptsIn(vs ...int) predicate.Payment {
+	return predicate.Payment(sql.FieldIn(FieldRecoveryAttempts, vs...))
+}
+
+// RecoveryAttemptsNotIn applies the NotIn predicate on the "recoveryAttempts" field.
+func RecoveryAttemptsNotIn(vs ...int) predicate.Payment {
+	return predicate.Payment(sql.FieldNotIn(FieldRecoveryAttempts, vs...))
+}
+
+// RecoveryAttemptsGT applies the GT predicate on the "recoveryAttempts" field.
+func RecoveryAttemptsGT(v int) predicate.Payment {
+	return predicate.Payment(sql.FieldGT(FieldRecoveryAttempts, v))
+}
+
+// RecoveryAttemptsGTE applies the GTE predicate on the "recoveryAttempts" field.
+func RecoveryAttemptsGTE(v int) predicate.Payment {
+	return predicate.Payment(sql.FieldGTE(FieldRecoveryAttempts, v))
+}
+
+// RecoveryAttemptsLT applies the LT predicate on the "recoveryAttempts" field.
+func RecoveryAttemptsLT(v int) predicate.Payment {
+	return predicate.Payment(sql.FieldLT(FieldRecoveryAttempts, v))
+}
+
+// RecoveryAttemptsLTE applies the LTE predicate on the "recoveryAttempts" field.
+func RecoveryAttemptsLTE(v int) predicate.Payment {
+	return predicate.Payment(sql.FieldLTE(FieldRecoveryAttempts, v))
+}
+
+// RecoveryNextEQ applies the EQ predicate on the "recoveryNext" field.
+func RecoveryNextEQ(v int64) predicate.Payment {
+	return predicate.Payment(sql.FieldEQ(FieldRecoveryNext, v))
+}
+
+// RecoveryNextNEQ applies the NEQ predicate on the "recoveryNext" field.
+func RecoveryNextNEQ(v int64) predicate.Payment {
+	return predicate.Payment(sql.FieldNEQ(FieldRecoveryNext, v))
+}
+
+// RecoveryNextIn applies the In predicate on the "recoveryNext" field.
+func RecoveryNextIn(vs ...int64) predicate.Payment {
+	return predicate.Payment(sql.FieldIn(FieldRecoveryNext, vs...))
+}
+
+// RecoveryNextNotIn applies the NotIn predicate on the "recoveryNext" field.
+func RecoveryNextNotIn(vs ...int64) predicate.Payment {
+	return predicate.Payment(sql.FieldNotIn(FieldRecoveryNext, vs...))
+}
+
+// RecoveryNextGT applies the GT predicate on the "recoveryNext" field.
+func RecoveryNextGT(v int64) predicate.Payment {
+	return predicate.Payment(sql.FieldGT(FieldRecoveryNext, v))
+}
+
+// RecoveryNextGTE applies the GTE predicate on the "recoveryNext" field.
+func RecoveryNextGTE(v int64) predicate.Payment {
+	return predicate.Payment(sql.FieldGTE(FieldRecoveryNext, v))
+}
+
+// RecoveryNextLT applies the LT predicate on the "recoveryNext" field.
+func RecoveryNextLT(v int64) predicate.Payment {
+	return predicate.Payment(sql.FieldLT(FieldRecoveryNext, v))
+}
+
+// RecoveryNextLTE applies the LTE predicate on the "recoveryNext" field.
+func RecoveryNextLTE(v int64) predicate.Payment {
+	return predicate.Payment(sql.FieldLTE(FieldRecoveryNext, v))
+}
+
+// RecoveryResultEQ applies the EQ predicate on the "recoveryResult" field.
+func RecoveryResultEQ(v string) predicate.Payment {
+	return predicate.Payment(sql.FieldEQ(FieldRecoveryResult, v))
+}
+
+// RecoveryResultNEQ applies the NEQ predicate on the "recoveryResult" field.
+func RecoveryResultNEQ(v string) predicate.Payment {
+	return predicate.Payment(sql.FieldNEQ(FieldRecoveryResult, v))
+}
+
+// RecoveryResultIn applies the In predicate on the "recoveryResult" field.
+func RecoveryResultIn(vs ...string) predicate.Payment {
+	return predicate.Payment(sql.FieldIn(FieldRecoveryResult, vs...))
+}
+
+// RecoveryResultNotIn applies the NotIn predicate on the "recoveryResult" field.
+func RecoveryResultNotIn(vs ...string) predicate.Payment {
+	return predicate.Payment(sql.FieldNotIn(FieldRecoveryResult, vs...))
+}
+
+// RecoveryResultGT applies the GT predicate on the "recoveryResult" field.
+func RecoveryResultGT(v string) predicate.Payment {
+	return predicate.Payment(sql.FieldGT(FieldRecoveryResult, v))
+}
+
+// RecoveryResultGTE applies the GTE predicate on the "recoveryResult" field.
+func RecoveryResultGTE(v string) predicate.Payment {
+	return predicate.Payment(sql.FieldGTE(FieldRecoveryResult, v))
+}
+
+// RecoveryResultLT applies the LT predicate on the "recoveryResult" field.
+func RecoveryResultLT(v string) predicate.Payment {
+	return predicate.Payment(sql.FieldLT(FieldRecoveryResult, v))
+}
+
+// RecoveryResultLTE applies the LTE predicate on the "recoveryResult" field.
+func RecoveryResultLTE(v string) predicate.Payment {
+	return predicate.Payment(sql.FieldLTE(FieldRecoveryResult, v))
+}
+
+// RecoveryResultContains applies the Contains predicate on the "recoveryResult" field.
+func RecoveryResultContains(v string) predicate.Payment {
+	return predicate.Payment(sql.FieldContains(FieldRecoveryResult, v))
+}
+
+// RecoveryResultHasPrefix applies the HasPrefix predicate on the "recoveryResult" field.
+func RecoveryResultHasPrefix(v string) predicate.Payment {
+	return predicate.Payment(sql.FieldHasPrefix(FieldRecoveryResult, v))
+}
+
+// RecoveryResultHasSuffix applies the HasSuffix predicate on the "recoveryResult" field.
+func RecoveryResultHasSuffix(v string) predicate.Payment {
+	return predicate.Payment(sql.FieldHasSuffix(FieldRecoveryResult, v))
+}
+
+// RecoveryResultEqualFold applies the EqualFold predicate on the "recoveryResult" field.
+func RecoveryResultEqualFold(v string) predicate.Payment {
+	return predicate.Payment(sql.FieldEqualFold(FieldRecoveryResult, v))
+}
+
+// RecoveryResultContainsFold applies the ContainsFold predicate on the "recoveryResult" field.
+func RecoveryResultContainsFold(v string) predicate.Payment {
+	return predicate.Payment(sql.FieldContainsFold(FieldRecoveryResult, v))
 }
 
 // TransactionIdEQ applies the EQ predicate on the "transactionId" field.

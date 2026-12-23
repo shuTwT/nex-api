@@ -132,6 +132,16 @@ func unversionedEntBaseline(ctx context.Context, db connection) (string, error) 
 			if snapshots != profiles || snapshots != confirmation {
 				return "", errors.New("incomplete order snapshot schema")
 			}
+			var recovery int
+			if err := db.QueryRowContext(ctx, `SELECT count(*) FROM pragma_table_info('Payment') WHERE name IN ('recoveryAttempts','recoveryNext','recoveryResult')`).Scan(&recovery); err != nil {
+				return "", err
+			}
+			if recovery != 0 {
+				if !snapshots || recovery != 3 {
+					return "", errors.New("incomplete payment recovery schema")
+				}
+				return "20261224010000", nil
+			}
 			if snapshots {
 				return "20261223100000", nil
 			}

@@ -141,9 +141,15 @@ func (p *EpayProvider) VerifyCallback(_ context.Context, request ProviderCallbac
 	if firstHeader(form, "pid") != p.config.PID {
 		return ProviderCallback{}, fmt.Errorf("epay callback pid mismatch: %w", ErrInvalidSignature)
 	}
-	status := PaymentStateFailed
-	if firstHeader(form, "trade_status") == "TRADE_SUCCESS" {
+	status := PaymentStatePending
+	switch firstHeader(form, "trade_status") {
+	case "TRADE_SUCCESS":
 		status = PaymentStatePaid
+	case "TRADE_CLOSED":
+		status = PaymentStateCancelled
+	case "WAIT_BUYER_PAY":
+	default:
+		return ProviderCallback{}, fmt.Errorf("unknown epay notification status: %w", ErrInvalidTransition)
 	}
 	amount, err := strconv.ParseFloat(firstHeader(form, "money"), 64)
 	if err != nil {

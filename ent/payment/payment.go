@@ -20,6 +20,12 @@ const (
 	FieldOutTradeNo = "outTradeNo"
 	// FieldConfirmationId holds the string denoting the confirmationid field in the database.
 	FieldConfirmationId = "confirmationId"
+	// FieldRecoveryAttempts holds the string denoting the recoveryattempts field in the database.
+	FieldRecoveryAttempts = "recoveryAttempts"
+	// FieldRecoveryNext holds the string denoting the recoverynext field in the database.
+	FieldRecoveryNext = "recoveryNext"
+	// FieldRecoveryResult holds the string denoting the recoveryresult field in the database.
+	FieldRecoveryResult = "recoveryResult"
 	// FieldTransactionId holds the string denoting the transactionid field in the database.
 	FieldTransactionId = "transactionId"
 	// FieldMethod holds the string denoting the method field in the database.
@@ -82,6 +88,9 @@ var Columns = []string{
 	FieldUserId,
 	FieldOutTradeNo,
 	FieldConfirmationId,
+	FieldRecoveryAttempts,
+	FieldRecoveryNext,
+	FieldRecoveryResult,
 	FieldTransactionId,
 	FieldMethod,
 	FieldAmount,
@@ -112,6 +121,12 @@ func ValidColumn(column string) bool {
 }
 
 var (
+	// DefaultRecoveryAttempts holds the default value on creation for the "recoveryAttempts" field.
+	DefaultRecoveryAttempts int
+	// DefaultRecoveryNext holds the default value on creation for the "recoveryNext" field.
+	DefaultRecoveryNext int64
+	// DefaultRecoveryResult holds the default value on creation for the "recoveryResult" field.
+	DefaultRecoveryResult string
 	// DefaultCurrency holds the default value on creation for the "currency" field.
 	DefaultCurrency string
 	// DefaultStatus holds the default value on creation for the "status" field.
@@ -149,6 +164,21 @@ func ByOutTradeNo(opts ...sql.OrderTermOption) OrderOption {
 // ByConfirmationId orders the results by the confirmationId field.
 func ByConfirmationId(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldConfirmationId, opts...).ToFunc()
+}
+
+// ByRecoveryAttempts orders the results by the recoveryAttempts field.
+func ByRecoveryAttempts(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRecoveryAttempts, opts...).ToFunc()
+}
+
+// ByRecoveryNext orders the results by the recoveryNext field.
+func ByRecoveryNext(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRecoveryNext, opts...).ToFunc()
+}
+
+// ByRecoveryResult orders the results by the recoveryResult field.
+func ByRecoveryResult(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRecoveryResult, opts...).ToFunc()
 }
 
 // ByTransactionId orders the results by the transactionId field.

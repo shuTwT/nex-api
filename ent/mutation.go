@@ -10155,6 +10155,11 @@ type PaymentMutation struct {
 	id                  *string
 	outTradeNo          *string
 	confirmationId      *string
+	recoveryAttempts    *int
+	addrecoveryAttempts *int
+	recoveryNext        *int64
+	addrecoveryNext     *int64
+	recoveryResult      *string
 	transactionId       *string
 	method              *string
 	amount              *float64
@@ -10407,6 +10412,154 @@ func (m *PaymentMutation) ConfirmationIdCleared() bool {
 func (m *PaymentMutation) ResetConfirmationId() {
 	m.confirmationId = nil
 	delete(m.clearedFields, payment.FieldConfirmationId)
+}
+
+// SetRecoveryAttempts sets the "recoveryAttempts" field.
+func (m *PaymentMutation) SetRecoveryAttempts(i int) {
+	m.recoveryAttempts = &i
+	m.addrecoveryAttempts = nil
+}
+
+// RecoveryAttempts returns the value of the "recoveryAttempts" field in the mutation.
+func (m *PaymentMutation) RecoveryAttempts() (r int, exists bool) {
+	v := m.recoveryAttempts
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRecoveryAttempts returns the old "recoveryAttempts" field's value of the Payment entity.
+// If the Payment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentMutation) OldRecoveryAttempts(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRecoveryAttempts is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRecoveryAttempts requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRecoveryAttempts: %w", err)
+	}
+	return oldValue.RecoveryAttempts, nil
+}
+
+// AddRecoveryAttempts adds i to the "recoveryAttempts" field.
+func (m *PaymentMutation) AddRecoveryAttempts(i int) {
+	if m.addrecoveryAttempts != nil {
+		*m.addrecoveryAttempts += i
+	} else {
+		m.addrecoveryAttempts = &i
+	}
+}
+
+// AddedRecoveryAttempts returns the value that was added to the "recoveryAttempts" field in this mutation.
+func (m *PaymentMutation) AddedRecoveryAttempts() (r int, exists bool) {
+	v := m.addrecoveryAttempts
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetRecoveryAttempts resets all changes to the "recoveryAttempts" field.
+func (m *PaymentMutation) ResetRecoveryAttempts() {
+	m.recoveryAttempts = nil
+	m.addrecoveryAttempts = nil
+}
+
+// SetRecoveryNext sets the "recoveryNext" field.
+func (m *PaymentMutation) SetRecoveryNext(i int64) {
+	m.recoveryNext = &i
+	m.addrecoveryNext = nil
+}
+
+// RecoveryNext returns the value of the "recoveryNext" field in the mutation.
+func (m *PaymentMutation) RecoveryNext() (r int64, exists bool) {
+	v := m.recoveryNext
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRecoveryNext returns the old "recoveryNext" field's value of the Payment entity.
+// If the Payment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentMutation) OldRecoveryNext(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRecoveryNext is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRecoveryNext requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRecoveryNext: %w", err)
+	}
+	return oldValue.RecoveryNext, nil
+}
+
+// AddRecoveryNext adds i to the "recoveryNext" field.
+func (m *PaymentMutation) AddRecoveryNext(i int64) {
+	if m.addrecoveryNext != nil {
+		*m.addrecoveryNext += i
+	} else {
+		m.addrecoveryNext = &i
+	}
+}
+
+// AddedRecoveryNext returns the value that was added to the "recoveryNext" field in this mutation.
+func (m *PaymentMutation) AddedRecoveryNext() (r int64, exists bool) {
+	v := m.addrecoveryNext
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetRecoveryNext resets all changes to the "recoveryNext" field.
+func (m *PaymentMutation) ResetRecoveryNext() {
+	m.recoveryNext = nil
+	m.addrecoveryNext = nil
+}
+
+// SetRecoveryResult sets the "recoveryResult" field.
+func (m *PaymentMutation) SetRecoveryResult(s string) {
+	m.recoveryResult = &s
+}
+
+// RecoveryResult returns the value of the "recoveryResult" field in the mutation.
+func (m *PaymentMutation) RecoveryResult() (r string, exists bool) {
+	v := m.recoveryResult
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRecoveryResult returns the old "recoveryResult" field's value of the Payment entity.
+// If the Payment object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PaymentMutation) OldRecoveryResult(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRecoveryResult is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRecoveryResult requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRecoveryResult: %w", err)
+	}
+	return oldValue.RecoveryResult, nil
+}
+
+// ResetRecoveryResult resets all changes to the "recoveryResult" field.
+func (m *PaymentMutation) ResetRecoveryResult() {
+	m.recoveryResult = nil
 }
 
 // SetTransactionId sets the "transactionId" field.
@@ -11304,7 +11457,7 @@ func (m *PaymentMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *PaymentMutation) Fields() []string {
-	fields := make([]string, 0, 20)
+	fields := make([]string, 0, 23)
 	if m.user != nil {
 		fields = append(fields, payment.FieldUserId)
 	}
@@ -11313,6 +11466,15 @@ func (m *PaymentMutation) Fields() []string {
 	}
 	if m.confirmationId != nil {
 		fields = append(fields, payment.FieldConfirmationId)
+	}
+	if m.recoveryAttempts != nil {
+		fields = append(fields, payment.FieldRecoveryAttempts)
+	}
+	if m.recoveryNext != nil {
+		fields = append(fields, payment.FieldRecoveryNext)
+	}
+	if m.recoveryResult != nil {
+		fields = append(fields, payment.FieldRecoveryResult)
 	}
 	if m.transactionId != nil {
 		fields = append(fields, payment.FieldTransactionId)
@@ -11379,6 +11541,12 @@ func (m *PaymentMutation) Field(name string) (ent.Value, bool) {
 		return m.OutTradeNo()
 	case payment.FieldConfirmationId:
 		return m.ConfirmationId()
+	case payment.FieldRecoveryAttempts:
+		return m.RecoveryAttempts()
+	case payment.FieldRecoveryNext:
+		return m.RecoveryNext()
+	case payment.FieldRecoveryResult:
+		return m.RecoveryResult()
 	case payment.FieldTransactionId:
 		return m.TransactionId()
 	case payment.FieldMethod:
@@ -11428,6 +11596,12 @@ func (m *PaymentMutation) OldField(ctx context.Context, name string) (ent.Value,
 		return m.OldOutTradeNo(ctx)
 	case payment.FieldConfirmationId:
 		return m.OldConfirmationId(ctx)
+	case payment.FieldRecoveryAttempts:
+		return m.OldRecoveryAttempts(ctx)
+	case payment.FieldRecoveryNext:
+		return m.OldRecoveryNext(ctx)
+	case payment.FieldRecoveryResult:
+		return m.OldRecoveryResult(ctx)
 	case payment.FieldTransactionId:
 		return m.OldTransactionId(ctx)
 	case payment.FieldMethod:
@@ -11491,6 +11665,27 @@ func (m *PaymentMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetConfirmationId(v)
+		return nil
+	case payment.FieldRecoveryAttempts:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRecoveryAttempts(v)
+		return nil
+	case payment.FieldRecoveryNext:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRecoveryNext(v)
+		return nil
+	case payment.FieldRecoveryResult:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRecoveryResult(v)
 		return nil
 	case payment.FieldTransactionId:
 		v, ok := value.(string)
@@ -11619,6 +11814,12 @@ func (m *PaymentMutation) SetField(name string, value ent.Value) error {
 // this mutation.
 func (m *PaymentMutation) AddedFields() []string {
 	var fields []string
+	if m.addrecoveryAttempts != nil {
+		fields = append(fields, payment.FieldRecoveryAttempts)
+	}
+	if m.addrecoveryNext != nil {
+		fields = append(fields, payment.FieldRecoveryNext)
+	}
 	if m.addamount != nil {
 		fields = append(fields, payment.FieldAmount)
 	}
@@ -11633,6 +11834,10 @@ func (m *PaymentMutation) AddedFields() []string {
 // was not set, or was not defined in the schema.
 func (m *PaymentMutation) AddedField(name string) (ent.Value, bool) {
 	switch name {
+	case payment.FieldRecoveryAttempts:
+		return m.AddedRecoveryAttempts()
+	case payment.FieldRecoveryNext:
+		return m.AddedRecoveryNext()
 	case payment.FieldAmount:
 		return m.AddedAmount()
 	case payment.FieldCallbackVersion:
@@ -11646,6 +11851,20 @@ func (m *PaymentMutation) AddedField(name string) (ent.Value, bool) {
 // type.
 func (m *PaymentMutation) AddField(name string, value ent.Value) error {
 	switch name {
+	case payment.FieldRecoveryAttempts:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRecoveryAttempts(v)
+		return nil
+	case payment.FieldRecoveryNext:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRecoveryNext(v)
+		return nil
 	case payment.FieldAmount:
 		v, ok := value.(float64)
 		if !ok {
@@ -11764,6 +11983,15 @@ func (m *PaymentMutation) ResetField(name string) error {
 		return nil
 	case payment.FieldConfirmationId:
 		m.ResetConfirmationId()
+		return nil
+	case payment.FieldRecoveryAttempts:
+		m.ResetRecoveryAttempts()
+		return nil
+	case payment.FieldRecoveryNext:
+		m.ResetRecoveryNext()
+		return nil
+	case payment.FieldRecoveryResult:
+		m.ResetRecoveryResult()
 		return nil
 	case payment.FieldTransactionId:
 		m.ResetTransactionId()

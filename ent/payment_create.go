@@ -48,6 +48,48 @@ func (_c *PaymentCreate) SetNillableConfirmationId(v *string) *PaymentCreate {
 	return _c
 }
 
+// SetRecoveryAttempts sets the "recoveryAttempts" field.
+func (_c *PaymentCreate) SetRecoveryAttempts(v int) *PaymentCreate {
+	_c.mutation.SetRecoveryAttempts(v)
+	return _c
+}
+
+// SetNillableRecoveryAttempts sets the "recoveryAttempts" field if the given value is not nil.
+func (_c *PaymentCreate) SetNillableRecoveryAttempts(v *int) *PaymentCreate {
+	if v != nil {
+		_c.SetRecoveryAttempts(*v)
+	}
+	return _c
+}
+
+// SetRecoveryNext sets the "recoveryNext" field.
+func (_c *PaymentCreate) SetRecoveryNext(v int64) *PaymentCreate {
+	_c.mutation.SetRecoveryNext(v)
+	return _c
+}
+
+// SetNillableRecoveryNext sets the "recoveryNext" field if the given value is not nil.
+func (_c *PaymentCreate) SetNillableRecoveryNext(v *int64) *PaymentCreate {
+	if v != nil {
+		_c.SetRecoveryNext(*v)
+	}
+	return _c
+}
+
+// SetRecoveryResult sets the "recoveryResult" field.
+func (_c *PaymentCreate) SetRecoveryResult(v string) *PaymentCreate {
+	_c.mutation.SetRecoveryResult(v)
+	return _c
+}
+
+// SetNillableRecoveryResult sets the "recoveryResult" field if the given value is not nil.
+func (_c *PaymentCreate) SetNillableRecoveryResult(v *string) *PaymentCreate {
+	if v != nil {
+		_c.SetRecoveryResult(*v)
+	}
+	return _c
+}
+
 // SetTransactionId sets the "transactionId" field.
 func (_c *PaymentCreate) SetTransactionId(v string) *PaymentCreate {
 	_c.mutation.SetTransactionId(v)
@@ -349,6 +391,18 @@ func (_c *PaymentCreate) ExecX(ctx context.Context) {
 
 // defaults sets the default values of the builder before save.
 func (_c *PaymentCreate) defaults() {
+	if _, ok := _c.mutation.RecoveryAttempts(); !ok {
+		v := payment.DefaultRecoveryAttempts
+		_c.mutation.SetRecoveryAttempts(v)
+	}
+	if _, ok := _c.mutation.RecoveryNext(); !ok {
+		v := payment.DefaultRecoveryNext
+		_c.mutation.SetRecoveryNext(v)
+	}
+	if _, ok := _c.mutation.RecoveryResult(); !ok {
+		v := payment.DefaultRecoveryResult
+		_c.mutation.SetRecoveryResult(v)
+	}
 	if _, ok := _c.mutation.Currency(); !ok {
 		v := payment.DefaultCurrency
 		_c.mutation.SetCurrency(v)
@@ -382,6 +436,15 @@ func (_c *PaymentCreate) check() error {
 	}
 	if _, ok := _c.mutation.OutTradeNo(); !ok {
 		return &ValidationError{Name: "outTradeNo", err: errors.New(`ent: missing required field "Payment.outTradeNo"`)}
+	}
+	if _, ok := _c.mutation.RecoveryAttempts(); !ok {
+		return &ValidationError{Name: "recoveryAttempts", err: errors.New(`ent: missing required field "Payment.recoveryAttempts"`)}
+	}
+	if _, ok := _c.mutation.RecoveryNext(); !ok {
+		return &ValidationError{Name: "recoveryNext", err: errors.New(`ent: missing required field "Payment.recoveryNext"`)}
+	}
+	if _, ok := _c.mutation.RecoveryResult(); !ok {
+		return &ValidationError{Name: "recoveryResult", err: errors.New(`ent: missing required field "Payment.recoveryResult"`)}
 	}
 	if _, ok := _c.mutation.Method(); !ok {
 		return &ValidationError{Name: "method", err: errors.New(`ent: missing required field "Payment.method"`)}
@@ -449,6 +512,18 @@ func (_c *PaymentCreate) createSpec() (*Payment, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.ConfirmationId(); ok {
 		_spec.SetField(payment.FieldConfirmationId, field.TypeString, value)
 		_node.ConfirmationId = value
+	}
+	if value, ok := _c.mutation.RecoveryAttempts(); ok {
+		_spec.SetField(payment.FieldRecoveryAttempts, field.TypeInt, value)
+		_node.RecoveryAttempts = value
+	}
+	if value, ok := _c.mutation.RecoveryNext(); ok {
+		_spec.SetField(payment.FieldRecoveryNext, field.TypeInt64, value)
+		_node.RecoveryNext = value
+	}
+	if value, ok := _c.mutation.RecoveryResult(); ok {
+		_spec.SetField(payment.FieldRecoveryResult, field.TypeString, value)
+		_node.RecoveryResult = value
 	}
 	if value, ok := _c.mutation.TransactionId(); ok {
 		_spec.SetField(payment.FieldTransactionId, field.TypeString, value)

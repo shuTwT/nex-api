@@ -2,17 +2,26 @@ package credits
 
 import (
 	"context"
+	"database/sql"
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
 
 	"github.com/shuTwT/nex-api/ent"
+	"github.com/shuTwT/nex-api/pkg/domain/model"
 )
 
 // Reconcile reports discrepancies from a single SQLite read snapshot. Include
 // scheduled expiry in the lifetime total, but never in a current wallet sum.
 // Limit the sample stored in ScheduledJob.lastError, not the count checked.
 func Reconcile(ctx context.Context, db *ent.Client, now time.Time) error {
+	tx, err := db.Tx(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	db = tx.Client()
 	rows, err := db.ReportRows(ctx, `
 WITH balances AS (
  SELECT userId,subscriptionId,
@@ -35,6 +44,18 @@ WITH balances AS (
  WHERE s.credits<>coalesce(b.granted,0)
  UNION ALL
  SELECT 'expiry',subscriptionId,0,lifetime FROM balances WHERE subscriptionId IS NOT NULL AND lifetime<>0
+ UNION ALL
+ SELECT 'ledger-owner',l.id,1,0 FROM CreditLedger l
+ LEFT JOIN Subscription s ON s.id=l.subscriptionId AND s.userId=l.userId
+ WHERE l.subscriptionId IS NOT NULL AND s.id IS NULL
+ UNION ALL
+ SELECT 'subscription-order',s.id,1,0 FROM Subscription s
+ LEFT JOIN Payment p ON p.id=s.paymentId AND p.userId=s.userId AND p.status='paid'
+ WHERE s.paymentId IS NOT NULL AND p.id IS NULL
+ UNION ALL
+ SELECT 'grant-source',s.id,1,0 FROM Subscription s
+ LEFT JOIN CreditLedger l ON l.id='grant:'||s.id AND l.subscriptionId=s.id AND l.userId=s.userId AND l.kind='grant'
+ WHERE s.credits<>0 AND (l.id IS NULL OR l.credits<>s.credits)
  UNION ALL
  SELECT 'recharge',p.outTradeNo,coalesce(cast(json_extract(p.metadata,'$.credits') AS integer),0),coalesce(l.credits,0)
  FROM Payment p LEFT JOIN CreditLedger l ON l.id='recharge:'||p.outTradeNo AND l.userId=p.userId AND l.kind='recharge'
@@ -77,6 +98,80 @@ SELECT kind,ref,expected,actual,count(*) OVER () FROM discrepancies LIMIT 20`, n
 		details = append(details, fmt.Sprintf("%s %s 应为 %d，实际 %d", kind, ref, expected, actual))
 	}
 	if err := rows.Err(); err != nil {
+		return err
+	}
+	if err := rows.Close(); err != nil {
+		return err
+	}
+	// Use the same calendar arithmetic as Grant, including month-end rollover.
+	// Read only the scheduled expiry: late refunds have their own expiry events.
+	terms, err := db.ReportRows(ctx, `SELECT s.id,s.startDate,s.endDate,s.credits,s.qpsLimit,s.planName,s.isActive,e.atMicros,
+ CASE WHEN json_valid(p.metadata) THEN json_extract(p.metadata,'$.planSnapshot') END,
+ coalesce(b.visible,0),s.remainingCredits
+ FROM Subscription s LEFT JOIN Payment p ON p.id=s.paymentId AND p.status='paid' AND p.userId=s.userId
+ LEFT JOIN (SELECT subscriptionId,userId,sum(credits) AS visible FROM CreditLedger
+            WHERE subscriptionId IS NOT NULL AND atMicros<=? GROUP BY subscriptionId,userId) b
+ ON b.subscriptionId=s.id AND b.userId=s.userId
+ LEFT JOIN CreditLedger e ON e.id='expiry:'||s.id AND e.kind='expiry' AND e.subscriptionId=s.id AND e.userId=s.userId`, now.UnixMicro())
+	if err != nil {
+		return err
+	}
+	defer terms.Close()
+	for terms.Next() {
+		var id, name string
+		var start, end time.Time
+		var total, qps, visible, remaining int
+		var active bool
+		var expiry sql.NullInt64
+		var raw sql.NullString
+		if err := terms.Scan(&id, &start, &end, &total, &qps, &name, &active, &expiry, &raw, &visible, &remaining); err != nil {
+			return err
+		}
+		report := func(kind string, want, got any) {
+			count++
+			if len(details) < 20 {
+				details = append(details, fmt.Sprintf("%s %s 应为 %v，实际 %v", kind, id, want, got))
+			}
+		}
+		// Historical SQL backfill rounded to milliseconds.
+		if expiry.Valid && (expiry.Int64 < end.UnixMicro()-1000 || expiry.Int64 > end.UnixMicro()+1000) {
+			report("expiry-time", end.UnixMicro(), expiry.Int64)
+		}
+		spendable := 0
+		if active && !now.Before(start) && now.Before(end) {
+			spendable = remaining
+		}
+		if visible != spendable {
+			report("visible", spendable, visible)
+		}
+		if !expiry.Valid && remaining > 0 && now.Before(end) {
+			report("expiry-missing", 1, 0)
+		}
+		if !raw.Valid {
+			continue
+		}
+		var plan model.PaymentPlan
+		if json.Unmarshal([]byte(raw.String), &plan) != nil {
+			report("snapshot", "valid", "invalid")
+			continue
+		}
+		if plan.TotalCredits != total {
+			report("plan-credits", plan.TotalCredits, total)
+		}
+		if plan.QPSLimit != qps {
+			report("plan-qps", plan.QPSLimit, qps)
+		}
+		if plan.Title != name {
+			report("plan-name", plan.Title, name)
+		}
+		want, err := calculateEndDate(start, plan.ValidityUnit, plan.ValidityDuration)
+		if err != nil {
+			report("plan-duration", "valid", "invalid")
+		} else if !want.Equal(end) {
+			report("plan-end", want, end)
+		}
+	}
+	if err := terms.Err(); err != nil {
 		return err
 	}
 	if count > 0 {

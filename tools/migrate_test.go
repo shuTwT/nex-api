@@ -42,10 +42,10 @@ func TestEntDatabaseMigrations(t *testing.T) {
 			}
 			wantRevisions := 1
 			if kind != "new" && kind != "unversioned" {
-				if _, err := raw.Exec(`DROP TABLE PaymentProfile; DROP INDEX Payment_confirmationId_idx; ALTER TABLE Payment DROP COLUMN confirmationId; ALTER TABLE RedemptionCode DROP COLUMN planSnapshot`); err != nil {
+				if _, err := raw.Exec(`DROP INDEX Payment_recovery_idx; ALTER TABLE Payment DROP COLUMN recoveryNext; ALTER TABLE Payment DROP COLUMN recoveryAttempts; ALTER TABLE Payment DROP COLUMN recoveryResult; DROP TABLE PaymentProfile; DROP INDEX Payment_confirmationId_idx; ALTER TABLE Payment DROP COLUMN confirmationId; ALTER TABLE RedemptionCode DROP COLUMN planSnapshot`); err != nil {
 					t.Fatal(err)
 				}
-				wantRevisions += 2
+				wantRevisions += 3
 			}
 			if kind != "new" && kind != "unversioned" {
 				if _, err := raw.Exec("DROP TABLE CreditLedger"); err != nil {
@@ -125,7 +125,7 @@ func TestEpaySettingsMigration(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer raw.Close()
-			if _, err = raw.Exec(`DROP TABLE PaymentProfile; DROP INDEX Payment_confirmationId_idx; ALTER TABLE Payment DROP COLUMN confirmationId; ALTER TABLE RedemptionCode DROP COLUMN planSnapshot; UPDATE atlas_schema_revisions SET version='20261223080000'`); err != nil {
+			if _, err = raw.Exec(`DROP INDEX Payment_recovery_idx; ALTER TABLE Payment DROP COLUMN recoveryNext; ALTER TABLE Payment DROP COLUMN recoveryAttempts; ALTER TABLE Payment DROP COLUMN recoveryResult; DROP TABLE PaymentProfile; DROP INDEX Payment_confirmationId_idx; ALTER TABLE Payment DROP COLUMN confirmationId; ALTER TABLE RedemptionCode DROP COLUMN planSnapshot; UPDATE atlas_schema_revisions SET version='20261223080000'`); err != nil {
 				t.Fatal(err)
 			}
 			for range 2 {
@@ -174,7 +174,7 @@ func TestLegacyCodeKeepsTermsAfterUpgrade(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = raw.Exec(`DROP TABLE PaymentProfile; DROP INDEX Payment_confirmationId_idx; ALTER TABLE Payment DROP COLUMN confirmationId; ALTER TABLE RedemptionCode DROP COLUMN planSnapshot; UPDATE atlas_schema_revisions SET version='20261223090000'`); err != nil {
+	if _, err = raw.Exec(`DROP INDEX Payment_recovery_idx; ALTER TABLE Payment DROP COLUMN recoveryNext; ALTER TABLE Payment DROP COLUMN recoveryAttempts; ALTER TABLE Payment DROP COLUMN recoveryResult; DROP TABLE PaymentProfile; DROP INDEX Payment_confirmationId_idx; ALTER TABLE Payment DROP COLUMN confirmationId; ALTER TABLE RedemptionCode DROP COLUMN planSnapshot; UPDATE atlas_schema_revisions SET version='20261223090000'`); err != nil {
 		t.Fatal(err)
 	}
 	raw.Close()

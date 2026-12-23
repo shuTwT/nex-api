@@ -419,6 +419,9 @@ var (
 		{Name: "id", Type: field.TypeString},
 		{Name: "outTradeNo", Type: field.TypeString},
 		{Name: "confirmationId", Type: field.TypeString, Nullable: true},
+		{Name: "recoveryAttempts", Type: field.TypeInt, Default: 0},
+		{Name: "recoveryNext", Type: field.TypeInt64, Default: 0},
+		{Name: "recoveryResult", Type: field.TypeString, Default: ""},
 		{Name: "transactionId", Type: field.TypeString, Nullable: true},
 		{Name: "method", Type: field.TypeString},
 		{Name: "amount", Type: field.TypeFloat64},
@@ -446,7 +449,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "Payment_userId_fkey",
-				Columns:    []*schema.Column{PaymentColumns[20]},
+				Columns:    []*schema.Column{PaymentColumns[23]},
 				RefColumns: []*schema.Column{UserColumns[0]},
 				OnDelete:   schema.Restrict,
 			},
@@ -460,22 +463,27 @@ var (
 			{
 				Name:    "Payment_userId_idx",
 				Unique:  false,
-				Columns: []*schema.Column{PaymentColumns[20]},
+				Columns: []*schema.Column{PaymentColumns[23]},
 			},
 			{
 				Name:    "Payment_status_idx",
 				Unique:  false,
-				Columns: []*schema.Column{PaymentColumns[7]},
+				Columns: []*schema.Column{PaymentColumns[10]},
 			},
 			{
 				Name:    "Payment_method_idx",
 				Unique:  false,
-				Columns: []*schema.Column{PaymentColumns[4]},
+				Columns: []*schema.Column{PaymentColumns[7]},
 			},
 			{
 				Name:    "Payment_outTradeNo_idx",
 				Unique:  false,
 				Columns: []*schema.Column{PaymentColumns[1]},
+			},
+			{
+				Name:    "Payment_recovery_idx",
+				Unique:  false,
+				Columns: []*schema.Column{PaymentColumns[10], PaymentColumns[4], PaymentColumns[22]},
 			},
 			{
 				Name:    "Payment_confirmationId_idx",
@@ -485,17 +493,17 @@ var (
 			{
 				Name:    "Payment_transactionId_idx",
 				Unique:  false,
-				Columns: []*schema.Column{PaymentColumns[3]},
+				Columns: []*schema.Column{PaymentColumns[6]},
 			},
 			{
 				Name:    "Payment_callbackVersion_idx",
 				Unique:  false,
-				Columns: []*schema.Column{PaymentColumns[15]},
+				Columns: []*schema.Column{PaymentColumns[18]},
 			},
 			{
 				Name:    "Payment_createdAt_idx",
 				Unique:  false,
-				Columns: []*schema.Column{PaymentColumns[18]},
+				Columns: []*schema.Column{PaymentColumns[21]},
 			},
 		},
 	}

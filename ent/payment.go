@@ -25,6 +25,12 @@ type Payment struct {
 	OutTradeNo string `json:"outTradeNo,omitempty"`
 	// ConfirmationId holds the value of the "confirmationId" field.
 	ConfirmationId string `json:"-"`
+	// RecoveryAttempts holds the value of the "recoveryAttempts" field.
+	RecoveryAttempts int `json:"-"`
+	// RecoveryNext holds the value of the "recoveryNext" field.
+	RecoveryNext int64 `json:"-"`
+	// RecoveryResult holds the value of the "recoveryResult" field.
+	RecoveryResult string `json:"-"`
 	// TransactionId holds the value of the "transactionId" field.
 	TransactionId string `json:"transactionId,omitempty"`
 	// Method holds the value of the "method" field.
@@ -105,9 +111,9 @@ func (*Payment) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case payment.FieldAmount:
 			values[i] = new(sql.NullFloat64)
-		case payment.FieldCallbackVersion:
+		case payment.FieldRecoveryAttempts, payment.FieldRecoveryNext, payment.FieldCallbackVersion:
 			values[i] = new(sql.NullInt64)
-		case payment.FieldID, payment.FieldUserId, payment.FieldOutTradeNo, payment.FieldConfirmationId, payment.FieldTransactionId, payment.FieldMethod, payment.FieldCurrency, payment.FieldStatus, payment.FieldQrcodeUrl, payment.FieldPayUrl, payment.FieldNotifyUrl, payment.FieldMetadata, payment.FieldCallbackKey:
+		case payment.FieldID, payment.FieldUserId, payment.FieldOutTradeNo, payment.FieldConfirmationId, payment.FieldRecoveryResult, payment.FieldTransactionId, payment.FieldMethod, payment.FieldCurrency, payment.FieldStatus, payment.FieldQrcodeUrl, payment.FieldPayUrl, payment.FieldNotifyUrl, payment.FieldMetadata, payment.FieldCallbackKey:
 			values[i] = new(sql.NullString)
 		case payment.FieldPaidAt, payment.FieldExpiredAt, payment.FieldCancelledAt, payment.FieldCallbackProcessedAt, payment.FieldCreatedAt, payment.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -149,6 +155,24 @@ func (_m *Payment) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field confirmationId", values[i])
 			} else if value.Valid {
 				_m.ConfirmationId = value.String
+			}
+		case payment.FieldRecoveryAttempts:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field recoveryAttempts", values[i])
+			} else if value.Valid {
+				_m.RecoveryAttempts = int(value.Int64)
+			}
+		case payment.FieldRecoveryNext:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field recoveryNext", values[i])
+			} else if value.Valid {
+				_m.RecoveryNext = value.Int64
+			}
+		case payment.FieldRecoveryResult:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field recoveryResult", values[i])
+			} else if value.Valid {
+				_m.RecoveryResult = value.String
 			}
 		case payment.FieldTransactionId:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -306,6 +330,15 @@ func (_m *Payment) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("confirmationId=")
 	builder.WriteString(_m.ConfirmationId)
+	builder.WriteString(", ")
+	builder.WriteString("recoveryAttempts=")
+	builder.WriteString(fmt.Sprintf("%v", _m.RecoveryAttempts))
+	builder.WriteString(", ")
+	builder.WriteString("recoveryNext=")
+	builder.WriteString(fmt.Sprintf("%v", _m.RecoveryNext))
+	builder.WriteString(", ")
+	builder.WriteString("recoveryResult=")
+	builder.WriteString(_m.RecoveryResult)
 	builder.WriteString(", ")
 	builder.WriteString("transactionId=")
 	builder.WriteString(_m.TransactionId)

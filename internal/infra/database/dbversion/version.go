@@ -10,7 +10,7 @@ import (
 )
 
 // EntBaseline corresponds to the schema created by ent/migrate.
-const EntBaseline = "20261223100000"
+const EntBaseline = "20261224010000"
 
 type connection interface {
 	ExecContext(context.Context, string, ...any) (sql.Result, error)

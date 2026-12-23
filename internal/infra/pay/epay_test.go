@@ -133,6 +133,16 @@ func TestEpayV2VerifyCallbackUsesPlatformKey(t *testing.T) {
 	if callback.Status != PaymentStatePaid || callback.Amount != 30 || callback.CallbackKey != "epay:T3" {
 		t.Fatalf("callback = %+v", callback)
 	}
+	for state, want := range map[string]PaymentState{"WAIT_BUYER_PAY": PaymentStatePending, "TRADE_CLOSED": PaymentStateCancelled, "UNKNOWN": ""} {
+		form.Set("trade_status", state)
+		form.Set("sign", paytest.SignEpay(form, platformKey))
+		got, err := provider.VerifyCallback(t.Context(), ProviderCallbackRequest{Form: form})
+		if (err != nil) != (want == "") || got.Status != want {
+			t.Fatal(state, got.Status, err)
+		}
+	}
+	form.Set("trade_status", "TRADE_SUCCESS")
+	form.Set("sign", paytest.SignEpay(form, platformKey))
 	form.Set("sign_type", "unsupported")
 	if _, err := provider.VerifyCallback(t.Context(), ProviderCallbackRequest{Form: form}); err == nil {
 		t.Fatal("unexpected signature type accepted")

@@ -197,24 +197,36 @@ func init() {
 	creditledger.DefaultEstimated = creditledgerDescEstimated.Default.(bool)
 	paymentFields := schema.Payment{}.Fields()
 	_ = paymentFields
+	// paymentDescRecoveryAttempts is the schema descriptor for recoveryAttempts field.
+	paymentDescRecoveryAttempts := paymentFields[4].Descriptor()
+	// payment.DefaultRecoveryAttempts holds the default value on creation for the recoveryAttempts field.
+	payment.DefaultRecoveryAttempts = paymentDescRecoveryAttempts.Default.(int)
+	// paymentDescRecoveryNext is the schema descriptor for recoveryNext field.
+	paymentDescRecoveryNext := paymentFields[5].Descriptor()
+	// payment.DefaultRecoveryNext holds the default value on creation for the recoveryNext field.
+	payment.DefaultRecoveryNext = paymentDescRecoveryNext.Default.(int64)
+	// paymentDescRecoveryResult is the schema descriptor for recoveryResult field.
+	paymentDescRecoveryResult := paymentFields[6].Descriptor()
+	// payment.DefaultRecoveryResult holds the default value on creation for the recoveryResult field.
+	payment.DefaultRecoveryResult = paymentDescRecoveryResult.Default.(string)
 	// paymentDescCurrency is the schema descriptor for currency field.
-	paymentDescCurrency := paymentFields[7].Descriptor()
+	paymentDescCurrency := paymentFields[10].Descriptor()
 	// payment.DefaultCurrency holds the default value on creation for the currency field.
 	payment.DefaultCurrency = paymentDescCurrency.Default.(string)
 	// paymentDescStatus is the schema descriptor for status field.
-	paymentDescStatus := paymentFields[8].Descriptor()
+	paymentDescStatus := paymentFields[11].Descriptor()
 	// payment.DefaultStatus holds the default value on creation for the status field.
 	payment.DefaultStatus = paymentDescStatus.Default.(string)
 	// paymentDescCallbackVersion is the schema descriptor for callbackVersion field.
-	paymentDescCallbackVersion := paymentFields[16].Descriptor()
+	paymentDescCallbackVersion := paymentFields[19].Descriptor()
 	// payment.DefaultCallbackVersion holds the default value on creation for the callbackVersion field.
 	payment.DefaultCallbackVersion = paymentDescCallbackVersion.Default.(int)
 	// paymentDescCreatedAt is the schema descriptor for createdAt field.
-	paymentDescCreatedAt := paymentFields[19].Descriptor()
+	paymentDescCreatedAt := paymentFields[22].Descriptor()
 	// payment.DefaultCreatedAt holds the default value on creation for the createdAt field.
 	payment.DefaultCreatedAt = paymentDescCreatedAt.Default.(func() time.Time)
 	// paymentDescUpdatedAt is the schema descriptor for updatedAt field.
-	paymentDescUpdatedAt := paymentFields[20].Descriptor()
+	paymentDescUpdatedAt := paymentFields[23].Descriptor()
 	// payment.DefaultUpdatedAt holds the default value on creation for the updatedAt field.
 	payment.DefaultUpdatedAt = paymentDescUpdatedAt.Default.(func() time.Time)
 	// payment.UpdateDefaultUpdatedAt holds the default value on update for the updatedAt field.

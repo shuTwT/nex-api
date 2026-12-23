@@ -198,3 +198,87 @@ func TestEpayLateNotificationAfterProviderRetry(t *testing.T) {
 		t.Fatal("expected a single payment")
 	}
 }
+
+func TestClosedWithoutSuccessNotification(t *testing.T) {
+	ctx := t.Context()
+	for _, state := range []string{"failed", "expired", "cancelled"} {
+		s, p, o := recoveryFixture(t, "pending")
+		p.notice.Status = pay.PaymentState(state)
+		if _, err := s.HandleCallback(ctx, p.Method(), pay.ProviderCallbackRequest{}); err != nil {
+			t.Fatal(err)
+		}
+		for range 2 {
+			if _, err := s.ExpirePendingPayments(ctx); err != nil {
+				t.Fatal(err)
+			}
+		}
+		order := s.client.Payment.GetX(ctx, o.ID)
+		if order.Status != "paid" || order.RecoveryResult != "paid" || s.client.User.GetX(ctx, o.UserId).Credits != 1050 || s.client.CreditLedger.Query().CountX(ctx) != 1 {
+			t.Fatal(state, order.Status)
+		}
+	}
+}
+
+func TestClosedRecoveryBackoff(t *testing.T) {
+	ctx := t.Context()
+	s, p, o := recoveryFixture(t, "expired")
+	start := time.Now().UTC()
+	p.status.Amount = 11
+	for attempt, hours := range []int{0, 1, 6, 24} {
+		restarted, _ := NewServiceWithProviders(s.client, []pay.Provider{p}, fixedClock{start.Add(time.Duration(hours) * time.Hour)})
+		if _, err := restarted.ExpirePendingPayments(ctx); !errors.Is(err, pay.ErrAmountMismatch) {
+			t.Fatal(err)
+		}
+		if _, err := restarted.ExpirePendingPayments(ctx); err != nil {
+			t.Fatal("retried too soon", err)
+		}
+		if n := s.client.Payment.GetX(ctx, o.ID).RecoveryAttempts; n != attempt+1 {
+			t.Fatal(n)
+		}
+	}
+	if s.client.CreditLedger.Query().ExistX(ctx) || s.client.Payment.GetX(ctx, o.ID).RecoveryResult != "review:settlement_error" {
+		t.Fatal("expected manual review")
+	}
+	p.status.Amount = 10
+	if _, err := s.HandleCallback(ctx, p.Method(), pay.ProviderCallbackRequest{}); err != nil || s.client.User.GetX(ctx, o.UserId).Credits != 1050 {
+		t.Fatal(err)
+	}
+}
+
+func TestRecoveryRespectsLookback(t *testing.T) {
+	s, _, o := recoveryFixture(t, "cancelled")
+	ctx := t.Context()
+	s.client.Payment.UpdateOneID(o.ID).SetUpdatedAt(time.Now().Add(-96 * time.Hour)).ExecX(ctx)
+	if _, err := s.ExpirePendingPayments(ctx); err != nil || s.client.CreditLedger.Query().ExistX(ctx) {
+		t.Fatal(err)
+	}
+}
+
+func TestDistinctTransactionScopes(t *testing.T) {
+	ctx := t.Context()
+	s, p, o := recoveryFixture(t, "pending")
+	s.client.Payment.Create().SetUserId(o.UserId).SetMethod("wechat").SetStatus("paid").SetAmount(10).SetTransactionId(p.notice.TransactionID).SetOutTradeNo("wechat").SaveX(ctx)
+	if _, err := s.HandleCallback(ctx, p.Method(), pay.ProviderCallbackRequest{}); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		method, merchant, host string
+		reject                 bool
+	}{
+		{"alipay", "A", "one", false}, {"wechat", "A", "one", true}, {"alipay", "B", "one", false}, {"alipay", "A", "two", false},
+	} {
+		id := tc.method + tc.merchant + tc.host
+		s.client.PaymentProfile.Create().SetID(id).SetMethod(tc.method).SetConfig(`{"Epay":{"APIURL":"https://` + tc.host + `","PID":"` + tc.merchant + `","MerchantPrivateKey":"` + id + `"}}`).ExecX(ctx)
+		s.client.Payment.Create().SetUserId(o.UserId).SetMethod(tc.method).SetAmount(10).SetOutTradeNo(id).SetMetadata(`{"gateway":"epay","profileId":"` + id + `","type":"recharge","credits":50}`).ExecX(ctx)
+		cb := p.notice
+		cb.OutTradeNo = id
+		cb.CallbackKey = "epay:trade"
+		_, err := s.applyCallback(ctx, pay.PaymentMethod(tc.method), cb)
+		if (err != nil) != tc.reject || (tc.reject && !errors.Is(err, pay.ErrInvalidTransition)) {
+			t.Fatal(id, err)
+		}
+	}
+	if s.client.User.GetX(ctx, o.UserId).Credits != 1200 {
+		t.Fatal("incorrect settlement count")
+	}
+}

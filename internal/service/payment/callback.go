@@ -56,7 +56,7 @@ func (s *Service) persistCallback(ctx context.Context, method pay.PaymentMethod,
 				return fmt.Errorf("transaction mismatch: %w", pay.ErrInvalidTransition)
 			}
 		}
-		if state == callback.Status {
+		if state == callback.Status || (remoteMethod(method) && callback.Status == pay.PaymentStatePending) {
 			updated = current
 			return nil
 		}
@@ -76,19 +76,21 @@ func (s *Service) persistCallback(ctx context.Context, method pay.PaymentMethod,
 			return err
 		}
 		if remotePaid {
-			used, err := tx.Payment.Query().Where(payment.TransactionId(callback.TransactionID), payment.IDNEQ(current.ID), payment.Status(string(pay.PaymentStatePaid)), payment.MethodIn(string(pay.PaymentMethodAlipay), string(pay.PaymentMethodWeChat))).Exist(ctx)
+			callback.CallbackKey, err = transactionKey(ctx, tx, current, callback.TransactionID)
 			if err != nil {
 				return err
 			}
-			if used {
-				return fmt.Errorf("transaction already applied: %w", pay.ErrInvalidTransition)
-			}
+		} else if remoteMethod(method) {
+			callback.CallbackKey = "closed:" + current.ID
 		}
 		builder := tx.Payment.UpdateOneID(current.ID).Where(payment.CallbackVersionEQ(current.CallbackVersion)).SetStatus(string(callback.Status)).SetCallbackVersion(current.CallbackVersion + 1).SetCallbackProcessedAt(now).SetUpdatedAt(now)
 		switch callback.Status {
 		case pay.PaymentStatePaid:
 			if callback.PaidAt.IsZero() {
 				callback.PaidAt = now
+			}
+			if remotePaid {
+				builder.SetRecoveryResult("paid").SetRecoveryNext(0)
 			}
 			builder.ClearConfirmationId().SetTransactionId(callback.TransactionID).SetPaidAt(callback.PaidAt).SetCallbackKey(callback.CallbackKey)
 		case pay.PaymentStateCancelled:
@@ -124,6 +126,10 @@ func (s *Service) queryOrder(ctx context.Context, provider pay.Provider, order *
 	if err != nil {
 		return nil, fmt.Errorf("query payment provider: %w", err)
 	}
+	return s.applyQueryResult(ctx, provider, order, notice, status)
+}
+
+func (s *Service) applyQueryResult(ctx context.Context, provider pay.Provider, order *ent.Payment, notice *pay.ProviderCallback, status pay.ProviderStatus) (*ent.Payment, error) {
 	if order.ConfirmationId != "" && (status.Status != pay.PaymentStatePaid || order.ConfirmationId != status.TransactionID) {
 		return nil, fmt.Errorf("provider did not confirm payment: %w", pay.ErrInvalidTransition)
 	}
