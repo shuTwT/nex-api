@@ -6,10 +6,19 @@ import { consoleMenuItems } from "@/config/console-menu";
 import { useAuth } from "@/hooks/use-auth";
 import { ConsolePageLoading } from "@/components/console-page-loading";
 import { Footer } from "@/components/footer";
+import { AntdThemeProvider } from "@/providers/antd-theme";
 
 const { Content, Sider } = Layout;
 
-export function ConsoleLayout() {
+export default function ConsoleLayout() {
+  return (
+    <AntdThemeProvider>
+      <ConsoleShell />
+    </AntdThemeProvider>
+  );
+}
+
+function ConsoleShell() {
   const [collapsed, setCollapsed] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();

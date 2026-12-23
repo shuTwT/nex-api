@@ -106,7 +106,7 @@ export default function HomePage() {
           <DialogHeader>
             <DialogTitle className="text-xl">公告</DialogTitle>
           </DialogHeader>
-          <DialogDescription className="text-sm text-slate-700 whitespace-pre-wrap">
+          <DialogDescription className="text-sm text-foreground whitespace-pre-wrap">
             {announcement?.content}
           </DialogDescription>
           <div className="flex justify-end gap-3 pt-4">
@@ -118,22 +118,16 @@ export default function HomePage() {
         </DialogContent>
       </Dialog>
       {/* Hero Section */}
-      <section className="relative bg-gradient-to-br from-blue-50 via-white to-blue-50">
-        <div className="absolute inset-0 overflow-hidden">
-          <div className="absolute -top-40 -left-40 w-80 h-80 bg-blue-100/50 rounded-full blur-3xl"></div>
-          <div className="absolute top-40 right-20 w-96 h-96 bg-blue-50/50 rounded-full blur-3xl"></div>
-          <div className="absolute bottom-20 left-1/3 w-72 h-72 bg-indigo-50/50 rounded-full blur-3xl"></div>
-        </div>
-
+      <section className="page-hero">
         <div className="container relative px-4 py-24 md:py-32 md:px-6 mx-auto">
           <div className="flex flex-col items-center text-center space-y-8">
             <div className="space-y-4">
-              <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-slate-900">
+              <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-foreground">
                 发现、集成、创新
               </h1>
-              <p className="text-lg md:text-xl text-slate-600 max-w-3xl mx-auto">
-                一站式 API 聚合平台，为您提供<span className="font-bold text-blue-600">{stats?.totalApis || 0}+</span>高质量 API 接口，
-                <span className="font-bold text-blue-600">{stats?.freeApis || 0} 免费</span>，让开发更简单
+              <p className="text-lg md:text-xl text-muted-foreground max-w-3xl mx-auto">
+                一站式 API 聚合平台，为您提供<span className="font-bold text-primary">{stats?.totalApis || 0}+</span>高质量 API 接口，
+                <span className="font-bold text-primary">{stats?.freeApis || 0} 免费</span>，让开发更简单
               </p>
             </div>
 
@@ -141,7 +135,7 @@ export default function HomePage() {
             <div className="w-full max-w-2xl">
               <div className="flex gap-2">
                 <div className="relative flex-1">
-                  <Search className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
+                  <Search className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
                   <Input
                     type="text"
                     placeholder="搜索 API，如：天气、短信、支付、OCR..."
@@ -152,12 +146,12 @@ export default function HomePage() {
                         handleSearch();
                       }
                     }}
-                    className="pl-10 h-12 bg-white text-slate-900 placeholder:text-slate-400 border border-slate-200 shadow-md focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
+                    className="pl-10 h-12 bg-card shadow-sm"
                   />
                 </div>
                 <Button
                   size="lg"
-                  className="h-12 px-8 bg-blue-600 hover:bg-blue-700 cursor-pointer"
+                  className="h-12 px-8 cursor-pointer"
                   onClick={handleSearch}
                 >
                   搜索
@@ -167,21 +161,21 @@ export default function HomePage() {
 
             {/* Stats */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 w-full max-w-3xl mt-8">
-              <div className="bg-white/80 backdrop-blur-sm rounded-xl p-6 text-center shadow-md border border-slate-100">
-                <div className="text-3xl font-bold mb-1 text-slate-900">{stats?.totalApis || 0}+</div>
-                <div className="text-sm text-slate-600">可用 API 接口</div>
+              <div className="rounded-xl border bg-card/90 p-5 text-center shadow-sm sm:p-6">
+                <div className="text-3xl font-bold mb-1 text-foreground">{stats?.totalApis || 0}+</div>
+                <div className="text-sm text-muted-foreground">可用 API 接口</div>
               </div>
-              <div className="bg-white/80 backdrop-blur-sm rounded-xl p-6 text-center shadow-md border border-slate-100">
-                <div className="text-3xl font-bold mb-1 text-slate-900">{stats?.totalCallCount?.toLocaleString() || 0}+</div>
-                <div className="text-sm text-slate-600">累计调用次数</div>
+              <div className="rounded-xl border bg-card/90 p-5 text-center shadow-sm sm:p-6">
+                <div className="text-3xl font-bold mb-1 text-foreground">{stats?.totalCallCount?.toLocaleString() || 0}+</div>
+                <div className="text-sm text-muted-foreground">累计调用次数</div>
               </div>
-              <div className="bg-white/80 backdrop-blur-sm rounded-xl p-6 text-center shadow-md border border-slate-100">
-                <div className="text-3xl font-bold mb-1 text-slate-900">{stats?.freeApis || 0}+</div>
-                <div className="text-sm text-slate-600">免费接口</div>
+              <div className="rounded-xl border bg-card/90 p-5 text-center shadow-sm sm:p-6">
+                <div className="text-3xl font-bold mb-1 text-foreground">{stats?.freeApis || 0}+</div>
+                <div className="text-sm text-muted-foreground">免费接口</div>
               </div>
-              <div className="bg-white/80 backdrop-blur-sm rounded-xl p-6 text-center shadow-md border border-slate-100">
-                <div className="text-3xl font-bold mb-1 text-slate-900">99.9%</div>
-                <div className="text-sm text-slate-600">服务可用性</div>
+              <div className="rounded-xl border bg-card/90 p-5 text-center shadow-sm sm:p-6">
+                <div className="text-3xl font-bold mb-1 text-foreground">99.9%</div>
+                <div className="text-sm text-muted-foreground">服务可用性</div>
               </div>
             </div>
           </div>
@@ -193,7 +187,7 @@ export default function HomePage() {
         <div className="flex items-center justify-between mb-8">
           <div>
             <h2 className="text-3xl font-bold tracking-tight mb-2">热门 API 推荐</h2>
-            <p className="text-gray-500">开发者最常使用的 API 接口</p>
+            <p className="text-muted-foreground">开发者最常使用的 API 接口</p>
           </div>
           <Button
             variant="outline"
@@ -207,13 +201,13 @@ export default function HomePage() {
 
         {isLoading ? (
           <div className="flex items-center justify-center py-12">
-            <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />
+            <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
           </div>
         ) : apis.length === 0 ? (
           <div className="text-center py-12">
-            <Zap className="h-12 w-12 text-slate-300 mx-auto mb-4" />
-            <h3 className="text-lg font-medium text-slate-900 mb-2">暂无 API</h3>
-            <p className="text-slate-500">请稍后再来查看</p>
+            <Zap className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+            <h3 className="text-lg font-medium text-foreground mb-2">暂无 API</h3>
+            <p className="text-muted-foreground">请稍后再来查看</p>
           </div>
         ) : (
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -224,33 +218,33 @@ export default function HomePage() {
                     <CardContent className="space-y-4">
                       <div className="flex items-start justify-between">
                         <div className="flex items-center gap-2">
-                          <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
+                          <Badge variant="outline" className="bg-success/10 text-success border-success/25">
                             正常
                           </Badge>
-                          <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
+                          <Badge variant="outline" className="bg-accent text-accent-foreground border-primary/25">
                             {apiItem.method}
                           </Badge>
                         </div>
                         {apiItem.isFree ? (
-                          <div className="flex items-center gap-1 text-orange-500">
+                          <div className="flex items-center gap-1 text-warning">
                             <Star className="h-4 w-4 fill-current" />
                             <span className="text-sm font-medium">免费</span>
                           </div>
                         ) : (
-                          <Badge className="bg-gradient-to-r from-purple-500 to-pink-500 border-0">
+                          <Badge className="border-transparent bg-secondary text-secondary-foreground">
                             {formatPrice(apiItem.pricing)}
                           </Badge>
                         )}
                       </div>
                       <div>
-                        <h3 className="text-lg font-semibold mb-1 group-hover:text-blue-600 transition-colors">
+                        <h3 className="text-lg font-semibold mb-1 group-hover:text-primary transition-colors">
                           {apiItem.name}
                         </h3>
                         <p className="line-clamp-2 text-sm text-muted-foreground [overflow-wrap:anywhere]">
                           {apiItem.description}
                         </p>
                       </div>
-                      <div className="flex items-center gap-4 text-xs text-gray-400">
+                      <div className="flex items-center gap-4 text-xs text-muted-foreground">
                         <div className="flex items-center gap-1">
                           <Users className="h-3 w-3" />
                           <span>{apiItem.userCount} 人使用</span>
@@ -270,39 +264,39 @@ export default function HomePage() {
       </section>
 
       {/* Features Section */}
-      <section className="bg-gray-50 dark:bg-black py-16">
+      <section className="bg-muted py-16">
         <div className="container px-4 md:px-6 mx-auto">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold tracking-tight mb-4">为什么选择我们？</h2>
-            <p className="text-gray-500 max-w-2xl mx-auto">
+            <p className="text-muted-foreground max-w-2xl mx-auto">
               专业的 API 聚合平台，为开发者提供便捷、高效、稳定的 API 服务
             </p>
           </div>
           <div className="grid gap-8 md:grid-cols-3">
             <div className="flex flex-col items-center text-center space-y-4">
-              <div className="h-16 w-16 rounded-full bg-blue-100 flex items-center justify-center">
-                <Zap className="h-8 w-8 text-blue-600" />
+              <div className="h-16 w-16 rounded-full bg-accent flex items-center justify-center">
+                <Zap className="h-8 w-8 text-primary" />
               </div>
               <h3 className="text-xl font-semibold">快速集成</h3>
-              <p className="text-gray-500">
+              <p className="text-muted-foreground">
                 简单的 API 接口，详细的文档说明，让您快速集成到项目中
               </p>
             </div>
             <div className="flex flex-col items-center text-center space-y-4">
-              <div className="h-16 w-16 rounded-full bg-green-100 flex items-center justify-center">
-                <Shield className="h-8 w-8 text-green-600" />
+              <div className="h-16 w-16 rounded-full bg-success/10 flex items-center justify-center">
+                <Shield className="h-8 w-8 text-success" />
               </div>
               <h3 className="text-xl font-semibold">稳定可靠</h3>
-              <p className="text-gray-500">
+              <p className="text-muted-foreground">
                 99.9% 的服务可用性，专业的运维团队，保障服务稳定运行
               </p>
             </div>
             <div className="flex flex-col items-center text-center space-y-4">
-              <div className="h-16 w-16 rounded-full bg-purple-100 flex items-center justify-center">
-                <TrendingUp className="h-8 w-8 text-purple-600" />
+              <div className="h-16 w-16 rounded-full bg-primary/10 flex items-center justify-center">
+                <TrendingUp className="h-8 w-8 text-primary" />
               </div>
               <h3 className="text-xl font-semibold">持续更新</h3>
-              <p className="text-gray-500">
+              <p className="text-muted-foreground">
                 持续添加新的 API 接口，满足您不断变化的业务需求
               </p>
             </div>

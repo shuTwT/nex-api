@@ -91,7 +91,7 @@ export function AuthModal({ open, onOpenChange }: AuthModalProps) {
           </div>
 
           {error && (
-            <p className="text-sm text-red-500 text-center">{error}</p>
+            <p className="text-sm text-destructive text-center">{error}</p>
           )}
 
           <Button

@@ -83,24 +83,24 @@ export default function PaymentMockPage() {
       <Card className="max-w-md mx-auto">
         <CardHeader className="text-center">
           <h2 className="text-2xl font-bold">模拟支付</h2>
-          <p className="text-slate-600">测试环境 - 模拟支付流程</p>
+          <p className="text-muted-foreground">测试环境 - 模拟支付流程</p>
         </CardHeader>
 
         <CardContent className="space-y-6">
-          <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
-            <p className="text-sm text-yellow-800">
+          <div className="bg-warning/10 border border-warning/25 rounded-lg p-4">
+            <p className="text-sm text-warning">
               这是模拟支付环境，用于测试支付流程。实际生产环境中不会出现此页面。
             </p>
           </div>
 
           {payment && (
-            <div className="bg-slate-50 rounded-lg p-4 space-y-3">
+            <div className="bg-muted rounded-lg p-4 space-y-3">
               <div className="flex justify-between">
-                <span className="text-slate-600">订单号</span>
+                <span className="text-muted-foreground">订单号</span>
                 <span className="font-mono text-sm">{payment.outTradeNo}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-600">支付金额</span>
+                <span className="text-muted-foreground">支付金额</span>
                 <span className="font-bold text-lg">¥{payment.amount}</span>
               </div>
             </div>
@@ -110,7 +110,7 @@ export default function PaymentMockPage() {
             <Button
               onClick={() => handleMockPayment(true)}
               disabled={processing}
-              className="w-full bg-green-600 hover:bg-green-700"
+              className="w-full bg-green-700 text-white hover:bg-green-800"
               size="lg"
             >
               {processing ? (

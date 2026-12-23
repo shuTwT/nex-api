@@ -17,20 +17,20 @@ export function ErrorPage() {
     <div className="min-h-[60vh] flex items-center justify-center">
       <div className="text-center px-4">
         <div className="mb-8">
-          <div className="inline-flex items-center justify-center w-24 h-24 rounded-full bg-red-100 mb-6">
-            <AlertCircle className="h-12 w-12 text-red-600" />
+          <div className="inline-flex items-center justify-center w-24 h-24 rounded-full bg-destructive/10 mb-6">
+            <AlertCircle className="h-12 w-12 text-destructive" />
           </div>
         </div>
 
-        <h1 className="text-7xl font-bold text-slate-900 mb-4">
+        <h1 className="text-7xl font-bold text-foreground mb-4">
           {status}
         </h1>
 
-        <h2 className="text-2xl font-semibold text-slate-700 mb-4">
+        <h2 className="text-2xl font-semibold text-foreground mb-4">
           {isNotFound ? "页面未找到" : "出错了"}
         </h2>
 
-        <p className="text-lg text-slate-500 mb-8 max-w-md mx-auto">
+        <p className="text-lg text-muted-foreground mb-8 max-w-md mx-auto">
           {isNotFound
             ? "您访问的页面不存在或已被移动。"
             : typeof message === "string"
@@ -46,7 +46,7 @@ export function ErrorPage() {
             </Button>
           </Link>
           <Link to="/console">
-            <Button className="bg-blue-600 hover:bg-blue-700 gap-2">
+            <Button className="gap-2">
               <Home className="h-4 w-4" />
               前往控制台
             </Button>

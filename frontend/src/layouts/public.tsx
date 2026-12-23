@@ -30,18 +30,18 @@ export function PublicLayout() {
     <div className={isConsole ? "flex h-dvh flex-col" : "flex min-h-screen flex-col"}>
       {/* Header */}
       <header className="sticky top-0 z-50 w-full shrink-0 border-b bg-background/95 backdrop-blur">
-        <div className="container relative flex h-14 items-center px-4 md:px-6 mx-auto">
-          <Link to="/" aria-label="NexApi 首页" className="absolute left-2 flex items-center gap-2 sm:left-4">
+        <div className="container mx-auto flex h-14 items-center justify-between gap-1 px-2 sm:px-4 md:px-6">
+          <Link to="/" aria-label="NexApi 首页" className="flex shrink-0 items-center gap-2 lg:flex-1">
             <div className="h-8 w-8 rounded-lg bg-blue-600 flex items-center justify-center">
               <Zap className="h-5 w-5 text-white" />
             </div>
             <span className="hidden text-lg font-semibold lg:inline">NexApi 聚合管理系统</span>
           </Link>
-          <nav className="mx-auto flex items-center gap-2 min-[365px]:gap-3 sm:gap-6">
+          <nav className="flex items-center gap-2 whitespace-nowrap min-[365px]:gap-3 sm:gap-6">
             <Link
               to="/"
               className={`text-sm font-medium transition-colors ${
-                isActive("/") ? "text-blue-600" : "hover:text-blue-600"
+                isActive("/") ? "text-primary" : "hover:text-primary"
               }`}
             >
               首页
@@ -49,7 +49,7 @@ export function PublicLayout() {
             <Link
               to="/api-market"
               className={`text-sm font-medium transition-colors ${
-                isActive("/api-market") ? "text-blue-600" : "hover:text-blue-600"
+                isActive("/api-market") ? "text-primary" : "hover:text-primary"
               }`}
             >
               API 市场
@@ -57,7 +57,7 @@ export function PublicLayout() {
             <Link
               to="/pricing"
               className={`text-sm font-medium transition-colors ${
-                isActive("/pricing") ? "text-blue-600" : "hover:text-blue-600"
+                isActive("/pricing") ? "text-primary" : "hover:text-primary"
               }`}
             >
               定价
@@ -65,16 +65,14 @@ export function PublicLayout() {
             <Link
               to="/console"
               className={`text-sm font-medium transition-colors ${
-                isActive("/console") ? "text-blue-600" : "hover:text-blue-600"
+                isActive("/console") ? "text-primary" : "hover:text-primary"
               }`}
             >
               控制台
             </Link>
           </nav>
-          <div className="absolute right-1 flex items-center gap-1 sm:right-4 sm:gap-4">
-            <div className="hidden min-[390px]:block">
-              <ThemeToggle />
-            </div>
+          <div className="flex shrink-0 items-center justify-end sm:gap-4 lg:flex-1">
+            <ThemeToggle />
             {isAuthenticated && user ? (
               <>
                 <div className="hidden items-center gap-2 sm:flex">
@@ -87,7 +85,7 @@ export function PublicLayout() {
                     {user.username}
                   </span>
                 </div>
-                <Button variant="ghost" size="sm" onClick={handleLogout} className="cursor-pointer">
+                <Button variant="ghost" size="sm" onClick={handleLogout} className="cursor-pointer max-sm:px-1.5">
                   <LogOut className="hidden size-4 sm:inline" />
                   退出
                 </Button>
@@ -97,7 +95,7 @@ export function PublicLayout() {
                 variant="ghost"
                 size="sm"
                 onClick={() => setAuthModalOpen(true)}
-                className="cursor-pointer"
+                className="cursor-pointer max-sm:px-1.5"
               >
                 登录
               </Button>

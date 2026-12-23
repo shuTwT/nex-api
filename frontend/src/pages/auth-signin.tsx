@@ -45,7 +45,7 @@ export default function AuthSigninPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900 p-4">
+    <div className="min-h-screen flex items-center justify-center page-hero p-4">
       <div className="w-full max-w-md">
         <Link
           to="/"
@@ -93,7 +93,7 @@ export default function AuthSigninPage() {
               </div>
 
               {error && (
-                <p className="text-sm text-red-500 text-center">{error}</p>
+                <p className="text-sm text-destructive text-center">{error}</p>
               )}
 
               <Button

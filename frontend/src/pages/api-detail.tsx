@@ -14,7 +14,7 @@ import {
 import { ApiDebugger, CopyButton } from "@/components/api-debugger";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -37,7 +37,7 @@ import {
 } from "@/lib/api-description";
 import { config } from "@/lib/config";
 import { gatewayExamples, gatewayRequest, initialDraft, type GatewayApi } from "@/lib/gateway-examples";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 
 interface Entry {
   id: string;
@@ -191,11 +191,9 @@ function Directory({ current }: { current: string }) {
       </aside>
       <div className="flex items-center justify-between gap-2 lg:hidden">
         <Sheet open={open} onOpenChange={setOpen}>
-          <SheetTrigger asChild>
-            <Button variant="outline" size="sm">
-              <ListTree data-icon="inline-start" />
-              接口目录
-            </Button>
+          <SheetTrigger render={<Button variant="outline" size="sm" />}>
+            <ListTree data-icon="inline-start" />
+            接口目录
           </SheetTrigger>
           <SheetContent side="left" className="api-reference" aria-describedby={undefined}>
             <SheetHeader>
@@ -204,12 +202,10 @@ function Directory({ current }: { current: string }) {
             <div className="min-h-0 flex-1 px-4">{content}</div>
           </SheetContent>
         </Sheet>
-        <Button asChild size="sm" variant="ghost">
-          <Link to="/api-market">
-            <ArrowLeft data-icon="inline-start" />
-            API 市场
-          </Link>
-        </Button>
+        <Link to="/api-market" className={buttonVariants({ size: "sm", variant: "ghost" })}>
+          <ArrowLeft data-icon="inline-start" />
+          API 市场
+        </Link>
       </div>
     </>
   );
@@ -284,6 +280,7 @@ const errors = [
 function Reference({ item, request }: { item: Detail; request: ReturnType<typeof gatewayRequest> }) {
   const [language, setLanguage] = useState<keyof ReturnType<typeof gatewayExamples>>("cURL");
   const examples = gatewayExamples(request);
+  const languages = Object.keys(examples).map((name) => ({ value: name, label: name }));
   return (
     <Tabs defaultValue="request" className="min-w-0 gap-5">
       <div className="border-b">
@@ -327,15 +324,21 @@ function Reference({ item, request }: { item: Detail; request: ReturnType<typeof
               <CodeXml className="size-4" />
               调用示例
             </h2>
-            <Select value={language} onValueChange={(value) => setLanguage(value as keyof typeof examples)}>
+            <Select<keyof typeof examples>
+              items={languages}
+              value={language}
+              onValueChange={(value) => {
+                if (value !== null) setLanguage(value);
+              }}
+            >
               <SelectTrigger aria-label="示例语言">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 <SelectGroup>
-                  {Object.keys(examples).map((name) => (
-                    <SelectItem key={name} value={name}>
-                      {name}
+                  {languages.map(({ value, label }) => (
+                    <SelectItem key={value} value={value}>
+                      {label}
                     </SelectItem>
                   ))}
                 </SelectGroup>
@@ -461,9 +464,9 @@ function DetailPane({ id }: { id: string }) {
                   重试
                 </Button>
               )}
-              <Button asChild>
-                <Link to="/api-market">返回 API 市场</Link>
-              </Button>
+              <Link to="/api-market" className={buttonVariants()}>
+                返回 API 市场
+              </Link>
             </div>
           </AlertDescription>
         </Alert>
@@ -487,7 +490,7 @@ export default function ApiDetailPage() {
     window.scrollTo(0, 0);
   }, [id]);
   return (
-    <div className="api-reference min-h-[calc(100dvh-3.5rem)] bg-gradient-to-br from-blue-50 via-white to-blue-50 dark:from-blue-950/30 dark:via-background dark:to-background">
+    <div className="api-reference min-h-[calc(100dvh-3.5rem)] page-hero">
       <div className="container mx-auto grid grid-cols-1 items-start gap-4 px-4 py-4 md:gap-6 md:px-6 md:py-8 lg:grid-cols-[240px_minmax(0,1fr)]">
         <Directory current={id} />
         <DetailPane key={id} id={id} />

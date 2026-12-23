@@ -74,15 +74,15 @@ export default function PaymentResultPage() {
             {isPending ? (
               <Loader2 className="h-20 w-20 animate-spin text-cyan-500" />
             ) : isSuccess ? (
-              <CheckCircle2 className="h-20 w-20 text-green-500" />
+              <CheckCircle2 className="h-20 w-20 text-success" />
             ) : (
-              <XCircle className="h-20 w-20 text-red-500" />
+              <XCircle className="h-20 w-20 text-destructive" />
             )}
           </div>
 
           <div className="space-y-2">
             <h2 className="text-2xl font-bold">{title}</h2>
-            <p className="text-slate-600">
+            <p className="text-muted-foreground">
               {isSuccess
                 ? isRecharge
                   ? "充值积分已到账"
@@ -94,18 +94,18 @@ export default function PaymentResultPage() {
           </div>
 
           {payment && (
-            <div className="bg-slate-50 rounded-lg p-4 space-y-2 text-left">
+            <div className="bg-muted rounded-lg p-4 space-y-2 text-left">
               <div className="flex justify-between text-sm">
-                <span className="text-slate-600">订单号</span>
+                <span className="text-muted-foreground">订单号</span>
                 <span className="font-mono">{payment.outTradeNo}</span>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="text-slate-600">支付金额</span>
+                <span className="text-muted-foreground">支付金额</span>
                 <span className="font-bold">¥{payment.amount}</span>
               </div>
               {payment.transactionId && (
                 <div className="flex justify-between text-sm">
-                  <span className="text-slate-600">交易号</span>
+                  <span className="text-muted-foreground">交易号</span>
                   <span className="font-mono text-xs">{payment.transactionId}</span>
                 </div>
               )}

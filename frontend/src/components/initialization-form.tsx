@@ -54,7 +54,7 @@ export function InitializationForm() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-slate-100 flex items-center justify-center p-4">
+    <div className="min-h-screen page-hero flex items-center justify-center p-4">
       <div className="w-full max-w-5xl grid md:grid-cols-2 gap-8 items-center">
         <div className="space-y-8">
           <div className="space-y-4">
@@ -63,59 +63,59 @@ export function InitializationForm() {
                 <Zap className="h-7 w-7 text-white" />
               </div>
               <div>
-                <h1 className="text-3xl font-bold text-slate-900">NexApi</h1>
-                <p className="text-sm text-slate-500">聚合管理系统</p>
+                <h1 className="text-3xl font-bold text-foreground">NexApi</h1>
+                <p className="text-sm text-muted-foreground">聚合管理系统</p>
               </div>
             </div>
           </div>
 
           <div className="space-y-6">
-            <h2 className="text-4xl font-bold text-slate-900 leading-tight">
+            <h2 className="text-4xl font-bold text-foreground leading-tight">
               欢迎使用<br />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-cyan-600">
+              <span className="text-primary">
                 NexApi
               </span>
             </h2>
-            <p className="text-lg text-slate-600 leading-relaxed">
+            <p className="text-lg text-muted-foreground leading-relaxed">
               开始您的 API 管理之旅。创建第一个管理员账户，<br />
               即可开始使用系统的全部功能。
             </p>
           </div>
 
           <div className="grid grid-cols-3 gap-4">
-            <div className="bg-white/60 backdrop-blur-sm rounded-xl p-4 border border-slate-200">
-              <Shield className="h-8 w-8 text-blue-600 mb-2" />
-              <p className="text-sm font-medium text-slate-900">安全可靠</p>
-              <p className="text-xs text-slate-500 mt-1">企业级安全防护</p>
+            <div className="bg-card/60 backdrop-blur-sm rounded-xl p-4 border">
+              <Shield className="h-8 w-8 text-primary mb-2" />
+              <p className="text-sm font-medium text-foreground">安全可靠</p>
+              <p className="text-xs text-muted-foreground mt-1">企业级安全防护</p>
             </div>
-            <div className="bg-white/60 backdrop-blur-sm rounded-xl p-4 border border-slate-200">
+            <div className="bg-card/60 backdrop-blur-sm rounded-xl p-4 border">
               <Users className="h-8 w-8 text-cyan-600 mb-2" />
-              <p className="text-sm font-medium text-slate-900">团队协作</p>
-              <p className="text-xs text-slate-500 mt-1">多用户权限管理</p>
+              <p className="text-sm font-medium text-foreground">团队协作</p>
+              <p className="text-xs text-muted-foreground mt-1">多用户权限管理</p>
             </div>
-            <div className="bg-white/60 backdrop-blur-sm rounded-xl p-4 border border-slate-200">
-              <Sparkles className="h-8 w-8 text-purple-600 mb-2" />
-              <p className="text-sm font-medium text-slate-900">智能管理</p>
-              <p className="text-xs text-slate-500 mt-1">一站式 API 管理</p>
+            <div className="bg-card/60 backdrop-blur-sm rounded-xl p-4 border">
+              <Sparkles className="h-8 w-8 text-primary mb-2" />
+              <p className="text-sm font-medium text-foreground">智能管理</p>
+              <p className="text-xs text-muted-foreground mt-1">一站式 API 管理</p>
             </div>
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl shadow-xl border border-slate-200 p-8">
+        <div className="bg-card rounded-2xl shadow-xl border p-8">
           <div className="space-y-6">
             <div className="text-center space-y-2">
-              <div className="inline-flex items-center gap-2 bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-sm font-medium">
+              <div className="inline-flex items-center gap-2 bg-accent text-accent-foreground px-3 py-1 rounded-full text-sm font-medium">
                 <Sparkles className="h-4 w-4" />
                 系统初始化
               </div>
-              <h3 className="text-2xl font-bold text-slate-900">创建管理员账户</h3>
-              <p className="text-slate-500 text-sm">这是系统的第一个账户，将自动成为管理员</p>
+              <h3 className="text-2xl font-bold text-foreground">创建管理员账户</h3>
+              <p className="text-muted-foreground text-sm">这是系统的第一个账户，将自动成为管理员</p>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
-                <label className="text-sm font-medium text-slate-700">
-                  邮箱地址 <span className="text-red-500">*</span>
+                <label className="text-sm font-medium text-foreground">
+                  邮箱地址 <span className="text-destructive">*</span>
                 </label>
                 <Input
                   type="email"
@@ -128,8 +128,8 @@ export function InitializationForm() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-medium text-slate-700">
-                  用户名 <span className="text-red-500">*</span>
+                <label className="text-sm font-medium text-foreground">
+                  用户名 <span className="text-destructive">*</span>
                 </label>
                 <Input
                   type="text"
@@ -142,8 +142,8 @@ export function InitializationForm() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-medium text-slate-700">
-                  密码 <span className="text-red-500">*</span>
+                <label className="text-sm font-medium text-foreground">
+                  密码 <span className="text-destructive">*</span>
                 </label>
                 <Input
                   type="password"
@@ -156,8 +156,8 @@ export function InitializationForm() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-medium text-slate-700">
-                  确认密码 <span className="text-red-500">*</span>
+                <label className="text-sm font-medium text-foreground">
+                  确认密码 <span className="text-destructive">*</span>
                 </label>
                 <Input
                   type="password"
@@ -170,17 +170,17 @@ export function InitializationForm() {
               </div>
 
               {error && (
-                <div className="p-3 bg-red-50 border border-red-200 rounded-lg">
-                  <p className="text-sm text-red-700">{error}</p>
+                <div className="p-3 bg-destructive/10 border border-destructive/25 rounded-lg">
+                  <p className="text-sm text-destructive">{error}</p>
                 </div>
               )}
 
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+              <div className="bg-accent border border-primary/25 rounded-lg p-4">
                 <div className="flex items-start gap-3">
-                  <CheckCircle2 className="h-5 w-5 text-blue-600 flex-shrink-0 mt-0.5" />
+                  <CheckCircle2 className="h-5 w-5 text-primary flex-shrink-0 mt-0.5" />
                   <div className="space-y-1">
-                    <p className="text-sm font-medium text-blue-900">首次使用提示</p>
-                    <p className="text-xs text-blue-700">
+                    <p className="text-sm font-medium text-accent-foreground">首次使用提示</p>
+                    <p className="text-xs text-accent-foreground">
                       此账户将获得管理员权限，可以管理所有用户和 API 接口。
                       请妥善保管您的登录凭证。
                     </p>
@@ -191,7 +191,7 @@ export function InitializationForm() {
               <Button
                 type="submit"
                 disabled={isLoading}
-                className="w-full h-11 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 cursor-pointer"
+                className="w-full h-11 cursor-pointer"
               >
                 {isLoading ? "初始化中..." : "完成初始化"}
               </Button>

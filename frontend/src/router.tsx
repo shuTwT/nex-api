@@ -1,6 +1,5 @@
 import { createBrowserRouter, type RouteObject } from "react-router";
 import { PublicLayout } from "@/layouts/public";
-import { ConsoleLayout } from "@/layouts/console";
 import { ErrorPage } from "@/pages/error";
 import { InitializationGuard } from "@/components/initialization-guard";
 
@@ -22,7 +21,7 @@ const lazyRoute = (importer: () => Promise<{ default: React.ComponentType }>): P
 // 否则开发环境会出现 No `HydrateFallback` 警告且渲染空白。
 const hydrateFallbackElement = (
   <div className="flex min-h-screen items-center justify-center">
-    <div className="h-8 w-8 animate-spin rounded-full border-4 border-slate-300 border-t-slate-600" />
+    <div className="h-8 w-8 animate-spin rounded-full border-4 border-border border-t-primary" />
   </div>
 );
 
@@ -169,7 +168,7 @@ export const router = createBrowserRouter([
           ...publicRoutes,
           {
             path: "console",
-            element: <ConsoleLayout />,
+            ...lazyRoute(() => import("@/layouts/console")),
             children: consoleRoutes,
           },
         ],

@@ -7,7 +7,7 @@ export default function AuthVerifyRequestPage() {
   const navigate = useNavigate();
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900 p-4">
+    <div className="min-h-screen flex items-center justify-center page-hero p-4">
       <div className="w-full max-w-md">
         <Link
           to="/"
@@ -20,8 +20,8 @@ export default function AuthVerifyRequestPage() {
         <Card className="shadow-lg">
           <CardHeader className="space-y-3 text-center">
             <div className="flex justify-center mb-2">
-              <div className="p-4 rounded-full bg-green-50 dark:bg-green-950/50">
-                <Mail className="size-8 text-green-500" />
+              <div className="p-4 rounded-full bg-success/10">
+                <Mail className="size-8 text-success" />
               </div>
             </div>
             <CardTitle className="text-2xl font-bold">

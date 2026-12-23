@@ -36,13 +36,13 @@ const sections = [
 export default function TermsPage() {
   return (
     <>
-      <section className="bg-gradient-to-br from-blue-50 via-white to-blue-50 py-12 md:py-16">
+      <section className="page-hero py-12 md:py-16">
         <div className="container px-4 md:px-6 mx-auto">
           <div className="max-w-3xl mx-auto text-center">
-            <h1 className="text-3xl md:text-4xl font-bold text-slate-900 mb-3">
+            <h1 className="text-3xl md:text-4xl font-bold text-foreground mb-3">
               服务条款
             </h1>
-            <p className="text-slate-600">最后更新日期：2026 年 7 月</p>
+            <p className="text-muted-foreground">最后更新日期：2026 年 7 月</p>
           </div>
         </div>
       </section>
@@ -50,17 +50,17 @@ export default function TermsPage() {
       <section className="container px-4 py-12 md:px-6 mx-auto">
         <div className="max-w-3xl mx-auto space-y-6">
           {sections.map((section, index) => (
-            <Card key={section.title} className="border border-slate-200 shadow-sm">
+            <Card key={section.title} className="border shadow-sm">
               <CardContent>
                 <div className="flex items-start gap-3">
-                  <div className="flex-shrink-0 w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-sm font-semibold text-blue-600">
+                  <div className="flex-shrink-0 w-8 h-8 rounded-full bg-accent flex items-center justify-center text-sm font-semibold text-primary">
                     {index + 1}
                   </div>
                   <div className="flex-1">
-                    <h2 className="text-lg font-semibold text-slate-900 mb-2">
+                    <h2 className="text-lg font-semibold text-foreground mb-2">
                       {section.title}
                     </h2>
-                    <p className="text-sm text-slate-600 leading-relaxed">
+                    <p className="text-sm text-muted-foreground leading-relaxed">
                       {section.content}
                     </p>
                   </div>

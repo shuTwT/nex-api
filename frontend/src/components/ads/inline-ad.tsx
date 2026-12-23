@@ -4,7 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Megaphone } from "lucide-react";
 import { AdPosition } from "@/types/ad-position";
 import { rawGet } from "@/lib/raw";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import { isOk } from "@/lib/api";
 
 interface InlineAdProps {

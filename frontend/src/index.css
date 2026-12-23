@@ -7,7 +7,8 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
   --font-mono: var(--font-geist-mono);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -48,24 +49,26 @@
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --background: #fff;
+  --foreground: var(--color-slate-900);
+  --card: var(--background);
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: var(--color-blue-600);
+  --primary-foreground: #fff;
+  --secondary: var(--color-slate-100);
+  --secondary-foreground: var(--foreground);
+  --muted: var(--color-slate-50);
+  --muted-foreground: var(--color-slate-600);
+  --accent: var(--color-blue-50);
+  --accent-foreground: var(--color-blue-700);
+  --destructive: var(--color-red-700);
+  --success: var(--color-green-700);
+  --warning: var(--color-amber-700);
+  --border: var(--color-slate-200);
+  --input: var(--border);
+  --ring: var(--primary);
   --chart-1: oklch(0.809 0.105 251.813);
   --chart-2: oklch(0.623 0.214 259.815);
   --chart-3: oklch(0.546 0.245 262.881);
@@ -85,24 +88,21 @@
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --background: #0b1220;
+  --foreground: var(--color-slate-50);
+  --card: #141f32;
+  --primary: var(--color-blue-400);
+  --primary-foreground: var(--color-slate-950);
+  --secondary: var(--color-slate-800);
+  --muted: #111b2c;
+  --muted-foreground: var(--color-slate-300);
+  --accent: #192e50;
+  --accent-foreground: var(--color-blue-200);
+  --destructive: var(--color-red-400);
+  --success: var(--color-green-400);
+  --warning: var(--color-amber-400);
+  --border: #2b3a51;
+  --input: var(--color-slate-600);
   --chart-1: oklch(0.809 0.105 251.813);
   --chart-2: oklch(0.623 0.214 259.815);
   --chart-3: oklch(0.546 0.245 262.881);
@@ -127,42 +127,21 @@
   }
   html {
     @apply font-sans;
+    overflow-x: clip;
   }
 }
 
-html {
-  overflow-y: auto;
+.page-hero {
+  background: linear-gradient(120deg, var(--accent), var(--background) 54%, var(--accent));
 }
 
-:root {
-  overflow-y: auto;
-  overflow-x: hidden;
-}
-
-:root body {
-  position: absolute;
-}
-
-body {
-  width: 100vw;
-  overflow: hidden;
-}
 .api-reference {
-  --primary: var(--chart-4);
-  --primary-foreground: white;
-  --accent: color-mix(in oklch, var(--chart-3) 10%, var(--background));
   --http-read: oklch(0.48 0.11 165);
   --http-write: oklch(0.52 0.14 55);
   --code-surface: oklch(0.235 0.035 260);
   --code-ink: oklch(0.945 0.018 250);
 }
 .dark .api-reference {
-  --primary: var(--chart-2);
   --http-read: oklch(0.8 0.13 165);
   --http-write: oklch(0.82 0.12 65);
-}
-
-/* 让长文档滚动时的导航和接口目录相对视口吸顶。 */
-body:has(main > .api-reference) {
-  overflow: clip;
 }

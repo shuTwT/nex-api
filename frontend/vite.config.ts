@@ -25,6 +25,12 @@ export default defineConfig({
   },
   build: {
     outDir: "dist",
-    sourcemap: true,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          framework: ["react", "react-dom/client", "react-router"],
+        },
+      },
+    },
   },
 });

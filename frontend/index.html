@@ -1,7 +1,17 @@
 <!doctype html>
-<html lang="zh-CN" class="light">
+<html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // 在 Vite 入口加载前应用上次选择，避免深色模式刷新时闪白。
+      try {
+        const theme = localStorage.getItem("theme");
+        if (theme === "dark" || (theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches)) {
+          document.documentElement.classList.add("dark");
+          document.documentElement.style.colorScheme = "dark";
+        }
+      } catch {}
+    </script>
     <link rel="icon" type="image/svg+xml" href="/file.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>NexApi - API 聚合管理系统</title>
@@ -11,7 +21,7 @@
     />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root" class="isolate"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

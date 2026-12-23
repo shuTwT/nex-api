@@ -53,6 +53,12 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
   );
 }
 
+const booleanItems = [
+  { value: "unset", label: "不传" },
+  { value: "true", label: "true" },
+  { value: "false", label: "false" },
+];
+
 interface Result {
   status: number;
   ms: number;
@@ -223,11 +229,9 @@ export function ApiDebugger({ api, request, draft, setDraft }: Props) {
   }
   return (
     <Sheet>
-      <SheetTrigger asChild>
-        <Button size="sm" className="ml-auto">
-          <Terminal data-icon="inline-start" />
-          在线调试
-        </Button>
+      <SheetTrigger render={<Button size="sm" className="ml-auto" />}>
+        <Terminal data-icon="inline-start" />
+        在线调试
       </SheetTrigger>
       <SheetContent
         aria-describedby={undefined}
@@ -315,18 +319,21 @@ export function ApiDebugger({ api, request, draft, setDraft }: Props) {
                       </Label>
                       {field.type === "boolean" ? (
                         <Select
+                          items={booleanItems}
                           disabled={pending}
                           value={value || "unset"}
-                          onValueChange={(v) => update(v === "unset" ? "" : v)}
+                          onValueChange={(v) => update(v === "unset" || v === null ? "" : v)}
                         >
                           <SelectTrigger className="w-full" id={id}>
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
                             <SelectGroup>
-                              <SelectItem value="unset">不传</SelectItem>
-                              <SelectItem value="true">true</SelectItem>
-                              <SelectItem value="false">false</SelectItem>
+                              {booleanItems.map((item) => (
+                                <SelectItem key={item.value} value={item.value}>
+                                  {item.label}
+                                </SelectItem>
+                              ))}
                             </SelectGroup>
                           </SelectContent>
                         </Select>

@@ -29,7 +29,7 @@ export default function AuthErrorPage() {
   const errorInfo = errorMessages[error] || errorMessages.Default;
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900 p-4">
+    <div className="min-h-screen flex items-center justify-center page-hero p-4">
       <div className="w-full max-w-md">
         <Link
           to="/"
@@ -42,8 +42,8 @@ export default function AuthErrorPage() {
         <Card className="shadow-lg">
           <CardHeader className="space-y-3 text-center">
             <div className="flex justify-center mb-2">
-              <div className="p-4 rounded-full bg-red-50 dark:bg-red-950/50">
-                <AlertCircle className="size-8 text-red-500" />
+              <div className="p-4 rounded-full bg-destructive/10">
+                <AlertCircle className="size-8 text-destructive" />
               </div>
             </div>
             <CardTitle className="text-2xl font-bold">

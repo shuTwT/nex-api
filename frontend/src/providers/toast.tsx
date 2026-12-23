@@ -1,7 +1,7 @@
 import { Toaster } from "sonner";
+import { useTheme } from "@/providers/theme";
 
 export function ToastProvider() {
-  return (
-    <Toaster position="top-center" richColors expand />
-  );
+  const { resolvedTheme } = useTheme();
+  return <Toaster theme={resolvedTheme === "dark" ? "dark" : "light"} position="top-center" richColors expand />;
 }
