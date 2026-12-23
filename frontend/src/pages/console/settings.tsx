@@ -3,7 +3,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent, CardAction } from "@/components/ui/card";
 import { Field, FieldLabel, FieldGroup, FieldDescription } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -75,35 +74,6 @@ const PEM_FILE_FIELDS = [
   "epayMerchantPrivateKey",
   "epayPlatformPublicKey",
 ];
-const SELECT_SETTING_OPTIONS: Record<string, { value: string; label: string }[]> = {
-  epayVersion: [
-    { value: "v1", label: "V1（MD5 签名，submit.php 跳转）" },
-    { value: "v2", label: "V2（RSA 签名，/api/pay 接口）" },
-  ],
-};
-// 仅在对应易支付协议版本下展示的字段；未配置时后端按 V1 处理
-const EPAY_FIELD_VERSIONS: Record<string, string> = {
-  epayKey: "v1",
-  epayMerchantPrivateKey: "v2",
-  epayPlatformPublicKey: "v2",
-};
-// 易支付卡片在前端固定字段顺序，不依赖接口返回的数组顺序
-const EPAY_FIELD_ORDER = [
-  "epayEnabled",
-  "epayApiUrl",
-  "epayPid",
-  "epayVersion",
-  "epayKey",
-  "epayMerchantPrivateKey",
-  "epayPlatformPublicKey",
-];
-function sortEpaySettings(entries: DefaultSetting[] | undefined) {
-  if (!entries) return entries;
-  const order = new Map(EPAY_FIELD_ORDER.map((key, index) => [key, index]));
-  return [...entries].sort(
-    (a, b) => (order.get(a.key) ?? EPAY_FIELD_ORDER.length) - (order.get(b.key) ?? EPAY_FIELD_ORDER.length),
-  );
-}
 function createOAuthProviderID() {
   const browserCrypto = globalThis.crypto;
   return typeof browserCrypto?.randomUUID === "function"
@@ -213,8 +183,6 @@ export default function SettingsPage() {
   }
   function renderSetting(setting: DefaultSetting) {
     const value = settings[setting.key] ?? setting.value;
-    const epayVersion = settings.epayVersion ?? "v1";
-    if (EPAY_FIELD_VERSIONS[setting.key] && EPAY_FIELD_VERSIONS[setting.key] !== epayVersion) return null;
     if (value === "true" || value === "false")
       return (
         <Field key={setting.key}>
@@ -223,29 +191,6 @@ export default function SettingsPage() {
             checked={value === "true"}
             onCheckedChange={(checked) => handleSettingChange(setting.key, checked ? "true" : "false")}
           />
-        </Field>
-      );
-    if (SELECT_SETTING_OPTIONS[setting.key])
-      return (
-        <Field key={setting.key}>
-          <FieldLabel>{setting.description || setting.key}</FieldLabel>
-          <NativeSelect
-            className="w-full"
-            value={value || ""}
-            onChange={(e) => {
-              const selected = e.target.value;
-              handleSettingChange(setting.key, selected);
-            }}
-          >
-            <NativeSelectOption value="" disabled>
-              默认 V1
-            </NativeSelectOption>
-            {SELECT_SETTING_OPTIONS[setting.key].map(({ value, label }) => (
-              <NativeSelectOption key={value} value={value}>
-                {label}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
         </Field>
       );
     if (setting.key === "announcementContent")
@@ -514,7 +459,7 @@ export default function SettingsPage() {
           {settingsCard("基本设置", defaultSettings.payment.basic)}
           {settingsCard("支付宝设置", defaultSettings.payment.alipay)}
           {settingsCard("微信设置", defaultSettings.payment.wechat)}
-          {settingsCard("易支付设置", sortEpaySettings(defaultSettings.payment.epay))}
+          {settingsCard("易支付 V2 设置", defaultSettings.payment.epay)}
         </div>
       ),
     },

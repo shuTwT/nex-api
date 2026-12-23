@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -57,6 +58,10 @@ func (s *Service) Update(ctx context.Context, items []UpdateItem) error {
 	now := time.Now()
 	for _, item := range items {
 		key := strings.TrimSpace(item.Key)
+		if strings.HasPrefix(key, "epay") && !slices.ContainsFunc(s.Defaults().Payment.Epay, func(setting DefaultSetting) bool { return setting.Key == key }) {
+			_ = tx.Rollback()
+			return apierror.NewValidationError(apierror.FieldError{Field: key, Reason: "unsupported epay setting"})
+		}
 		if key == "defaultCredits" || key == "defaultQps" {
 			if n, e := strconv.Atoi(item.Value); e != nil || n < 0 {
 				_ = tx.Rollback()

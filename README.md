@@ -102,6 +102,8 @@ go run ./tools/importdocs --database /path/to/copy.db
 
 ## 配置
 
+易支付仅支持 [V2 接入](docs/epay-integration.md)。切换前先核对旧网关未结订单，备份并在副本上执行 `20261223090000` 迁移。迁移会移除旧版密钥和版本选项，保留明确选择 V2 的商户开关，其余易支付配置需核对 RSA 密钥后重新启用。
+
 后端配置模板在 `.env.example`。支付与 OAuth 提供商配置由管理员在系统设置中维护并保存到数据库；不要把这些凭据写入前端变量或提交到仓库。
 
 ## License

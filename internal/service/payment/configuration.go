@@ -48,8 +48,6 @@ func (s *Service) loadConfiguration(ctx context.Context) (pay.PaymentConfigurati
 			Enabled:            pay.SettingBool(values, "epayEnabled", false),
 			APIURL:             values["epayApiUrl"],
 			PID:                values["epayPid"],
-			Key:                values["epayKey"],
-			Version:            pay.EpayVersion(values["epayVersion"]),
 			MerchantPrivateKey: values["epayMerchantPrivateKey"],
 			PlatformPublicKey:  values["epayPlatformPublicKey"],
 			ReturnURL:          pay.SettingURL("", s.appURL, "/payment/result"),

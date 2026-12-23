@@ -231,7 +231,8 @@ func unversionedEntBaseline(ctx context.Context, db *sql.DB) (string, error) {
 			if !ledger {
 				return "20261223070000", nil
 			}
-			return dbversion.EntBaseline, nil
+			// A data-only migration cannot be detected from the schema.
+			return "20261223080000", nil
 		}
 		return "20261223050000", nil
 	default:

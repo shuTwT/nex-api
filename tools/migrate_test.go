@@ -40,6 +40,9 @@ func TestEntDatabaseMigrations(t *testing.T) {
 				}
 			}
 			wantRevisions := 1
+			if kind != "new" {
+				wantRevisions++
+			}
 			if kind != "new" && kind != "unversioned" {
 				if _, err := raw.Exec("DROP TABLE CreditLedger"); err != nil {
 					t.Fatal(err)
@@ -88,6 +91,62 @@ func TestEntDatabaseMigrations(t *testing.T) {
 			defer client.Close()
 			if got := client.User.GetX(ctx, u.ID).Credits; got != 150 {
 				t.Fatalf("balance changed: %d", got)
+			}
+		})
+	}
+}
+
+func TestEpaySettingsMigration(t *testing.T) {
+	for _, version := range []string{"v1", "", "v2"} {
+		t.Run("version="+version, func(t *testing.T) {
+			ctx := t.Context()
+			file := filepath.Join(t.TempDir(), "payment.db")
+			cfg := config.Database{URL: "file:" + file}
+			db, err := database.Open(ctx, cfg, slog.Default())
+			if err != nil {
+				t.Fatal(err)
+			}
+			values := map[string]string{"epayEnabled": "true", "epayKey": "old", "epayMerchantPrivateKey": "merchant", "epayPlatformPublicKey": "platform", "epayApiUrl": "https://pay.example.org", "epayPid": "1001", "wechatEnabled": "true"}
+			if version != "" {
+				values["epayVersion"] = version
+			}
+			for key, value := range values {
+				db.SystemSetting.Create().SetCategory("payment").SetKey(key).SetValue(value).SaveX(ctx)
+			}
+			if err := db.Close(); err != nil {
+				t.Fatal(err)
+			}
+			raw, err := sql.Open("sqlite", file)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer raw.Close()
+			if _, err = raw.Exec(`UPDATE atlas_schema_revisions SET version='20261223080000'`); err != nil {
+				t.Fatal(err)
+			}
+			for range 2 {
+				if err := ApplyMigrations(ctx, MigrationConfig{DatabasePath: file, MigrationsDir: migrationsDir(t), Baseline: LegacyBaseline}); err != nil {
+					t.Fatal(err)
+				}
+			}
+			db, err = database.Open(ctx, cfg, slog.Default())
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer db.Close()
+			delete(values, "epayVersion")
+			delete(values, "epayKey")
+			if version != "v2" {
+				values["epayEnabled"] = "false"
+			}
+			rows := db.SystemSetting.Query().AllX(ctx)
+			if len(rows) != len(values) {
+				t.Fatalf("unexpected settings count %d", len(rows))
+			}
+			for _, row := range rows {
+				if row.Value != values[row.Key] {
+					t.Errorf("unexpected setting %s", row.Key)
+				}
 			}
 		})
 	}

@@ -10,7 +10,7 @@ import (
 )
 
 // EntBaseline corresponds to the schema created by ent/migrate.
-const EntBaseline = "20261223080000"
+const EntBaseline = "20261223090000"
 
 func Ensure(ctx context.Context, db *sql.DB) error {
 	_, err := db.ExecContext(ctx, `

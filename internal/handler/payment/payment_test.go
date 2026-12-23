@@ -2,13 +2,11 @@ package payment
 
 import (
 	"context"
-	"crypto/md5"
-	"encoding/hex"
+	"crypto/rsa"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"sort"
 	"strings"
 	"testing"
 	"time"
@@ -19,6 +17,7 @@ import (
 	"github.com/shuTwT/nex-api/ent/enttest"
 	"github.com/shuTwT/nex-api/ent/payment"
 	pay "github.com/shuTwT/nex-api/internal/infra/pay"
+	"github.com/shuTwT/nex-api/internal/infra/pay/paytest"
 	serviceauth "github.com/shuTwT/nex-api/internal/service/auth"
 	servicepayment "github.com/shuTwT/nex-api/internal/service/payment"
 )
@@ -70,28 +69,9 @@ func newPaymentMux(t *testing.T) chi.Router {
 	return mux
 }
 
-// epayTestSign recomputes the V1 signature from the documented algorithm
-// (sorted non-empty k=v pairs joined by &, then the merchant key, MD5 lowercase)
-// instead of calling the provider helper, so a broken canonicalization fails.
-func epayTestSign(values url.Values, key string) string {
-	names := make([]string, 0, len(values))
-	for name, field := range values {
-		if name == "sign" || name == "sign_type" || len(field) == 0 || field[0] == "" {
-			continue
-		}
-		names = append(names, name)
-	}
-	sort.Strings(names)
-	parts := make([]string, 0, len(names))
-	for _, name := range names {
-		parts = append(parts, name+"="+values.Get(name))
-	}
-	digest := md5.Sum([]byte(strings.Join(parts, "&") + key))
-	return hex.EncodeToString(digest[:])
-}
-
-func newEpayCallbackFixture(t *testing.T, outTradeNo string) (chi.Router, *ent.Client) {
+func newEpayCallbackFixture(t *testing.T, outTradeNo string) (chi.Router, *ent.Client, *rsa.PrivateKey) {
 	t.Helper()
+	platform, _, pub := paytest.RSAKeypair(t)
 	client := enttest.Open(t, "sqlite3", "file:"+t.TempDir()+"/payment.db?_fk=1")
 	t.Cleanup(func() { _ = client.Close() })
 	now := time.Now().UTC()
@@ -102,7 +82,7 @@ func newEpayCallbackFixture(t *testing.T, outTradeNo string) (chi.Router, *ent.C
 	if _, err := client.Payment.Create().SetUserId("u-1").SetOutTradeNo(outTradeNo).SetMethod("alipay").SetAmount(10).SetCurrency("CNY").SetStatus("pending").SetCreatedAt(now).SetUpdatedAt(now).SetExpiredAt(now.Add(2 * time.Hour)).SetMetadata(metadata).Save(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	service, err := servicepayment.NewServiceWithProviders(client, []pay.Provider{pay.NewEpayProvider(pay.EpayConfiguration{Enabled: true, APIURL: "https://epay.example.com", PID: "1001", Key: "merchant-key", Version: pay.EpayVersionV1}, pay.PaymentMethodAlipay, nil)})
+	service, err := servicepayment.NewServiceWithProviders(client, []pay.Provider{pay.NewEpayProvider(pay.EpayConfiguration{Enabled: true, APIURL: "https://epay.example.com", PID: "1001", PlatformPublicKey: pub}, pay.PaymentMethodAlipay, nil)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -114,7 +94,7 @@ func newEpayCallbackFixture(t *testing.T, outTradeNo string) (chi.Router, *ent.C
 	if err := RegisterRoutes(mux, handler); err != nil {
 		t.Fatal(err)
 	}
-	return mux, client
+	return mux, client, platform
 }
 
 func epayNotifyForm(outTradeNo, sign string) url.Values {
@@ -126,15 +106,15 @@ func epayNotifyForm(outTradeNo, sign string) url.Values {
 		"name":         {"积分充值"},
 		"money":        {"10.00"},
 		"trade_status": {"TRADE_SUCCESS"},
-		"sign_type":    {"MD5"},
+		"sign_type":    {"RSA"},
 		"sign":         {sign},
 	}
 }
 
 func TestEpayCallbackViaPostMarksOrderPaid(t *testing.T) {
-	mux, client := newEpayCallbackFixture(t, "PAY-POST1")
+	mux, client, platform := newEpayCallbackFixture(t, "PAY-POST1")
 	form := epayNotifyForm("PAY-POST1", "")
-	form.Set("sign", epayTestSign(form, "merchant-key"))
+	form.Set("sign", paytest.SignEpay(form, platform))
 	request := httptest.NewRequest(http.MethodPost, "/api/payment/callback/alipay", strings.NewReader(form.Encode()))
 	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	response := httptest.NewRecorder()
@@ -159,9 +139,9 @@ func TestEpayCallbackViaPostMarksOrderPaid(t *testing.T) {
 }
 
 func TestEpayCallbackViaGetMarksOrderPaid(t *testing.T) {
-	mux, client := newEpayCallbackFixture(t, "PAY-GET1")
+	mux, client, platform := newEpayCallbackFixture(t, "PAY-GET1")
 	form := epayNotifyForm("PAY-GET1", "")
-	form.Set("sign", epayTestSign(form, "merchant-key"))
+	form.Set("sign", paytest.SignEpay(form, platform))
 	request := httptest.NewRequest(http.MethodGet, "/api/payment/callback/alipay?"+form.Encode(), nil)
 	response := httptest.NewRecorder()
 	mux.ServeHTTP(response, request)
@@ -178,8 +158,8 @@ func TestEpayCallbackViaGetMarksOrderPaid(t *testing.T) {
 }
 
 func TestEpayCallbackRejectsBadSignature(t *testing.T) {
-	mux, client := newEpayCallbackFixture(t, "PAY-BADSIGN")
-	form := epayNotifyForm("PAY-BADSIGN", "deadbeefdeadbeefdeadbeefdeadbeef")
+	mux, client, _ := newEpayCallbackFixture(t, "PAY-BADSIGN")
+	form := epayNotifyForm("PAY-BADSIGN", "invalid")
 	request := httptest.NewRequest(http.MethodPost, "/api/payment/callback/alipay", strings.NewReader(form.Encode()))
 	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	response := httptest.NewRecorder()

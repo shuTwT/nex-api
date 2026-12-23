@@ -3,13 +3,14 @@ package payment
 import (
 	"context"
 	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"strings"
 	"sync"
 	"testing"
 	"time"
-
-	"github.com/shuTwT/nex-api/internal/service/credits"
 
 	_ "github.com/mattn/go-sqlite3"
 	"github.com/shuTwT/nex-api/ent"
@@ -17,6 +18,8 @@ import (
 	"github.com/shuTwT/nex-api/ent/payment"
 	"github.com/shuTwT/nex-api/ent/systemsetting"
 	pay "github.com/shuTwT/nex-api/internal/infra/pay"
+	"github.com/shuTwT/nex-api/internal/infra/pay/paytest"
+	"github.com/shuTwT/nex-api/internal/service/credits"
 )
 
 func TestServiceCreatePaymentReadsCurrentNotifyURLFromDatabase(t *testing.T) {
@@ -226,9 +229,9 @@ func newPaymentTestClient(t *testing.T) *ent.Client {
 	return client
 }
 
-func createEpaySettings(t *testing.T, client *ent.Client, version string) {
+func createEpaySettings(t *testing.T, client *ent.Client) {
 	t.Helper()
-	for key, value := range map[string]string{"epayEnabled": "true", "epayApiUrl": "https://epay.example.com", "epayPid": "1001", "epayKey": "merchant-key", "epayVersion": version} {
+	for key, value := range map[string]string{"epayEnabled": "true", "epayApiUrl": "https://epay.example.com", "epayPid": "1001", "epayMerchantPrivateKey": "private", "epayPlatformPublicKey": "public"} {
 		if _, err := client.SystemSetting.Create().SetKey(key).SetValue(value).SetCategory("payment").Save(context.Background()); err != nil {
 			t.Fatal(err)
 		}
@@ -246,7 +249,7 @@ func containsMethod(methods []pay.PaymentMethod, target pay.PaymentMethod) bool 
 
 func TestEpayGatewayServesAlipayAndWechatMethodsWhenEnabled(t *testing.T) {
 	client := newPaymentTestClient(t)
-	createEpaySettings(t, client, "v1")
+	createEpaySettings(t, client)
 	service, err := NewService(client, "https://app.example.com")
 	if err != nil {
 		t.Fatal(err)
@@ -312,7 +315,15 @@ func TestDisabledDirectChannelsHiddenWhenEpayOff(t *testing.T) {
 
 func TestEpayOrderUsesGatewayMetadataAndShortTradeNo(t *testing.T) {
 	client := newPaymentTestClient(t)
-	service, err := NewServiceWithProviders(client, []pay.Provider{pay.NewEpayProvider(pay.EpayConfiguration{Enabled: true, APIURL: "https://epay.example.com", PID: "1001", Key: "merchant-key", Version: pay.EpayVersionV1, ReturnURL: "https://app.example.com/payment/result"}, pay.PaymentMethodAlipay, nil)})
+	_, priv, pub := paytest.RSAKeypair(t)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != "POST" || r.URL.Path != "/api/pay/create" || r.FormValue("type") != "alipay" || r.FormValue("sign_type") != "RSA" {
+			t.Errorf("unexpected order request %s %s", r.Method, r.URL.Path)
+		}
+		_, _ = io.WriteString(w, `{"code":0,"pay_type":"jump","pay_info":"https://epay.example.com/cashier"}`)
+	}))
+	defer server.Close()
+	service, err := NewServiceWithProviders(client, []pay.Provider{pay.NewEpayProvider(pay.EpayConfiguration{Enabled: true, APIURL: server.URL, PID: "1001", MerchantPrivateKey: priv, PlatformPublicKey: pub, ReturnURL: "https://app.example.com/payment/result"}, pay.PaymentMethodAlipay, nil)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -323,7 +334,7 @@ func TestEpayOrderUsesGatewayMetadataAndShortTradeNo(t *testing.T) {
 	if len(created.OutTradeNo) != 32 || !strings.HasPrefix(created.OutTradeNo, "PAY-") {
 		t.Fatalf("out trade no = %q, must be PAY- prefixed and within 32 characters", created.OutTradeNo)
 	}
-	if !strings.HasPrefix(created.PayURL, "https://epay.example.com/submit.php?") {
+	if created.PayURL != "https://epay.example.com/cashier" {
 		t.Fatalf("pay URL = %q", created.PayURL)
 	}
 	record, err := client.Payment.Query().Where(payment.OutTradeNo(created.OutTradeNo)).Only(context.Background())
