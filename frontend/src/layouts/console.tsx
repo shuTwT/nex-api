@@ -97,7 +97,7 @@ function ConsoleShell() {
         </div>
       </Sider>
       <Layout className="min-h-0 min-w-0">
-        <Content className="flex min-h-0 min-w-0 flex-col overflow-y-auto">
+        <Content className="console-content flex min-h-0 min-w-0 flex-col overflow-y-auto">
           <div className="flex-1 p-4 md:p-8">
             <Outlet />
           </div>

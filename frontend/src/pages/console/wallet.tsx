@@ -15,6 +15,7 @@ import {
 } from "antd";
 import { AlertTriangle, Coins, Gift, Ticket } from "lucide-react";
 import { toast } from "sonner";
+import { ConsolePageHeader } from "@/components/console-page-header";
 import { api, responseData, isOk } from "@/lib/api";
 import { RechargeCard } from "@/components/recharge-card";
 
@@ -76,10 +77,7 @@ export default function WalletPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <Typography.Title level={2}>钱包</Typography.Title>
-        <Typography.Text type="secondary">查看积分余额、充值或使用兑换码</Typography.Text>
-      </div>
+      <ConsolePageHeader title="钱包" subtitle="查看积分余额、充值或使用兑换码" />
       <Row gutter={[24, 24]}>
         <Col xs={24} lg={9}>
           <div className="flex flex-col gap-6">

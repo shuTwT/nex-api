@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Avatar, Card, Col, Row, Space, Statistic, Tag, Typography } from "antd";
+import { ConsolePageHeader } from "@/components/console-page-header";
 import { api, responseData, isOk } from "@/lib/api";
 import { CreditCard, Activity } from "lucide-react";
 import { ConsolePageLoading } from "@/components/console-page-loading";
@@ -45,10 +46,7 @@ export default function PersonalPage() {
   ];
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <Typography.Title level={2}>个人中心</Typography.Title>
-        <Typography.Text type="secondary">查看和管理您的个人信息</Typography.Text>
-      </div>
+      <ConsolePageHeader title="个人中心" subtitle="查看和管理您的个人信息" />
       <Row gutter={[24, 24]}>
         <Col span={24}>
           <Card>

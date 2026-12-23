@@ -20,9 +20,9 @@ import {
   Info,
   RefreshCw,
   Search,
-  Trash2,
   User,
 } from "lucide-react";
+import { ConsolePageHeader } from "@/components/console-page-header";
 import { api, responseData, isOk, pageData } from "@/lib/api";
 import { config } from "@/lib/config";
 import { DeleteAuditLogDialog } from "@/components/delete-audit-log-dialog";
@@ -207,30 +207,20 @@ export default function AuditLogsPage() {
 
   return (
     <Flex vertical gap={24}>
-      <Flex justify="space-between" align="center">
-        <div>
-          <Typography.Title level={2} style={{ margin: 0 }}>
-            审计日志
-          </Typography.Title>
-          <Typography.Text type="secondary">
-            查看系统操作记录和安全日志
-          </Typography.Text>
-        </div>
-        <Space>
-          <Button
-            icon={<RefreshCw size={16} />}
-            onClick={() => void loadLogs()}
-          >
-            刷新
-          </Button>
-          <Button
-            icon={<Download size={16} />}
-            onClick={() => void handleExport()}
-          >
-            导出
-          </Button>
-        </Space>
-      </Flex>
+      <ConsolePageHeader title="审计日志" subtitle="查看系统操作记录和安全日志">
+        <Button
+          icon={<RefreshCw size={16} />}
+          onClick={() => void loadLogs()}
+        >
+          刷新
+        </Button>
+        <Button
+          icon={<Download size={16} />}
+          onClick={() => void handleExport()}
+        >
+          导出
+        </Button>
+      </ConsolePageHeader>
       <div className="grid gap-4 md:grid-cols-4">
         {statsCards.map((stat) => (
           <Card key={stat.title}>
@@ -400,16 +390,11 @@ export default function AuditLogsPage() {
               title: "操作",
               key: "actions",
               fixed: "right",
-              width: 70,
+              width: 84,
               render: (_, log) => (
-                <Button
-                  type="text"
-                  danger
-                  shape="circle"
-                  title="删除"
-                  icon={<Trash2 size={16} />}
-                  onClick={() => setDeletingAuditLog(log)}
-                />
+                <Button type="link" size="small" danger onClick={() => setDeletingAuditLog(log)}>
+                  删除
+                </Button>
               ),
             },
           ]}

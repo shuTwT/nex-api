@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Button, Card, Collapse, Form, Input, Select, Switch, Tabs, Typography } from "antd";
 import { Save, Settings as SettingsIcon, Upload, Plus, Trash2 } from "lucide-react";
+import { ConsolePageHeader } from "@/components/console-page-header";
 import { api, responseData, isOk } from "@/lib/api";
 import { ConsolePageLoading } from "@/components/console-page-loading";
 import { toast } from "sonner";
@@ -54,5 +55,14 @@ export default function SettingsPage() {
     { key: "payment", icon: <SettingsIcon size={16} className="inline-block align-middle" />, label: "支付设置", children: <div className="flex flex-col gap-6">{settingsCard("基本设置", defaultSettings.payment.basic)}{settingsCard("支付宝设置", defaultSettings.payment.alipay)}{settingsCard("微信设置", defaultSettings.payment.wechat)}{settingsCard("易支付设置", sortEpaySettings(defaultSettings.payment.epay))}</div> },
     { key: "oauth", icon: <SettingsIcon size={16} className="inline-block align-middle" />, label: "OAuth 设置", children: <div className="flex flex-col gap-6">{githubOAuthContent()}{oidcContent()}{oauthContent()}</div> },
   ];
-  return <div className="flex flex-col gap-6"><div className="flex items-center justify-between"><div><Typography.Title level={2}>系统设置</Typography.Title><Typography.Text type="secondary">管理系统配置</Typography.Text></div><Button type="primary" icon={<Save size={16} />} loading={isSaving} onClick={handleSave}>保存设置</Button></div><Tabs defaultActiveKey="general" items={tabItems} /></div>;
+  return (
+    <div className="flex flex-col gap-6">
+      <ConsolePageHeader title="系统设置" subtitle="管理系统配置">
+        <Button type="primary" icon={<Save size={16} />} loading={isSaving} onClick={handleSave}>
+          保存设置
+        </Button>
+      </ConsolePageHeader>
+      <Tabs defaultActiveKey="general" items={tabItems} />
+    </div>
+  );
 }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { Avatar, Button, Card, Flex, Input, Modal, Select, Space, Statistic, Table, Tag, Typography } from "antd";
-import { Calendar, Crown, Edit, Key, Plus, Search, Shield, Trash2, UserIcon, Users as UsersIcon } from "lucide-react";
+import { Calendar, Crown, Plus, Search, Shield, UserIcon, Users as UsersIcon } from "lucide-react";
+import { ConsolePageHeader } from "@/components/console-page-header";
 import { api, responseData, isOk, pageData } from "@/lib/api";
 import { UserForm } from "@/components/user-form";
 import { DeleteUserDialog } from "@/components/delete-user-dialog";
@@ -82,10 +83,9 @@ export default function UsersPage() {
 
   return (
     <Flex vertical gap={24}>
-      <Flex justify="space-between" align="center">
-        <div><Typography.Title level={2} style={{ margin: 0 }}>用户管理</Typography.Title><Typography.Text type="secondary">管理系统用户和权限</Typography.Text></div>
+      <ConsolePageHeader title="用户管理" subtitle="管理系统用户和权限">
         <Button type="primary" icon={<Plus size={16} />} onClick={handleAddUser}>添加用户</Button>
-      </Flex>
+      </ConsolePageHeader>
 
       <div className="grid gap-4 md:grid-cols-4">
         {statsCards.map((stat) => <Card key={stat.title}><Statistic title={stat.title} value={stat.value} prefix={<span style={{ color: stat.color }}>{stat.icon}</span>} /></Card>)}
@@ -121,7 +121,22 @@ export default function UsersPage() {
             { title: "订阅计划", key: "subscription", render: (_, user) => user.subscription?.planName || "免费版" },
             { title: "剩余积分", dataIndex: "credits", render: (credits) => Number(credits).toLocaleString() },
             { title: "注册时间", dataIndex: "createdAt", render: (createdAt) => new Date(createdAt).toLocaleDateString("zh-CN") },
-            { title: "操作", key: "actions", render: (_, user) => <Space size="small"><Button type="text" shape="circle" title="编辑" icon={<Edit size={16} />} onClick={() => { setEditingUser(user); setShowUserForm(true); }} /><Button type="text" shape="circle" title="重置密码" icon={<Key size={16} />} /><Button type="text" danger shape="circle" title="删除" icon={<Trash2 size={16} />} onClick={() => setDeletingUser(user)} /></Space> },
+            {
+              title: "操作",
+              key: "actions",
+              width: 208,
+              render: (_, user) => (
+                <Space size={0}>
+                  <Button type="link" size="small" onClick={() => { setEditingUser(user); setShowUserForm(true); }}>
+                    编辑
+                  </Button>
+                  <Button type="link" size="small" disabled>重置密码</Button>
+                  <Button type="link" size="small" danger onClick={() => setDeletingUser(user)}>
+                    删除
+                  </Button>
+                </Space>
+              ),
+            },
           ]}
         />
       </Card>

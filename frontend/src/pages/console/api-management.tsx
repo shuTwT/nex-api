@@ -15,8 +15,9 @@ import {
   Tag,
   Typography,
 } from "antd";
-import { Copy, ExternalLink, FolderOpen, Plus, Search, Trash2 } from "lucide-react";
+import { ExternalLink, FolderOpen, Plus, Search } from "lucide-react";
 import { toast } from "sonner";
+import { ConsolePageHeader } from "@/components/console-page-header";
 import { api, unwrap, type PageData } from "@/lib/api";
 import { config } from "@/lib/config";
 import {
@@ -264,20 +265,15 @@ export default function APIManagementPage() {
   const categoryOptions = categories.map((c) => ({ value: c.id, label: c.name }));
   const disabled = busy || loading;
   return (
-    <div className="flex min-w-0 flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Typography.Title level={2} style={{ margin: 0 }}>
-          HTTP 接口管理
-        </Typography.Title>
-        <Space wrap>
-          <Button icon={<FolderOpen size={16} />} onClick={() => setCategoryOpen(true)}>
-            管理分类
-          </Button>
-          <Button type="primary" icon={<Plus size={16} />} onClick={() => setEditor(null)}>
-            添加接口
-          </Button>
-        </Space>
-      </div>
+    <div className="flex min-w-0 flex-col gap-6">
+      <ConsolePageHeader title="HTTP 接口管理" subtitle="管理 HTTP 接口、分类和调用定价">
+        <Button icon={<FolderOpen size={16} />} onClick={() => setCategoryOpen(true)}>
+          管理分类
+        </Button>
+        <Button type="primary" icon={<Plus size={16} />} onClick={() => setEditor(null)}>
+          添加接口
+        </Button>
+      </ConsolePageHeader>
       <Card size="small">
         <div className="grid grid-cols-2 gap-4 px-2 py-1 md:grid-cols-4">
           {[
@@ -294,11 +290,11 @@ export default function APIManagementPage() {
         </div>
       </Card>
       <Card size="small">
-        <div className="mb-4 flex flex-wrap gap-2">
+        <div className="mb-4 flex flex-wrap items-center gap-2">
           <Input
             allowClear
             prefix={<Search size={15} />}
-            className="min-w-48 flex-1"
+            style={{ width: 280, maxWidth: "100%" }}
             value={search}
             placeholder="搜索名称、别名、简介或上游地址"
             onChange={(event) => {
@@ -343,17 +339,19 @@ export default function APIManagementPage() {
               { value: "inactive", label: "已停用" },
             ]}
           />
-          <Button type="primary" onClick={() => filter({ search: search.trim() })}>
-            查询
-          </Button>
-          <Button
-            onClick={() => {
-              setSearch("");
-              filter({ ...initialQuery, limit: query.limit });
-            }}
-          >
-            重置
-          </Button>
+          <div className="flex gap-2">
+            <Button type="primary" onClick={() => filter({ search: search.trim() })}>
+              查询
+            </Button>
+            <Button
+              onClick={() => {
+                setSearch("");
+                filter({ ...initialQuery, limit: query.limit });
+              }}
+            >
+              重置
+            </Button>
+          </div>
         </div>
         {error && <Alert type="error" title={error} action={<Button onClick={refresh}>重试</Button>} />}
         {selected.length > 0 && (
@@ -454,23 +452,19 @@ export default function APIManagementPage() {
             {
               title: "操作",
               key: "actions",
-              width: 184,
+              width: 208,
               fixed: "right",
               render: (_, item) => (
-                <Space size={2}>
+                <Space size={0}>
                   <Button size="small" type="link" onClick={() => openItem(item.id, "edit")}>
                     编辑
                   </Button>
                   <Button size="small" type="link" onClick={() => openItem(item.id, "preview")}>
                     文档
                   </Button>
-                  <Button
-                    size="small"
-                    type="text"
-                    title="复制接口"
-                    icon={<Copy size={15} />}
-                    onClick={() => openItem(item.id, "copy")}
-                  />
+                  <Button size="small" type="link" title="复制接口" onClick={() => openItem(item.id, "copy")}>
+                    复制
+                  </Button>
                   <Popconfirm
                     title={"删除「" + item.name + "」？"}
                     description="请求和响应参数也将删除，此操作无法撤销。"
@@ -487,7 +481,7 @@ export default function APIManagementPage() {
                       })
                     }
                   >
-                    <Button size="small" type="text" danger title="删除接口" icon={<Trash2 size={15} />} />
+                    <Button size="small" type="link" danger title="删除接口">删除</Button>
                   </Popconfirm>
                 </Space>
               ),

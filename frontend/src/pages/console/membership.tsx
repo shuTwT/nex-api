@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Badge, Button, Card, Col, Modal, Row, Tag, Typography } from "antd";
 import { useNavigate } from "react-router";
 import { Crown, Check, Calendar, Zap, Loader2 } from "lucide-react";
+import { ConsolePageHeader } from "@/components/console-page-header";
 import { api, responseData, isOk } from "@/lib/api";
 import { ConsolePageLoading } from "@/components/console-page-loading";
 import { toast } from "sonner";
@@ -103,10 +104,7 @@ export default function MembershipPage() {
   if (isLoading) return <ConsolePageLoading />;
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <Typography.Title level={2}>我的会员</Typography.Title>
-        <Typography.Text type="secondary">管理您的订阅计划</Typography.Text>
-      </div>
+      <ConsolePageHeader title="我的会员" subtitle="管理您的订阅计划" />
       <Card
         title={
           <span className="flex items-center gap-2">

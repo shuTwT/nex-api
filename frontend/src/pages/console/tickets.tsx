@@ -9,6 +9,7 @@ import {
   Send,
   Ticket as TicketIcon,
 } from "lucide-react";
+import { ConsolePageHeader } from "@/components/console-page-header";
 import { api, isOk, responseData } from "@/lib/api";
 type Event = { id: number; staff: boolean; body: string; createdAt: string };
 type Ticket = {
@@ -81,17 +82,11 @@ export default function TicketsPage() {
   };
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <Typography.Title level={2} className="!mb-1">
-            工单中心
-          </Typography.Title>
-          <Typography.Text type="secondary">提交问题、查看处理进度，与支持团队保持沟通</Typography.Text>
-        </div>
+      <ConsolePageHeader title="工单中心" subtitle="提交问题、查看处理进度，与支持团队保持沟通">
         <Button type="primary" icon={<Plus size={16} />} onClick={() => setOpen(true)}>
           新建工单
         </Button>
-      </div>
+      </ConsolePageHeader>
       <Card
         title={
           <Space>

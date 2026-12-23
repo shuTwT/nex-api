@@ -10,26 +10,27 @@ export function PlanUsage({ plan }: { plan?: Plan }) {
   const used = plan ? Math.min(plan.spent, plan.credits) : 0;
   const percent = plan?.credits ? (used / plan.credits) * 100 : 0;
   return (
-    <Card>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-base font-semibold">
+    <Card
+      title={
+        <h2 className="flex items-center gap-2">
           <Crown size={19} color={token.colorPrimary} />
           订阅套餐消耗
         </h2>
+      }
+      extra={
         <Link className="inline-flex items-center gap-1" to="/console/membership">
           {plan ? "管理订阅" : "查看套餐"}
           <ArrowUpRight size={15} />
         </Link>
-      </div>
+      }
+    >
       {!plan ? (
-        <div className="mt-5">
-          <Typography.Text type="secondary">
-            暂无生效中的订阅套餐。下方可查看账户的积分消耗。
-          </Typography.Text>
-        </div>
+        <Typography.Text type="secondary">
+          暂无生效中的订阅套餐。下方可查看账户的积分消耗。
+        </Typography.Text>
       ) : (
         <>
-          <div className="mt-6 grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:items-center">
+          <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:items-center">
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <strong className="text-xl [overflow-wrap:anywhere]">{plan.planName}</strong>

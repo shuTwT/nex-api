@@ -15,8 +15,9 @@ import {
   Typography,
   type TableColumnsType,
 } from "antd";
-import { CalendarClock, Edit, Play, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { CalendarClock, Plus, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
+import { ConsolePageHeader } from "@/components/console-page-header";
 import { api, responseData, isOk } from "@/lib/api";
 
 interface RuntimeInfo {
@@ -268,25 +269,30 @@ export default function ScheduledJobsPage() {
     {
       title: "操作",
       key: "actions",
+      width: 208,
       fixed: "right",
       render: (_value, job) => (
-        <Space size="small">
-          <Tooltip title={job.enabled ? "立即执行" : "请先启用任务"}>
+        <Space size={0}>
+          <Tooltip title={job.enabled ? null : "请先启用任务"}>
             <Button
-              type="text"
-              icon={<Play size={16} />}
+              type="link"
+              size="small"
               aria-label={`立即执行 ${job.name}`}
               disabled={!job.enabled || actionJobID === job.id}
               onClick={() => void handleRun(job)}
-            />
+            >
+              立即执行
+            </Button>
           </Tooltip>
           <Button
-            type="text"
-            icon={<Edit size={16} />}
+            type="link"
+            size="small"
             aria-label={`编辑 ${job.name}`}
             disabled={actionJobID === job.id}
             onClick={() => openEditModal(job)}
-          />
+          >
+            编辑
+          </Button>
           <Popconfirm
             title="删除定时任务"
             description={`确定删除“${job.name}”吗？`}
@@ -297,11 +303,13 @@ export default function ScheduledJobsPage() {
           >
             <Button
               danger
-              type="text"
-              icon={<Trash2 size={16} />}
+              type="link"
+              size="small"
               aria-label={`删除 ${job.name}`}
               disabled={actionJobID === job.id}
-            />
+            >
+              删除
+            </Button>
           </Popconfirm>
         </Space>
       ),
@@ -310,16 +318,10 @@ export default function ScheduledJobsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <Typography.Title level={2} className="mb-1">定时任务管理</Typography.Title>
-          <Typography.Text type="secondary">配置内置任务的执行计划，并查看近期运行状态。</Typography.Text>
-        </div>
-        <Space>
-          <Button icon={<RefreshCw size={16} />} loading={refreshing} onClick={() => void handleRefresh()}>刷新</Button>
-          <Button type="primary" icon={<Plus size={16} />} onClick={openCreateModal}>新建任务</Button>
-        </Space>
-      </div>
+      <ConsolePageHeader title="定时任务管理" subtitle="配置内置任务的执行计划，并查看近期运行状态。">
+        <Button icon={<RefreshCw size={16} />} loading={refreshing} onClick={() => void handleRefresh()}>刷新</Button>
+        <Button type="primary" icon={<Plus size={16} />} onClick={openCreateModal}>新建任务</Button>
+      </ConsolePageHeader>
 
       <Card>
         <Table

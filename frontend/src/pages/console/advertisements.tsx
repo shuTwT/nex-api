@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { Button, Card, Flex, Image, Input, Modal, Select, Space, Statistic, Table, Tag, Typography } from "antd";
-import { Edit, ExternalLink, Eye, Image as ImageIcon, Megaphone, Plus, Power, Search, Trash2 } from "lucide-react";
+import { ExternalLink, Eye, Image as ImageIcon, Megaphone, Plus, Power, Search } from "lucide-react";
+import { ConsolePageHeader } from "@/components/console-page-header";
 import { api, responseData, isOk, pageData } from "@/lib/api";
 import { AdvertisementForm } from "@/components/advertisement-form";
 import { DeleteAdvertisementDialog } from "@/components/delete-advertisement-dialog";
@@ -79,10 +80,9 @@ export default function AdvertisementsPage() {
 
   return (
     <Flex vertical gap={24}>
-      <Flex justify="space-between" align="center">
-        <div><Typography.Title level={2} style={{ margin: 0 }}>广告位管理</Typography.Title><Typography.Text type="secondary">管理网站广告位和广告内容</Typography.Text></div>
+      <ConsolePageHeader title="广告位管理" subtitle="管理网站广告位和广告内容">
         <Button type="primary" icon={<Plus size={16} />} onClick={handleAddAdvertisement}>添加广告</Button>
-      </Flex>
+      </ConsolePageHeader>
       <div className="grid gap-4 md:grid-cols-4">
         {statsCards.map((stat) => <Card key={stat.title}><Statistic title={stat.title} value={stat.value} prefix={<span style={{ color: stat.color }}>{stat.icon}</span>} /></Card>)}
       </div>
@@ -105,7 +105,24 @@ export default function AdvertisementsPage() {
             { title: "图片尺寸", key: "size", render: (_, ad) => `${ad.imageWidth} × ${ad.imageHeight}` },
             { title: "状态", dataIndex: "isActive", render: (active) => <Tag color={active ? "success" : "default"}>{active ? "已启用" : "已禁用"}</Tag> },
             { title: "创建时间", dataIndex: "createdAt", render: (createdAt) => new Date(createdAt).toLocaleDateString("zh-CN") },
-            { title: "操作", key: "actions", render: (_, ad) => <Space size="small"><Button type="text" shape="circle" title="编辑" icon={<Edit size={16} />} onClick={() => { setEditingAd(ad); setShowForm(true); }} /><Button type="text" shape="circle" title={ad.isActive ? "禁用" : "启用"} icon={<Power size={16} color={ad.isActive ? "#52c41a" : "#8c8c8c"} />} onClick={() => void handleToggleStatus(ad)} /><Button type="text" danger shape="circle" title="删除" icon={<Trash2 size={16} />} onClick={() => setDeletingAd(ad)} /></Space> },
+            {
+              title: "操作",
+              key: "actions",
+              width: 180,
+              render: (_, ad) => (
+                <Space size={0}>
+                  <Button type="link" size="small" onClick={() => { setEditingAd(ad); setShowForm(true); }}>
+                    编辑
+                  </Button>
+                  <Button type="link" size="small" onClick={() => void handleToggleStatus(ad)}>
+                    {ad.isActive ? "禁用" : "启用"}
+                  </Button>
+                  <Button type="link" size="small" danger onClick={() => setDeletingAd(ad)}>
+                    删除
+                  </Button>
+                </Space>
+              ),
+            },
           ]}
         />
       </Card>

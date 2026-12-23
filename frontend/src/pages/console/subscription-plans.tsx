@@ -1,18 +1,10 @@
 import { useEffect, useState, useCallback } from "react";
-import { Badge, Button, Card, Input, Modal, Select, Typography } from "antd";
-import {
-  Plus,
-  Edit,
-  Trash2,
-  CreditCard,
-  Calendar,
-  DollarSign,
-  Search,
-} from "lucide-react";
-import { api, responseData, isOk, pageData } from "@/lib/api";
+import { Button, Card, Input, Modal, Select, Space, Table, Tag } from "antd";
+import { Plus, Search } from "lucide-react";
+import { ConsolePageHeader } from "@/components/console-page-header";
+import { api, isOk, pageData } from "@/lib/api";
 import { SubscriptionPlanForm } from "@/components/subscription-plan-form";
 import { DeleteSubscriptionPlanDialog } from "@/components/delete-subscription-plan-dialog";
-import { Pagination } from "@/components/pagination";
 import { toast } from "sonner";
 
 interface SubscriptionPlan {
@@ -29,17 +21,10 @@ interface SubscriptionPlan {
   updatedAt: Date;
 }
 
-interface PaginationInfo {
-  page: number;
-  limit: number;
-  total: number;
-  totalPages: number;
-}
-
 export default function SubscriptionPlansPage() {
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [pagination, setPagination] = useState<PaginationInfo | null>(null);
+  const [total, setTotal] = useState(0);
   const [searchInput, setSearchInput] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [appliedSearch, setAppliedSearch] = useState("");
@@ -66,8 +51,12 @@ export default function SubscriptionPlansPage() {
     if (isOk(result)) {
       const page = pageData<SubscriptionPlan>(result);
       if (page) {
+        if (!page.list.length && currentPage > 1) {
+          setCurrentPage(Math.max(1, Math.min(currentPage - 1, page.totalPages)));
+          return;
+        }
         setPlans(page.list);
-        setPagination(page);
+        setTotal(page.total);
       }
     }
     setIsLoading(false);
@@ -116,15 +105,6 @@ export default function SubscriptionPlansPage() {
     setCurrentPage(1);
   }
 
-  function handlePageChange(page: number) {
-    setCurrentPage(page);
-  }
-
-  function handlePageSizeChange(size: number) {
-    setPageSize(size);
-    setCurrentPage(1);
-  }
-
   const validityUnitLabels: Record<string, string> = {
     day: "天",
     week: "周",
@@ -132,166 +112,106 @@ export default function SubscriptionPlansPage() {
     year: "年",
   };
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center py-12">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />
-      </div>
-    );
-  }
-
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">订阅计划管理</h1>
-          <p className="text-slate-500 mt-1">管理订阅套餐和价格</p>
-        </div>
+    <div className="flex min-w-0 flex-col gap-6">
+      <ConsolePageHeader title="订阅计划管理" subtitle="管理订阅套餐和价格">
         <Button className="gap-2 cursor-pointer" onClick={handleAddPlan}>
           <Plus className="h-4 w-4" />
           添加套餐
         </Button>
-      </div>
+      </ConsolePageHeader>
 
       <div>
         <Card>
-            <div className="flex flex-wrap items-end gap-3">
-              <div className="relative flex-1 min-w-[200px]">
-                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                <Input
-                  placeholder="搜索计划名称..."
-                  value={searchInput}
-                  onChange={(e) => setSearchInput(e.target.value)}
-                  className="pl-10"
-                />
-              </div>
-              <Select
-                value={statusFilter}
-                onChange={setStatusFilter}
-                className="w-[120px]"
-                options={[
-                  { value: "all", label: "全部" },
-                  { value: "true", label: "启用" },
-                  { value: "false", label: "禁用" },
-                ]}
-              />
-              <Button
-                size="medium"
-                onClick={handleQuery}
-                className="cursor-pointer"
-              >
-                查询
-              </Button>
-              <Button
-                type="default"
-                size="medium"
-                onClick={handleReset}
-                className="cursor-pointer"
-              >
-                重置
-              </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Input
+              prefix={<Search size={16} />}
+              style={{ width: 280, maxWidth: "100%" }}
+              placeholder="搜索计划名称..."
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+            />
+            <Select
+              value={statusFilter}
+              onChange={setStatusFilter}
+              className="w-[120px]"
+              options={[
+                { value: "all", label: "全部" },
+                { value: "true", label: "启用" },
+                { value: "false", label: "禁用" },
+              ]}
+            />
+            <div className="flex gap-2">
+              <Button onClick={handleQuery}>查询</Button>
+              <Button onClick={handleReset}>重置</Button>
             </div>
+          </div>
         </Card>
       </div>
-      {plans.length === 0 ? (
-        <Card>
-          <div className="py-12 text-center">
-            <CreditCard className="h-12 w-12 text-slate-300 mx-auto mb-4" />
-            <h3 className="text-lg font-medium text-slate-900 mb-2">
-              暂无订阅计划
-            </h3>
-            <p className="text-slate-500 mb-4">创建第一个订阅计划开始使用</p>
-            <Button onClick={handleAddPlan} className="gap-2 cursor-pointer">
-              <Plus className="h-4 w-4" />
-              添加套餐
-            </Button>
-          </div>
-        </Card>
-      ) : (
-        <>
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {plans.map((plan) => (
-              <Card key={plan.id} className="hover:shadow-md transition-shadow">
-                  <div className="flex items-start justify-between">
-                    <Typography.Title level={5}>{plan.title}</Typography.Title>
-                    <Badge
-                      className={
-                        plan.isActive
-                          ? "bg-green-50 text-green-700 border-green-200"
-                          : "bg-gray-50 text-gray-700 border-gray-200"
-                      }
-                    >
-                      {plan.isActive ? "启用" : "禁用"}
-                    </Badge>
-                  </div>
-                <div className="flex flex-col gap-4">
-                  <div className="flex items-baseline gap-1">
-                    <DollarSign className="h-5 w-5 text-slate-400" />
-                    <span className="text-3xl font-bold text-slate-900">
-                      {plan.price}
-                    </span>
-                  </div>
-
-                  <div className="flex flex-col gap-2">
-                    <div className="flex items-center gap-2 text-sm">
-                      <CreditCard className="h-4 w-4 text-slate-400" />
-                      <span className="text-slate-600">总积分: </span>
-                      <span className="font-medium text-slate-900">
-                        {plan.totalCredits.toLocaleString()}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2 text-sm">
-                      <Calendar className="h-4 w-4 text-slate-400" />
-                      <span className="text-slate-600">有效期: </span>
-                      <span className="font-medium text-slate-900">
-                        {plan.validityDuration}{" "}
-                        {validityUnitLabels[plan.validityUnit]}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2 text-sm">
-                      <span className="h-4 w-4 text-slate-400" />
-                      <span className="text-slate-600">排序: </span>
-                      <span className="font-medium text-slate-900">
-                        {plan.sortOrder}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2 pt-4 border-t border-slate-200">
-                    <Button
-                      type="text"
-                      size="small"
-                      className="h-8 w-8 p-0 cursor-pointer"
-                      onClick={() => handleEditPlan(plan)}
-                      title="编辑"
-                    >
-                      <Edit className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      type="text"
-                      size="small"
-                      className="h-8 w-8 p-0 cursor-pointer text-red-600 hover:text-red-700 hover:bg-red-50"
-                      onClick={() => handleDeletePlan(plan)}
-                      title="删除"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </div>
-              </Card>
-            ))}
-          </div>
-
-          <Pagination
-            currentPage={pagination?.page ?? 1}
-            totalPages={pagination?.totalPages ?? 1}
-            total={pagination?.total ?? 0}
-            pageSize={pagination?.limit ?? pageSize}
-            onPageChange={handlePageChange}
-            onPageSizeChange={handlePageSizeChange}
-          />
-        </>
-      )}
+      <Card title="订阅计划列表" size="small">
+        <Table<SubscriptionPlan>
+          rowKey="id"
+          size="medium"
+          loading={isLoading}
+          dataSource={plans}
+          scroll={{ x: 820 }}
+          locale={{ emptyText: "暂无订阅计划" }}
+          pagination={{
+            current: currentPage,
+            pageSize,
+            total,
+            showSizeChanger: true,
+            showTotal: (count) => "共 " + count + " 条",
+            onChange: (page, size) => {
+              setCurrentPage(size === pageSize ? page : 1);
+              setPageSize(size);
+            },
+          }}
+          columns={[
+            { title: "计划名称", dataIndex: "title", ellipsis: true },
+            {
+              title: "价格（元）",
+              dataIndex: "price",
+              align: "right",
+              width: 120,
+              render: (price) => price.toLocaleString("zh-CN", { minimumFractionDigits: 2 }),
+            },
+            {
+              title: "总积分",
+              dataIndex: "totalCredits",
+              align: "right",
+              width: 120,
+              render: (credits) => (credits ?? 0).toLocaleString("zh-CN"),
+            },
+            {
+              title: "有效期",
+              key: "validity",
+              width: 110,
+              render: (_, plan) => (
+                <span>{plan.validityDuration} {validityUnitLabels[plan.validityUnit] ?? plan.validityUnit}</span>
+              ),
+            },
+            { title: "排序", dataIndex: "sortOrder", width: 72, render: (order) => order ?? 0 },
+            {
+              title: "状态",
+              dataIndex: "isActive",
+              width: 84,
+              render: (active) => <Tag color={active ? "green" : "default"}>{active ? "启用" : "禁用"}</Tag>,
+            },
+            {
+              title: "操作",
+              key: "actions",
+              width: 120,
+              render: (_, plan) => (
+                <Space size={0}>
+                  <Button type="link" size="small" onClick={() => handleEditPlan(plan)}>编辑</Button>
+                  <Button type="link" size="small" danger onClick={() => handleDeletePlan(plan)}>删除</Button>
+                </Space>
+              ),
+            },
+          ]}
+        />
+      </Card>
 
       <Modal
         open={showForm}

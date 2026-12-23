@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import {PlanUsage} from "@/components/plan-usage";
+import { PlanUsage } from "@/components/plan-usage";
 import {
   Alert,
   Button,
@@ -13,6 +13,7 @@ import {
 } from "antd";
 import { Boxes, KeyRound, RefreshCw } from "lucide-react";
 import type { components } from "@/api/generated/schema";
+import { ConsolePageHeader } from "@/components/console-page-header";
 import { api, responseData } from "@/lib/api";
 import { ConsolePageLoading } from "@/components/console-page-loading";
 
@@ -39,12 +40,15 @@ function RankingCard({ kind, rankings }: { kind: "api" | "token"; rankings: Rank
   const limit = 8;
   const offset = (page - 1) * limit;
   return (
-    <Card className="min-w-0">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-base font-semibold">
+    <Card
+      className="min-w-0"
+      title={
+        <h2 className="flex items-center gap-2">
           <Icon color={color} size={18} />
           {isApi ? "各 API 消耗" : "密钥消耗"}
         </h2>
+      }
+      extra={
         <Segmented
           aria-label={isApi ? "API 统计范围" : "密钥统计范围"}
           options={periods}
@@ -54,8 +58,9 @@ function RankingCard({ kind, rankings }: { kind: "api" | "token"; rankings: Rank
             setPage(1);
           }}
         />
-      </div>
-      <div className="mt-5 mb-4 flex items-baseline gap-2">
+      }
+    >
+      <div className="mb-4 flex items-baseline gap-2">
         <strong className="text-2xl tabular-nums">{number.format(total)}</strong>
         <Typography.Text type="secondary">积分</Typography.Text>
       </div>
@@ -158,13 +163,7 @@ export default function UsagePage() {
   if (loading && !usage) return <ConsolePageLoading />;
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <Typography.Title level={2}>用量统计</Typography.Title>
-          <Typography.Text type="secondary">
-            按积分消耗从高到低排列，仅统计成功结算的付费调用。
-          </Typography.Text>
-        </div>
+      <ConsolePageHeader title="用量统计" subtitle="按积分消耗从高到低排列，仅统计成功结算的付费调用。">
         <Button
           aria-label="刷新用量"
           icon={<RefreshCw size={16} />}
@@ -173,7 +172,7 @@ export default function UsagePage() {
         >
           刷新
         </Button>
-      </div>
+      </ConsolePageHeader>
       {usage ? (
         <>
           <PlanUsage plan={usage.subscription} />

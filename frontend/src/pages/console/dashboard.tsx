@@ -13,6 +13,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
+import { ConsolePageHeader } from "@/components/console-page-header";
 import { api, responseData } from "@/lib/api";
 import type { components } from "@/api/generated/schema";
 import { UsageTrendChart } from "@/components/usage-trend-chart";
@@ -302,37 +303,34 @@ export default function ConsoleDashboardPage() {
   }, [key, scope]);
   const loading = result?.key !== key;
   return (
-    <div className="flex min-w-0 flex-col gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <Typography.Title level={2}>概览</Typography.Title>
-          <Typography.Text type="secondary">
-            {scope === "platform"
-              ? "调用量包含成功和失败请求，收入仅统计已支付的非模拟人民币订单。"
-              : "查看账户余额、订阅套餐和 API 调用情况。"}
-          </Typography.Text>
-        </div>
-        <div className="flex items-center gap-2">
-          {isAdmin && (
-            <Segmented
-              aria-label="概览范围"
-              options={[
-                { label: "平台概览", value: "platform" },
-                { label: "个人概览", value: "personal" },
-              ]}
-              value={scope}
-              onChange={(v) => setPersonal(v === "personal")}
-            />
-          )}
-          <Button
-            aria-label="刷新概览"
-            title="刷新概览"
-            loading={loading}
-            icon={<RefreshCw size={16} />}
-            onClick={() => refresh((v) => v + 1)}
+    <div className="flex min-w-0 flex-col gap-6">
+      <ConsolePageHeader
+        title="概览"
+        subtitle={
+          scope === "platform"
+            ? "调用量包含成功和失败请求，收入仅统计已支付的非模拟人民币订单。"
+            : "查看账户余额、订阅套餐和 API 调用情况。"
+        }
+      >
+        {isAdmin && (
+          <Segmented
+            aria-label="概览范围"
+            options={[
+              { label: "平台概览", value: "platform" },
+              { label: "个人概览", value: "personal" },
+            ]}
+            value={scope}
+            onChange={(v) => setPersonal(v === "personal")}
           />
-        </div>
-      </div>
+        )}
+        <Button
+          aria-label="刷新概览"
+          title="刷新概览"
+          loading={loading}
+          icon={<RefreshCw size={16} />}
+          onClick={() => refresh((v) => v + 1)}
+        />
+      </ConsolePageHeader>
       {loading ? (
         <ConsolePageLoading />
       ) : result?.data ? (
