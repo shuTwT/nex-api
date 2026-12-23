@@ -47,6 +47,7 @@ import (
 // Dependencies carries every shared service constructed by cmd/server.
 type Dependencies struct {
 	Logger        *slog.Logger
+	Allow         func(context.Context, string) (bool, error)
 	StatsStore    *stats.Store
 	AuthService   *serviceauth.Service
 	APITokens     *serviceauthz.TokenService
@@ -162,7 +163,7 @@ func BuildRouter(ctx context.Context, cfg Config, deps Dependencies) (chi.Router
 		APIs:       deps.APIService,
 		Tokens:     deps.APITokens,
 		Transforms: deps.Transforms, // nil 时禁用脚本转换
-		Usage:      deps.StatsStore,
+		Usage:      deps.StatsStore, Allow: deps.Allow,
 		Audit:      deps.Audit,
 		Accountant: deps.Accountant,
 		Logger:     deps.Logger,

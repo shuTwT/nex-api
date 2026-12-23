@@ -6,7 +6,24 @@ import (
 	pay "github.com/shuTwT/nex-api/internal/infra/pay"
 )
 
+type PaymentPlan struct {
+	Title            string `json:"title"`
+	TotalCredits     int    `json:"totalCredits"`
+	QPSLimit         int    `json:"qpsLimit"`
+	ValidityDuration int    `json:"validityDuration"`
+	ValidityUnit     string `json:"validityUnit"`
+}
+type CreditEvent struct {
+	ID        string `json:"id"`
+	Kind      string `json:"kind"`
+	Source    string `json:"source"`
+	Reference string `json:"reference"`
+	Credits   int    `json:"credits"`
+	At        string `json:"at"`
+}
 type PaymentResp struct {
+	Credits       int               `json:"credits"`
+	PlanSnapshot  *PaymentPlan      `json:"planSnapshot,omitempty"`
 	Type          string            `json:"type,omitempty"`
 	ID            string            `json:"id"`
 	UserID        string            `json:"userId"`
@@ -84,6 +101,9 @@ type SubscriptionSummary struct {
 }
 
 type UsageResp struct {
+	CurrentQPS   *int64 `json:"currentQps"`
+	LimitedToday *int64 `json:"limitedToday"`
+	EffectiveQPS int    `json:"effectiveQps"`
 	SubscriptionSummary
 	TotalUsage         int           `json:"totalUsage"`
 	TotalCreditsSpent  int           `json:"totalCreditsSpent"`

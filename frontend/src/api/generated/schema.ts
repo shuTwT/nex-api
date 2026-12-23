@@ -715,6 +715,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/payment/ledger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** GET /api/payment/ledger */
+        get: operations["payment_ledger_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/payment/methods": {
         parameters: {
             query?: never;
@@ -739,7 +756,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** GET /api/payment/orders */
+        get: operations["payment_orders_get"];
         put?: never;
         /** POST /api/payment/orders */
         post: operations["payment_orders_route_post"];
@@ -1658,6 +1676,14 @@ export interface components {
             name?: string;
             type?: string;
         };
+        "model.CreditEvent": {
+            at?: string;
+            credits?: number;
+            id?: string;
+            kind?: string;
+            reference?: string;
+            source?: string;
+        };
         "model.DashboardActivityResp": {
             apiAlias?: string;
             apiName?: string;
@@ -1738,10 +1764,18 @@ export interface components {
             qrcodeUrl?: string;
             success?: boolean;
         };
+        "model.PaymentPlan": {
+            qpsLimit?: number;
+            title?: string;
+            totalCredits?: number;
+            validityDuration?: number;
+            validityUnit?: string;
+        };
         "model.PaymentResp": {
             amount?: number;
             cancelledAt?: string;
             createdAt?: string;
+            credits?: number;
             currency?: string;
             expiredAt?: string;
             id?: string;
@@ -1749,6 +1783,7 @@ export interface components {
             outTradeNo?: string;
             paidAt?: string;
             payUrl?: string;
+            planSnapshot?: components["schemas"]["model.PaymentPlan"];
             qrcodeUrl?: string;
             status?: components["schemas"]["pay.PaymentState"];
             transactionId?: string;
@@ -1783,9 +1818,11 @@ export interface components {
             createdAt?: string;
             credits?: number;
             email?: string;
+            history?: components["schemas"]["model.SubscriptionDTO"][];
             id?: string;
             image?: string;
             name?: string;
+            providers?: string[];
             role?: string;
             totalCreditsSpent?: number;
             totalRequests?: number;
@@ -1793,6 +1830,7 @@ export interface components {
         };
         "model.ProfileUpdateReq": {
             email?: string;
+            image?: string;
             name?: string;
             username?: string;
         };
@@ -2049,6 +2087,7 @@ export interface components {
             totalTokens?: number;
         };
         "model.TokenUpdateReq": {
+            clearExpiresAt?: boolean;
             expiresAt?: string;
             isActive?: boolean;
             name?: string;
@@ -2078,11 +2117,14 @@ export interface components {
         "model.UsageResp": {
             accountBalance?: number;
             apis?: components["schemas"]["model.UsageRankings"];
+            currentQps?: number;
             dailyCredits?: number[];
             dates?: string[];
+            effectiveQps?: number;
             generalCredits?: number;
             last7DaysCredits?: number;
             last30DaysCredits?: number;
+            limitedToday?: number;
             qpsLimit?: number;
             subscriptions?: components["schemas"]["model.UsageSubscriptionResp"][];
             todayCredits?: number;
@@ -2114,6 +2156,7 @@ export interface components {
             apiUsage?: components["schemas"]["model.UsageDTO"][];
             createdAt?: string;
             credits?: number;
+            disabled?: boolean;
             email?: string;
             id?: string;
             name?: string;
@@ -2130,6 +2173,7 @@ export interface components {
         };
         "model.UserUpdateReq": {
             credits?: number;
+            disabled?: boolean;
             email?: string;
             /** @description Required with credits. Omit both fields when editing profile data only. */
             expectedCredits?: number;
@@ -5284,6 +5328,35 @@ export interface operations {
             };
         };
     };
+    payment_ledger_get: {
+        parameters: {
+            query?: {
+                /** @description Page */
+                page?: number;
+                /** @description Page size */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["main.SwaggerEnvelope"] & {
+                        data?: components["schemas"]["main.SwaggerPage"] & {
+                            list?: components["schemas"]["model.CreditEvent"][];
+                        };
+                    };
+                };
+            };
+        };
+    };
     payment_methods_route_get: {
         parameters: {
             query?: never;
@@ -5338,6 +5411,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["main.SwaggerEnvelope"];
+                };
+            };
+        };
+    };
+    payment_orders_get: {
+        parameters: {
+            query?: {
+                /** @description Page */
+                page?: number;
+                /** @description Page size */
+                limit?: number;
+                /** @description Order status */
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["main.SwaggerEnvelope"] & {
+                        data?: components["schemas"]["main.SwaggerPage"] & {
+                            list?: components["schemas"]["model.PaymentResp"][];
+                        };
+                    };
                 };
             };
         };
@@ -8503,6 +8607,15 @@ export interface operations {
                     "application/json": components["schemas"]["main.SwaggerEnvelope"];
                 };
             };
+            /** @description User has business records */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["main.SwaggerEnvelope"];
+                };
+            };
             /** @description Internal Server Error */
             500: {
                 headers: {
@@ -8611,6 +8724,15 @@ export interface operations {
                     "application/json": components["schemas"]["main.SwaggerEnvelope"];
                 };
             };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["main.SwaggerEnvelope"];
+                };
+            };
             /** @description Internal Server Error */
             500: {
                 headers: {
@@ -8654,6 +8776,15 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["main.SwaggerEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8711,6 +8842,15 @@ export interface operations {
                     "application/json": components["schemas"]["main.SwaggerEnvelope"];
                 };
             };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["main.SwaggerEnvelope"];
+                };
+            };
             /** @description Internal Server Error */
             500: {
                 headers: {
@@ -8761,6 +8901,15 @@ export interface operations {
                     "application/json": components["schemas"]["main.SwaggerEnvelope"];
                 };
             };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["main.SwaggerEnvelope"];
+                };
+            };
             /** @description Internal Server Error */
             500: {
                 headers: {
@@ -8804,6 +8953,15 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["main.SwaggerEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

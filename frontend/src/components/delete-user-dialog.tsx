@@ -57,16 +57,7 @@ export function DeleteUserDialog({ open, onOpenChange, userId, userName, onSucce
         <Alert variant="destructive">
           <AlertTitle>此操作无法撤销</AlertTitle>
           <AlertDescription>
-            {
-              <>
-                <p className="text-sm text-destructive">删除用户将同时删除该用户的所有数据，包括：</p>
-                <ul className="mt-2 text-sm text-destructive list-disc list-inside">
-                  <li>订阅记录</li>
-                  <li>API 使用记录</li>
-                  <li>账单记录</li>
-                </ul>
-              </>
-            }
+            删除将清除账户及其密钥和登录信息。已有工单、账务或调用记录的账户请使用停用功能。
           </AlertDescription>
         </Alert>
         <DialogFooter>

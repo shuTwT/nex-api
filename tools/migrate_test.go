@@ -40,9 +40,15 @@ func TestEntDatabaseMigrations(t *testing.T) {
 				}
 			}
 			wantRevisions := 1
+			if kind != "new" {
+				if _, err := raw.Exec(`ALTER TABLE User DROP COLUMN disabled`); err != nil {
+					t.Fatal(err)
+				}
+				wantRevisions++
+			}
 			switch kind {
 			case "before balances":
-				wantRevisions = 3
+				wantRevisions += 2
 				if _, err := raw.Exec(`DROP TABLE CreditAllocation;
      ALTER TABLE SubscriptionPlan DROP COLUMN qpsLimit;
      ALTER TABLE Subscription DROP COLUMN qpsLimit;
@@ -50,7 +56,7 @@ func TestEntDatabaseMigrations(t *testing.T) {
 					t.Fatal(err)
 				}
 			case "nullable balances":
-				wantRevisions = 2
+				wantRevisions++
 				if _, err := raw.Exec(`ALTER TABLE Subscription DROP COLUMN remainingCredits;
      ALTER TABLE Subscription ADD COLUMN remainingCredits INTEGER NULL;`); err != nil {
 					t.Fatal(err)

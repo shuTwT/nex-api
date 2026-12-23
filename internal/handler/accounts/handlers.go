@@ -141,7 +141,8 @@ func requestMetadata(r *http.Request) serviceaccounts.AuditMetadata {
 	if err != nil {
 		metadata = []byte(`{"method":"unknown","path":"unknown"}`)
 	}
-	return serviceaccounts.AuditMetadata{IP: ip, UserAgent: r.UserAgent(), Metadata: string(metadata)}
+	actor, _ := principal(r.Context())
+	return serviceaccounts.AuditMetadata{ActorID: actor.UserID, IP: ip, UserAgent: r.UserAgent(), Metadata: string(metadata)}
 }
 
 func writeServiceError(w http.ResponseWriter, r *http.Request, err error) {

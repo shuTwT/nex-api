@@ -16,6 +16,7 @@ func TestUserCreditUpdateContract(t *testing.T) {
 	db := enttest.Open(t, "sqlite3", "file:"+t.TempDir()+"/accounts.db?_fk=1")
 	t.Cleanup(func() { db.Close() })
 	ctx := auth.WithAuthContext(t.Context(), auth.AuthContext{User: auth.User{ID: "admin", Role: "admin"}})
+	db.User.Create().SetID("admin").SetRole("admin").SetUsername("admin").SetEmail("admin@example.org").SetPassword("unused").SaveX(ctx)
 	target := db.User.Create().SetUsername("alice").SetEmail("alice@example.org").SetPassword("unused").SetCredits(50).SaveX(ctx)
 	users, err := accounts.NewUserService(db)
 	if err != nil {

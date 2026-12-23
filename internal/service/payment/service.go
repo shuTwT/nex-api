@@ -176,15 +176,33 @@ func (s *Service) GetPayment(ctx context.Context, outTradeNo string) (PaymentVie
 }
 
 func (s *Service) ListHistory(ctx context.Context, userID string) ([]PaymentView, error) {
-	records, err := s.client.Payment.Query().Where(payment.UserId(userID)).Order(payment.ByCreatedAt(entSQL.OrderDesc())).All(ctx)
+	views, _, err := s.Orders(ctx, userID, "", 0, 0)
+	return views, err
+}
+
+func (s *Service) Orders(ctx context.Context, userID, status string, page, limit int) ([]PaymentView, int, error) {
+	q := s.client.Payment.Query().Where(payment.UserId(userID))
+	if status != "" {
+		q.Where(payment.Status(status))
+	}
+	total := 0
+	if limit > 0 {
+		n, err := q.Clone().Count(ctx)
+		if err != nil {
+			return nil, 0, err
+		}
+		total = n
+		q.Offset((page - 1) * limit).Limit(limit)
+	}
+	records, err := q.Order(payment.ByCreatedAt(entSQL.OrderDesc()), payment.ByID()).All(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("list payment history: %w", err)
+		return nil, 0, fmt.Errorf("list payment history: %w", err)
 	}
 	views := make([]PaymentView, len(records))
 	for index, record := range records {
 		views[index] = paymentView(record)
 	}
-	return views, nil
+	return views, total, nil
 }
 
 func (s *Service) QueryPayment(ctx context.Context, outTradeNo string) (PaymentView, error) {
@@ -329,6 +347,8 @@ func paymentView(record *ent.Payment) PaymentView {
 	var metadata paymentMetadata
 	if json.Unmarshal([]byte(record.Metadata), &metadata) == nil {
 		view.Type = metadata.Type
+		view.Credits = metadata.Credits
+		view.PlanSnapshot = metadata.PlanSnapshot
 	}
 	if !record.PaidAt.IsZero() {
 		value := record.PaidAt

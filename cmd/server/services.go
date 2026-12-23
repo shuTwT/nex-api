@@ -76,6 +76,7 @@ func buildServices(ctx context.Context, cfg config.Config, logger *slog.Logger) 
 		return deps, nil, fmt.Errorf("create stats store: %w", err)
 	}
 	deps.StatsStore = statsStore
+	deps.Allow = statsStore.Allow(client)
 
 	authService, err := serviceauth.NewService(client, cfg.Auth,
 		serviceauth.WithSecureCookies(isProduction(cfg.Environment)),

@@ -56,6 +56,7 @@ export function TokenForm({ token, onClose, onSuccess, onCreated, formId }: Toke
       // datetime-local 的值无时区标记，按本地时区转为 ISO 后再提交。
       expiresAt: values.expiresAt ? new Date(values.expiresAt).toISOString() : undefined,
     };
+    if (token?.expiresAt && !values.expiresAt) body.clearExpiresAt = true;
     if (isEdit) body.isActive = values.isActive ?? false;
     try {
       const result = isEdit
@@ -161,7 +162,7 @@ export function TokenForm({ token, onClose, onSuccess, onCreated, formId }: Toke
             </NativeSelect>
           </Field>
           <Field>
-            <FieldLabel htmlFor="token-expiresAt">过期时间</FieldLabel>
+            <FieldLabel htmlFor="token-expiresAt">过期时间（清空后长期有效）</FieldLabel>
             <Input
               id="token-expiresAt"
               name="expiresAt"

@@ -133,7 +133,7 @@ export function SubscriptionPlanForm({ plan, onSuccess, formId }: SubscriptionPl
                 min={0}
                 className={"w-full"}
               />
-              <FieldDescription>0 表示使用默认值。仅记录套餐权益，暂未启用限流。</FieldDescription>
+              <FieldDescription>同一账户的所有密钥共享上限。0 使用系统默认值。</FieldDescription>
             </Field>
             <Field>
               <FieldLabel htmlFor="subscription-plan-sortOrder">排序</FieldLabel>

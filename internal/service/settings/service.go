@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -56,6 +57,16 @@ func (s *Service) Update(ctx context.Context, items []UpdateItem) error {
 	now := time.Now()
 	for _, item := range items {
 		key := strings.TrimSpace(item.Key)
+		if key == "defaultCredits" || key == "defaultQps" {
+			if n, e := strconv.Atoi(item.Value); e != nil || n < 0 {
+				_ = tx.Rollback()
+				return apierror.NewValidationError(apierror.FieldError{Field: key, Reason: "must be a non-negative integer"})
+			}
+		}
+		if (key == "registrationEnabled" || key == "maintenanceMode") && item.Value != "true" && item.Value != "false" {
+			_ = tx.Rollback()
+			return apierror.NewValidationError(apierror.FieldError{Field: key, Reason: "must be true or false"})
+		}
 		if key == "" {
 			_ = tx.Rollback()
 			return apierror.NewValidationError(apierror.FieldError{Field: "key", Reason: "required"})
@@ -90,7 +101,7 @@ func (s *Service) Defaults() DefaultSettings {
 
 // Announcement returns the public announcement settings.
 func (s *Service) Announcement(ctx context.Context) (map[string]any, error) {
-	items, err := s.db.SystemSetting.Query().Where(systemsetting.KeyIn("announcementEnabled", "announcementContent")).All(ctx)
+	items, err := s.db.SystemSetting.Query().Where(systemsetting.KeyIn("announcementEnabled", "announcementContent", "siteName", "siteLogo", "contactEmail", "maintenanceMode", "registrationEnabled")).All(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("load public announcement: %w", err)
 	}
@@ -98,7 +109,7 @@ func (s *Service) Announcement(ctx context.Context) (map[string]any, error) {
 	for _, item := range items {
 		values[item.Key] = item.Value
 	}
-	return map[string]any{"enabled": values["announcementEnabled"] == "true", "content": values["announcementContent"]}, nil
+	return map[string]any{"siteName": values["siteName"], "siteLogo": values["siteLogo"], "contactEmail": values["contactEmail"], "maintenanceMode": values["maintenanceMode"] == "true", "registrationEnabled": values["registrationEnabled"] != "false", "enabled": values["announcementEnabled"] == "true", "content": values["announcementContent"]}, nil
 }
 
 // CategoryForKey derives the setting category from its key prefix.
@@ -108,9 +119,42 @@ func CategoryForKey(key string) string {
 		return "payment"
 	case strings.HasPrefix(key, "oauth"), strings.HasPrefix(key, "githubOAuth"), strings.HasPrefix(key, "oidc"):
 		return "oauth"
-	case strings.HasPrefix(key, "registration"), strings.HasPrefix(key, "defaultCredits"), strings.HasPrefix(key, "inviteRewards"), strings.HasPrefix(key, "maintenance"), strings.HasPrefix(key, "announcement"):
+	case key == "defaultQps", strings.HasPrefix(key, "registration"), strings.HasPrefix(key, "defaultCredits"), strings.HasPrefix(key, "inviteRewards"), strings.HasPrefix(key, "maintenance"), strings.HasPrefix(key, "announcement"):
 		return "operation"
 	default:
 		return "general"
 	}
+}
+
+type Operations struct {
+	Registration bool
+	Credits, QPS int
+	Maintenance  bool
+}
+
+func ReadOperations(ctx context.Context, db *ent.Client) (Operations, error) {
+	o := Operations{Registration: true, Credits: 1000}
+	rows, err := db.SystemSetting.Query().Where(systemsetting.KeyIn("defaultCredits", "defaultQps", "maintenanceMode", "registrationEnabled")).All(ctx)
+	if err != nil {
+		return o, err
+	}
+	for _, r := range rows {
+		switch r.Key {
+		case "registrationEnabled":
+			o.Registration = r.Value != "false"
+		case "maintenanceMode":
+			o.Maintenance = r.Value == "true"
+		case "defaultCredits", "defaultQps":
+			n, e := strconv.Atoi(r.Value)
+			if e != nil || n < 0 {
+				continue
+			}
+			if r.Key == "defaultCredits" {
+				o.Credits = n
+			} else {
+				o.QPS = n
+			}
+		}
+	}
+	return o, nil
 }

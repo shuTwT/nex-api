@@ -426,6 +426,21 @@ definitions:
       type:
         type: string
     type: object
+  model.CreditEvent:
+    properties:
+      at:
+        type: string
+      credits:
+        type: integer
+      id:
+        type: string
+      kind:
+        type: string
+      reference:
+        type: string
+      source:
+        type: string
+    type: object
   model.DashboardActivityResp:
     properties:
       apiAlias:
@@ -589,6 +604,19 @@ definitions:
       success:
         type: boolean
     type: object
+  model.PaymentPlan:
+    properties:
+      qpsLimit:
+        type: integer
+      title:
+        type: string
+      totalCredits:
+        type: integer
+      validityDuration:
+        type: integer
+      validityUnit:
+        type: string
+    type: object
   model.PaymentResp:
     properties:
       amount:
@@ -597,6 +625,8 @@ definitions:
         type: string
       createdAt:
         type: string
+      credits:
+        type: integer
       currency:
         type: string
       expiredAt:
@@ -611,6 +641,8 @@ definitions:
         type: string
       payUrl:
         type: string
+      planSnapshot:
+        $ref: '#/definitions/model.PaymentPlan'
       qrcodeUrl:
         type: string
       status:
@@ -679,12 +711,20 @@ definitions:
         type: integer
       email:
         type: string
+      history:
+        items:
+          $ref: '#/definitions/model.SubscriptionDTO'
+        type: array
       id:
         type: string
       image:
         type: string
       name:
         type: string
+      providers:
+        items:
+          type: string
+        type: array
       role:
         type: string
       totalCreditsSpent:
@@ -697,6 +737,8 @@ definitions:
   model.ProfileUpdateReq:
     properties:
       email:
+        type: string
+      image:
         type: string
       name:
         type: string
@@ -1198,6 +1240,8 @@ definitions:
     type: object
   model.TokenUpdateReq:
     properties:
+      clearExpiresAt:
+        type: boolean
       expiresAt:
         type: string
       isActive:
@@ -1255,6 +1299,8 @@ definitions:
         type: integer
       apis:
         $ref: '#/definitions/model.UsageRankings'
+      currentQps:
+        type: integer
       dailyCredits:
         items:
           type: integer
@@ -1263,11 +1309,15 @@ definitions:
         items:
           type: string
         type: array
+      effectiveQps:
+        type: integer
       generalCredits:
         type: integer
       last7DaysCredits:
         type: integer
       last30DaysCredits:
+        type: integer
+      limitedToday:
         type: integer
       qpsLimit:
         type: integer
@@ -1336,6 +1386,8 @@ definitions:
         type: string
       credits:
         type: integer
+      disabled:
+        type: boolean
       email:
         type: string
       id:
@@ -1368,6 +1420,8 @@ definitions:
     properties:
       credits:
         type: integer
+      disabled:
+        type: boolean
       email:
         type: string
       expectedCredits:
@@ -3640,6 +3694,42 @@ paths:
       summary: POST /api/payment/callback/wechat
       tags:
       - payment
+  /api/payment/ledger:
+    get:
+      operationId: payment_ledger_get
+      parameters:
+      - description: Page
+        in: query
+        name: page
+        type: integer
+      - description: Page size
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/main.SwaggerEnvelope'
+            - properties:
+                data:
+                  allOf:
+                  - $ref: '#/definitions/main.SwaggerPage'
+                  - properties:
+                      list:
+                        items:
+                          $ref: '#/definitions/model.CreditEvent'
+                        type: array
+                    type: object
+              type: object
+      security:
+      - SessionCookie: []
+      summary: GET /api/payment/ledger
+      tags:
+      - payment
   /api/payment/methods:
     get:
       operationId: payment_methods_route_get
@@ -3677,6 +3767,45 @@ paths:
       tags:
       - payment
   /api/payment/orders:
+    get:
+      operationId: payment_orders_get
+      parameters:
+      - description: Page
+        in: query
+        name: page
+        type: integer
+      - description: Page size
+        in: query
+        name: limit
+        type: integer
+      - description: Order status
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/main.SwaggerEnvelope'
+            - properties:
+                data:
+                  allOf:
+                  - $ref: '#/definitions/main.SwaggerPage'
+                  - properties:
+                      list:
+                        items:
+                          $ref: '#/definitions/model.PaymentResp'
+                        type: array
+                    type: object
+              type: object
+      security:
+      - SessionCookie: []
+      summary: GET /api/payment/orders
+      tags:
+      - payment
     post:
       consumes:
       - application/json
@@ -5851,6 +5980,10 @@ paths:
           description: Forbidden
           schema:
             $ref: '#/definitions/main.SwaggerEnvelope'
+        "409":
+          description: User has business records
+          schema:
+            $ref: '#/definitions/main.SwaggerEnvelope'
         "500":
           description: Internal Server Error
           schema:
@@ -6014,6 +6147,10 @@ paths:
           description: Unauthorized
           schema:
             $ref: '#/definitions/main.SwaggerEnvelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/main.SwaggerEnvelope'
         "500":
           description: Internal Server Error
           schema:
@@ -6044,6 +6181,10 @@ paths:
             $ref: '#/definitions/main.SwaggerEnvelope'
         "401":
           description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.SwaggerEnvelope'
+        "429":
+          description: Too Many Requests
           schema:
             $ref: '#/definitions/main.SwaggerEnvelope'
         "500":
@@ -6085,6 +6226,10 @@ paths:
           description: Unauthorized
           schema:
             $ref: '#/definitions/main.SwaggerEnvelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/main.SwaggerEnvelope'
         "500":
           description: Internal Server Error
           schema:
@@ -6124,6 +6269,10 @@ paths:
           description: Unauthorized
           schema:
             $ref: '#/definitions/main.SwaggerEnvelope'
+        "429":
+          description: Too Many Requests
+          schema:
+            $ref: '#/definitions/main.SwaggerEnvelope'
         "500":
           description: Internal Server Error
           schema:
@@ -6161,6 +6310,10 @@ paths:
             $ref: '#/definitions/main.SwaggerEnvelope'
         "401":
           description: Unauthorized
+          schema:
+            $ref: '#/definitions/main.SwaggerEnvelope'
+        "429":
+          description: Too Many Requests
           schema:
             $ref: '#/definitions/main.SwaggerEnvelope'
         "500":

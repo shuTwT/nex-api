@@ -40,7 +40,7 @@ func buildHTTPServer(ctx context.Context, cfg config.Config, deps serverDependen
 	)
 	httpRouter.Get("/healthz", health.Liveness)
 	httpRouter.Get("/readyz", health.Readiness)
-	httpRouter.Mount("/", middleware.SessionAuth(deps.AuthService, businessHandler))
+	httpRouter.Mount("/", middleware.SessionAuth(deps.AuthService, middleware.Maintenance(deps.Client, businessHandler)))
 
 	return httpserver.NewServer(cfg, httpserver.Dependencies{
 		Handler: httpRouter,

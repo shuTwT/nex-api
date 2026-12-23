@@ -398,7 +398,7 @@ export default function PricingPage() {
                         <div className="flex items-center justify-between gap-3">
                           <dt className="flex items-center gap-2 text-muted-foreground">
                             <Gauge className="size-4" />
-                            套餐 QPS
+                            账户共享 QPS
                           </dt>
                           <dd className="font-medium tabular-nums">{plan.qpsLimit || "系统默认"}</dd>
                         </div>

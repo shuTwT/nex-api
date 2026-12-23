@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/go-chi/chi/v5"
@@ -32,6 +33,8 @@ func RegisterRoutes(r chi.Router, handler *Handler) error {
 	user := func(next http.Handler) http.Handler { return middleware.RequireUser(next) }
 	r.Get("/api/payment/methods", handler.methods)
 	r.Method(http.MethodPost, "/api/payment/orders", user(http.HandlerFunc(handler.createOrder)))
+	r.Method(http.MethodGet, "/api/payment/orders", user(http.HandlerFunc(handler.orders)))
+	r.Method(http.MethodGet, "/api/payment/ledger", user(http.HandlerFunc(handler.ledger)))
 	r.Method(http.MethodGet, "/api/payment/user", user(http.HandlerFunc(handler.history)))
 	r.Method(http.MethodGet, "/api/payment/settings", user(http.HandlerFunc(handler.settings)))
 	r.Method(http.MethodGet, "/api/payment/{outTradeNo}/status", user(http.HandlerFunc(handler.status)))
@@ -315,4 +318,70 @@ func writeRaw(w http.ResponseWriter, status int, contentType, value string) {
 	w.Header().Set("Content-Type", contentType)
 	w.WriteHeader(status)
 	_, _ = w.Write([]byte(value))
+}
+
+func historyPage(w http.ResponseWriter, r *http.Request) (string, int, int) {
+	principal, err := serviceauthz.RequestPrincipal(r.Context())
+	if err != nil {
+		httpkit.WriteError(w, r, err)
+		return "", 0, 0
+	}
+	q := r.URL.Query()
+	page, limit := 1, 10
+	if q.Has("page") {
+		page, _ = strconv.Atoi(q.Get("page"))
+	}
+	if q.Has("limit") {
+		limit, _ = strconv.Atoi(q.Get("limit"))
+	}
+	if page < 1 || page > 10000000 || limit < 1 || limit > 100 {
+		httpkit.WriteFail(w, r, 400, "invalid_page", "分页参数不正确", nil)
+		return "", 0, 0
+	}
+	return principal.UserID, page, limit
+}
+
+// @Summary GET /api/payment/orders
+// @ID payment_orders_get
+// @Tags payment
+// @Produce json
+// @Security SessionCookie
+// @Param page query int false "Page"
+// @Param limit query int false "Page size"
+// @Param status query string false "Order status"
+// @Success 200 {object} main.SwaggerEnvelope{data=main.SwaggerPage{list=[]model.PaymentResp}}
+// @Router /api/payment/orders [get]
+func (h *Handler) orders(w http.ResponseWriter, r *http.Request) {
+	id, page, limit := historyPage(w, r)
+	if id == "" {
+		return
+	}
+	items, total, err := h.service.Orders(r.Context(), id, r.URL.Query().Get("status"), page, limit)
+	if err != nil {
+		httpkit.WriteError(w, r, err)
+		return
+	}
+	httpkit.WritePaginated(w, items, page, limit, total)
+}
+
+// @Summary GET /api/payment/ledger
+// @ID payment_ledger_get
+// @Tags payment
+// @Produce json
+// @Security SessionCookie
+// @Param page query int false "Page"
+// @Param limit query int false "Page size"
+// @Success 200 {object} main.SwaggerEnvelope{data=main.SwaggerPage{list=[]model.CreditEvent}}
+// @Router /api/payment/ledger [get]
+func (h *Handler) ledger(w http.ResponseWriter, r *http.Request) {
+	id, page, limit := historyPage(w, r)
+	if id == "" {
+		return
+	}
+	items, total, err := h.service.Ledger(r.Context(), id, page, limit)
+	if err != nil {
+		httpkit.WriteError(w, r, err)
+		return
+	}
+	httpkit.WritePaginated(w, items, page, limit, total)
 }

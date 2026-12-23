@@ -39,6 +39,7 @@ func pageInfo(page PageRequest, total int) PageInfo {
 }
 
 type AuditMetadata struct {
+	ActorID   string
 	IP        string
 	UserAgent string
 	Metadata  string

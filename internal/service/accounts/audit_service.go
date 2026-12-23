@@ -79,6 +79,9 @@ func (s *AuditService) createEntry(ctx context.Context, entry AuditEntry) (*ent.
 }
 
 func (s *AuditService) Create(ctx context.Context, entry AuditEntry) (AuditView, error) {
+	if entry.Action == "credits.adjust" {
+		return AuditView{}, ErrInvalidRequest
+	}
 	created, err := s.createEntry(ctx, entry)
 	if err != nil {
 		return AuditView{}, fmt.Errorf("load created audit: %w", err)
@@ -117,10 +120,10 @@ func (s *AuditService) List(ctx context.Context, filter AuditFilter, page PageRe
 }
 
 func (s *AuditService) Update(ctx context.Context, id string, entry AuditEntry, metadata ...AuditMetadata) (AuditView, error) {
-	if entry.Action == "" || entry.Resource == "" {
+	if entry.Action == "" || entry.Action == "credits.adjust" || entry.Resource == "" {
 		return AuditView{}, fmt.Errorf("update audit: %w", ErrInvalidRequest)
 	}
-	query := s.client.AuditLog.UpdateOneID(id).SetAction(entry.Action).SetResource(entry.Resource).SetNillableDetails(nonEmpty(entry.Details)).SetNillableIpAddress(nonEmpty(entry.IPAddress)).SetNillableUserAgent(nonEmpty(entry.UserAgent)).SetNillableMetadata(nonEmpty(entry.Metadata))
+	query := s.client.AuditLog.UpdateOneID(id).Where(auditlog.ActionNEQ("credits.adjust")).SetAction(entry.Action).SetResource(entry.Resource).SetNillableDetails(nonEmpty(entry.Details)).SetNillableIpAddress(nonEmpty(entry.IPAddress)).SetNillableUserAgent(nonEmpty(entry.UserAgent)).SetNillableMetadata(nonEmpty(entry.Metadata))
 	if entry.Level != "" {
 		query.SetLevel(entry.Level)
 	}
@@ -149,6 +152,9 @@ func (s *AuditService) Delete(ctx context.Context, id string, metadata ...AuditM
 			return fmt.Errorf("delete audit: %w", ErrNotFound)
 		}
 		return fmt.Errorf("load audit for delete: %w", err)
+	}
+	if entity.Action == "credits.adjust" {
+		return ErrConflict
 	}
 	if err := s.client.AuditLog.DeleteOneID(id).Exec(ctx); err != nil {
 		if ent.IsNotFound(err) {

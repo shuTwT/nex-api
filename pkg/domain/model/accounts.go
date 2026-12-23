@@ -11,6 +11,7 @@ type UserCreateReq struct {
 	Credits  *int   `json:"credits"`
 }
 type UserUpdateReq struct {
+	Disabled *bool `json:"disabled"`
 	// Required with credits. Omit both fields when editing profile data only.
 	ExpectedCredits *int    `json:"expectedCredits"`
 	Email           *string `json:"email"`
@@ -40,6 +41,7 @@ type UsageDTO struct {
 	API       *UsageAPIDTO `json:"api,omitempty"`
 }
 type UserResp struct {
+	Disabled       bool              `json:"disabled"`
 	AccountBalance int               `json:"accountBalance"`
 	Subscriptions  []SubscriptionDTO `json:"subscriptions"`
 	ID             string            `json:"id"`
@@ -65,10 +67,11 @@ type TokenCreateReq struct {
 	ExpiresAt   *time.Time `json:"expiresAt"`
 }
 type TokenUpdateReq struct {
-	Name        string     `json:"name"`
-	Permissions string     `json:"permissions"`
-	ExpiresAt   *time.Time `json:"expiresAt"`
-	IsActive    *bool      `json:"isActive"`
+	ClearExpiresAt bool       `json:"clearExpiresAt"`
+	Name           string     `json:"name"`
+	Permissions    string     `json:"permissions"`
+	ExpiresAt      *time.Time `json:"expiresAt"`
+	IsActive       *bool      `json:"isActive"`
 }
 type TokenResp struct {
 	ID          string     `json:"id"`
@@ -93,6 +96,7 @@ type TokenStatsResp struct {
 }
 
 type ProfileUpdateReq struct {
+	Image    *string `json:"image"`
 	Name     *string `json:"name"`
 	Email    *string `json:"email"`
 	Username *string `json:"username"`
@@ -102,16 +106,18 @@ type PasswordUpdateReq struct {
 	NewPassword     string `json:"newPassword"`
 }
 type ProfileResp struct {
-	ID                string    `json:"id"`
-	Name              string    `json:"name,omitempty"`
-	Email             string    `json:"email"`
-	Image             string    `json:"image,omitempty"`
-	Username          string    `json:"username"`
-	Role              string    `json:"role"`
-	Credits           int       `json:"credits"`
-	CreatedAt         time.Time `json:"createdAt"`
-	TotalCreditsSpent int       `json:"totalCreditsSpent"`
-	TotalRequests     int       `json:"totalRequests"`
+	Providers         []string          `json:"providers"`
+	History           []SubscriptionDTO `json:"history"`
+	ID                string            `json:"id"`
+	Name              string            `json:"name,omitempty"`
+	Email             string            `json:"email"`
+	Image             string            `json:"image,omitempty"`
+	Username          string            `json:"username"`
+	Role              string            `json:"role"`
+	Credits           int               `json:"credits"`
+	CreatedAt         time.Time         `json:"createdAt"`
+	TotalCreditsSpent int               `json:"totalCreditsSpent"`
+	TotalRequests     int               `json:"totalRequests"`
 }
 
 type AuditUserDTO struct {

@@ -23,7 +23,11 @@ import { api, responseData, isOk, pageData } from "@/lib/api";
 import { UserForm } from "@/components/user-form";
 import { DeleteUserDialog } from "@/components/delete-user-dialog";
 
+import { Button as StatusButton, Popconfirm } from "antd";
+import { toast } from "sonner";
+
 interface User {
+  disabled: boolean;
   id: string;
   email: string;
   username: string;
@@ -211,7 +215,7 @@ export default function UsersPage() {
                 <TableHead>订阅计划</TableHead>
                 <TableHead>可用积分</TableHead>
                 <TableHead>注册时间</TableHead>
-                <TableHead className="w-[208px]">操作</TableHead>
+                <TableHead className="w-[248px]">操作</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -243,7 +247,10 @@ export default function UsersPage() {
                           <AvatarFallback>{user.username.charAt(0).toUpperCase()}</AvatarFallback>
                         </Avatar>
                         <div className="flex flex-col">
-                          <strong>{user.username}</strong>
+                          <strong>
+                            {user.username}
+                            {user.disabled && "（已停用）"}
+                          </strong>
                           <span className="text-muted-foreground">{user.email}</span>
                         </div>
                       </div>
@@ -258,7 +265,7 @@ export default function UsersPage() {
                     </TableCell>
                     <TableCell>{Number(user.accountBalance).toLocaleString()}</TableCell>
                     <TableCell>{new Date(user.createdAt).toLocaleDateString("zh-CN")}</TableCell>
-                    <TableCell className="w-[208px]">
+                    <TableCell className="w-[248px]">
                       <div className="flex items-center">
                         <Button
                           onClick={() => {
@@ -273,6 +280,29 @@ export default function UsersPage() {
                         <Button variant="link" size="sm" disabled={true}>
                           重置密码
                         </Button>
+                        <Popconfirm
+                          title={
+                            user.disabled
+                              ? "恢复该用户及其有效密钥？"
+                              : "停用后用户将退出登录，密钥暂停使用。"
+                          }
+                          okText="确认"
+                          cancelText="取消"
+                          onConfirm={async () => {
+                            try {
+                              const res = await api.users_id_route_put(
+                                { id: user.id },
+                                { disabled: !user.disabled },
+                              );
+                              if (!isOk(res)) return toast.error(res.msg || "状态更新失败");
+                              await loadUsers();
+                            } catch {
+                              toast.error("状态更新失败");
+                            }
+                          }}
+                        >
+                          <StatusButton>{user.disabled ? "启用" : "停用"}</StatusButton>
+                        </Popconfirm>
                         <Button onClick={() => setDeletingUser(user)} variant="destructive" size="sm">
                           删除
                         </Button>

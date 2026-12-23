@@ -2578,6 +2578,44 @@ paths:
       summary: POST /api/payment/callback/wechat
       tags:
         - payment
+  /api/payment/ledger:
+    get:
+      operationId: payment_ledger_get
+      parameters:
+        - description: Page
+          in: query
+          name: page
+          schema:
+            type: integer
+        - description: Page size
+          in: query
+          name: limit
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/main.SwaggerEnvelope"
+                  - properties:
+                      data:
+                        allOf:
+                          - $ref: "#/components/schemas/main.SwaggerPage"
+                          - properties:
+                              list:
+                                items:
+                                  $ref: "#/components/schemas/model.CreditEvent"
+                                type: array
+                            type: object
+                    type: object
+      security:
+        - SessionCookie: []
+      summary: GET /api/payment/ledger
+      tags:
+        - payment
   /api/payment/methods:
     get:
       operationId: payment_methods_route_get
@@ -2623,6 +2661,48 @@ paths:
       tags:
         - payment
   /api/payment/orders:
+    get:
+      operationId: payment_orders_get
+      parameters:
+        - description: Page
+          in: query
+          name: page
+          schema:
+            type: integer
+        - description: Page size
+          in: query
+          name: limit
+          schema:
+            type: integer
+        - description: Order status
+          in: query
+          name: status
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/main.SwaggerEnvelope"
+                  - properties:
+                      data:
+                        allOf:
+                          - $ref: "#/components/schemas/main.SwaggerPage"
+                          - properties:
+                              list:
+                                items:
+                                  $ref: "#/components/schemas/model.PaymentResp"
+                                type: array
+                            type: object
+                    type: object
+      security:
+        - SessionCookie: []
+      summary: GET /api/payment/orders
+      tags:
+        - payment
     post:
       operationId: payment_orders_route_post
       requestBody:
@@ -5153,6 +5233,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/main.SwaggerEnvelope"
+        "409":
+          description: User has business records
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/main.SwaggerEnvelope"
         "500":
           description: Internal Server Error
           content:
@@ -5350,6 +5436,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/main.SwaggerEnvelope"
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/main.SwaggerEnvelope"
         "500":
           description: Internal Server Error
           content:
@@ -5385,6 +5477,12 @@ paths:
                 $ref: "#/components/schemas/main.SwaggerEnvelope"
         "401":
           description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/main.SwaggerEnvelope"
+        "429":
+          description: Too Many Requests
           content:
             application/json:
               schema:
@@ -5430,6 +5528,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/main.SwaggerEnvelope"
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/main.SwaggerEnvelope"
         "500":
           description: Internal Server Error
           content:
@@ -5471,6 +5575,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/main.SwaggerEnvelope"
+        "429":
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/main.SwaggerEnvelope"
         "500":
           description: Internal Server Error
           content:
@@ -5508,6 +5618,12 @@ paths:
                 $ref: "#/components/schemas/main.SwaggerEnvelope"
         "401":
           description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/main.SwaggerEnvelope"
+        "429":
+          description: Too Many Requests
           content:
             application/json:
               schema:
@@ -5997,6 +6113,21 @@ components:
         type:
           type: string
       type: object
+    model.CreditEvent:
+      properties:
+        at:
+          type: string
+        credits:
+          type: integer
+        id:
+          type: string
+        kind:
+          type: string
+        reference:
+          type: string
+        source:
+          type: string
+      type: object
     model.DashboardActivityResp:
       properties:
         apiAlias:
@@ -6160,6 +6291,19 @@ components:
         success:
           type: boolean
       type: object
+    model.PaymentPlan:
+      properties:
+        qpsLimit:
+          type: integer
+        title:
+          type: string
+        totalCredits:
+          type: integer
+        validityDuration:
+          type: integer
+        validityUnit:
+          type: string
+      type: object
     model.PaymentResp:
       properties:
         amount:
@@ -6168,6 +6312,8 @@ components:
           type: string
         createdAt:
           type: string
+        credits:
+          type: integer
         currency:
           type: string
         expiredAt:
@@ -6182,6 +6328,8 @@ components:
           type: string
         payUrl:
           type: string
+        planSnapshot:
+          $ref: "#/components/schemas/model.PaymentPlan"
         qrcodeUrl:
           type: string
         status:
@@ -6250,12 +6398,20 @@ components:
           type: integer
         email:
           type: string
+        history:
+          items:
+            $ref: "#/components/schemas/model.SubscriptionDTO"
+          type: array
         id:
           type: string
         image:
           type: string
         name:
           type: string
+        providers:
+          items:
+            type: string
+          type: array
         role:
           type: string
         totalCreditsSpent:
@@ -6268,6 +6424,8 @@ components:
     model.ProfileUpdateReq:
       properties:
         email:
+          type: string
+        image:
           type: string
         name:
           type: string
@@ -6769,6 +6927,8 @@ components:
       type: object
     model.TokenUpdateReq:
       properties:
+        clearExpiresAt:
+          type: boolean
         expiresAt:
           type: string
         isActive:
@@ -6826,6 +6986,8 @@ components:
           type: integer
         apis:
           $ref: "#/components/schemas/model.UsageRankings"
+        currentQps:
+          type: integer
         dailyCredits:
           items:
             type: integer
@@ -6834,11 +6996,15 @@ components:
           items:
             type: string
           type: array
+        effectiveQps:
+          type: integer
         generalCredits:
           type: integer
         last7DaysCredits:
           type: integer
         last30DaysCredits:
+          type: integer
+        limitedToday:
           type: integer
         qpsLimit:
           type: integer
@@ -6907,6 +7073,8 @@ components:
           type: string
         credits:
           type: integer
+        disabled:
+          type: boolean
         email:
           type: string
         id:
@@ -6939,6 +7107,8 @@ components:
       properties:
         credits:
           type: integer
+        disabled:
+          type: boolean
         email:
           type: string
         expectedCredits:

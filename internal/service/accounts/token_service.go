@@ -136,6 +136,12 @@ func (s *TokenService) Update(ctx context.Context, ownerID, id string, request T
 		return TokenView{}, fmt.Errorf("token name already exists: %w", ErrConflict)
 	}
 	query := s.client.ApiToken.UpdateOne(entity).SetName(strings.TrimSpace(request.Name)).SetPermissions(request.Permissions).SetNillableExpiresAt(request.ExpiresAt)
+	if request.ClearExpiresAt {
+		if request.ExpiresAt != nil {
+			return TokenView{}, ErrInvalidRequest
+		}
+		query.ClearExpiresAt()
+	}
 	if request.IsActive != nil {
 		query.SetIsActive(*request.IsActive)
 	}

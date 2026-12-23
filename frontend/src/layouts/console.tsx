@@ -1,3 +1,6 @@
+import { ConfigProvider, theme } from "antd";
+import zhCN from "antd/locale/zh_CN";
+import { useTheme } from "@/providers/theme";
 import { useEffect, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
@@ -12,6 +15,7 @@ import { Footer } from "@/components/footer";
 export default function ConsoleLayout() {
   const [collapsed, setCollapsed] = useState(() => window.matchMedia("(max-width: 991px)").matches);
   const { pathname } = useLocation();
+  const { resolvedTheme } = useTheme();
   const navigate = useNavigate();
   const { user, isAuthenticated, isLoading } = useAuth();
   const isAdmin = user?.role === "admin";
@@ -103,7 +107,12 @@ export default function ConsoleLayout() {
         )}
         <div className="console-content flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
           <div className="min-w-0 flex-1 p-4 md:p-8">
-            <Outlet />
+            <ConfigProvider
+              locale={zhCN}
+              theme={{ algorithm: resolvedTheme === "dark" ? theme.darkAlgorithm : theme.defaultAlgorithm }}
+            >
+              <Outlet />
+            </ConfigProvider>
           </div>
           <Footer />
         </div>

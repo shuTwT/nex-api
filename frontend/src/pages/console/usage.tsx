@@ -19,7 +19,7 @@ type Schemas = components["schemas"];
 
 type Rank = Required<Schemas["model.UsageRankingResp"]>;
 type Rankings = Record<keyof Schemas["model.UsageRankings"], Rank[]>;
-type Usage = Schemas["model.SubscriptionSummary"] & { apis: Rankings; tokens: Rankings };
+type Usage = Schemas["model.UsageResp"] & { apis: Rankings; tokens: Rankings };
 const number = new Intl.NumberFormat("zh-CN");
 const periods = [
   { label: "近 7 天", value: "last7Days" },
@@ -183,6 +183,10 @@ export default function UsagePage() {
       {usage ? (
         <>
           <PlanUsage summary={usage} />
+          <p className="text-sm text-muted-foreground">
+            账户上限 {usage.effectiveQps || "不限"} QPS · 最近一秒放行 {usage.currentQps ?? "—"} 次 · 今日限流{" "}
+            {usage.limitedToday ?? "—"} 次（UTC，刷新时统计）
+          </p>
           <div className="grid min-w-0 grid-cols-1 gap-6 xl:grid-cols-2">
             <RankingCard kind="api" rankings={usage.apis} />
             <RankingCard kind="token" rankings={usage.tokens} />

@@ -222,3 +222,18 @@ func TestOnlyHTTP2xxSettlesCredits(t *testing.T) {
 		})
 	}
 }
+
+func TestRateLimitBeforeReservation(t *testing.T) {
+	h, a, _, _ := newTestHandler(t, "https://example.invalid", "GET", nil)
+	h.allow = func(_ context.Context, id string) (bool, error) {
+		if id != "user-1" {
+			t.Fatal(id)
+		}
+		return false, nil
+	}
+	w := httptest.NewRecorder()
+	h.serve(w, httptest.NewRequest("GET", "/api/v1/test", nil), "test")
+	if w.Code != 429 || len(a.reserved) != 0 || w.Header().Get("Retry-After") != "1" {
+		t.Fatalf("response %d reservations %v", w.Code, a.reserved)
+	}
+}

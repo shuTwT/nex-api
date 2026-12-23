@@ -28,6 +28,8 @@ const (
 	FieldPassword = "password"
 	// FieldRole holds the string denoting the role field in the database.
 	FieldRole = "role"
+	// FieldDisabled holds the string denoting the disabled field in the database.
+	FieldDisabled = "disabled"
 	// FieldCredits holds the string denoting the credits field in the database.
 	FieldCredits = "credits"
 	// FieldCreatedAt holds the string denoting the createdat field in the database.
@@ -120,6 +122,7 @@ var Columns = []string{
 	FieldUsername,
 	FieldPassword,
 	FieldRole,
+	FieldDisabled,
 	FieldCredits,
 	FieldCreatedAt,
 	FieldUpdatedAt,
@@ -138,6 +141,8 @@ func ValidColumn(column string) bool {
 var (
 	// DefaultRole holds the default value on creation for the "role" field.
 	DefaultRole string
+	// DefaultDisabled holds the default value on creation for the "disabled" field.
+	DefaultDisabled bool
 	// DefaultCredits holds the default value on creation for the "credits" field.
 	DefaultCredits int
 	// DefaultCreatedAt holds the default value on creation for the "createdAt" field.
@@ -191,6 +196,11 @@ func ByPassword(opts ...sql.OrderTermOption) OrderOption {
 // ByRole orders the results by the role field.
 func ByRole(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldRole, opts...).ToFunc()
+}
+
+// ByDisabled orders the results by the disabled field.
+func ByDisabled(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDisabled, opts...).ToFunc()
 }
 
 // ByCredits orders the results by the credits field.

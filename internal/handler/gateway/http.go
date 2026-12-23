@@ -35,6 +35,7 @@ type Auditor interface {
 }
 
 type Options struct {
+	Allow      func(context.Context, string) (bool, error)
 	APIs       APIResolver
 	Tokens     TokenAuthenticator
 	Transforms servicegateway.Transformer
@@ -48,6 +49,7 @@ type Options struct {
 }
 
 type Handler struct {
+	allow      func(context.Context, string) (bool, error)
 	apis       APIResolver
 	tokens     TokenAuthenticator
 	transforms *servicegateway.TransformService
@@ -82,7 +84,7 @@ func New(options Options) (*Handler, error) {
 		forwarder = servicegateway.NewProxyForwarder()
 	}
 	return &Handler{
-		apis: options.APIs, tokens: options.Tokens, transforms: transforms,
+		allow: options.Allow, apis: options.APIs, tokens: options.Tokens, transforms: transforms,
 		usage: options.Usage, audit: options.Audit, accounting: accounting, forwarder: forwarder,
 		timeout: timeout, logger: logger,
 		now: func() time.Time {
@@ -112,6 +114,7 @@ func New(options Options) (*Handler, error) {
 // @Failure 400 {object} main.SwaggerEnvelope
 // @Failure 401 {object} main.SwaggerEnvelope
 // @Failure 500 {object} main.SwaggerEnvelope
+// @Failure 429 {object} main.SwaggerEnvelope
 // @Router /api/v1/{alias} [get]
 func swaggerV1AliasGet() {}
 
@@ -129,6 +132,7 @@ func swaggerV1AliasGet() {}
 // @Failure 400 {object} main.SwaggerEnvelope
 // @Failure 401 {object} main.SwaggerEnvelope
 // @Failure 500 {object} main.SwaggerEnvelope
+// @Failure 429 {object} main.SwaggerEnvelope
 // @Router /api/v1/{alias} [post]
 func swaggerV1AliasPost() {}
 
@@ -146,6 +150,7 @@ func swaggerV1AliasPost() {}
 // @Failure 400 {object} main.SwaggerEnvelope
 // @Failure 401 {object} main.SwaggerEnvelope
 // @Failure 500 {object} main.SwaggerEnvelope
+// @Failure 429 {object} main.SwaggerEnvelope
 // @Router /api/v1/{alias} [put]
 func swaggerV1AliasPut() {}
 
@@ -163,6 +168,7 @@ func swaggerV1AliasPut() {}
 // @Failure 400 {object} main.SwaggerEnvelope
 // @Failure 401 {object} main.SwaggerEnvelope
 // @Failure 500 {object} main.SwaggerEnvelope
+// @Failure 429 {object} main.SwaggerEnvelope
 // @Router /api/v1/{alias} [patch]
 func swaggerV1AliasPatch() {}
 
@@ -178,6 +184,7 @@ func swaggerV1AliasPatch() {}
 // @Failure 400 {object} main.SwaggerEnvelope
 // @Failure 401 {object} main.SwaggerEnvelope
 // @Failure 500 {object} main.SwaggerEnvelope
+// @Failure 429 {object} main.SwaggerEnvelope
 // @Router /api/v1/{alias} [delete]
 func swaggerV1AliasDelete() {}
 
@@ -224,6 +231,18 @@ func (h *Handler) serve(w http.ResponseWriter, r *http.Request, alias string) {
 		return
 	}
 
+	if h.allow != nil {
+		allowed, e := h.allow(ctx, principal.UserID)
+		if e != nil {
+			h.fail(w, r, api.Name, principal.UserID, 503, "limiter_unavailable", "限流服务暂不可用")
+			return
+		}
+		if !allowed {
+			w.Header().Set("Retry-After", "1")
+			appRuntime.WriteFail(w, r, 429, "rate_limited", "请求超过每秒上限，请稍后重试", nil)
+			return
+		}
+	}
 	body, err := readBody(r)
 	if err != nil {
 		h.fail(w, r, api.Name, principal.UserID, http.StatusBadRequest, "invalid_body", "request body could not be read")

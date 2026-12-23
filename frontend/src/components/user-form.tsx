@@ -41,7 +41,7 @@ export function UserForm({ user, onClose, onSuccess, formId }: UserFormProps) {
       role: values.role,
     };
     if (!user) {
-      body.credits = values.credits ?? 1000;
+      if (values.credits !== undefined) body.credits = values.credits;
     } else if (values.credits !== undefined && values.credits !== user.credits) {
       body.credits = values.credits;
       body.expectedCredits = user.credits;
@@ -140,12 +140,12 @@ export function UserForm({ user, onClose, onSuccess, formId }: UserFormProps) {
             <Input
               id="user-credits"
               name="credits"
-              required
-              defaultValue={user?.credits ?? 1000}
+              required={isEdit}
+              defaultValue={user?.credits}
               type="number"
               min={0}
               className={"w-full"}
-              placeholder={"1000"}
+              placeholder="留空使用系统默认积分"
             />
           </Field>
           {error && (

@@ -4,8 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/url"
 	"strings"
 	"time"
+
+	"entgo.io/ent/dialect/sql"
+	"github.com/shuTwT/nex-api/ent/account"
+	"github.com/shuTwT/nex-api/ent/subscription"
 
 	"github.com/shuTwT/nex-api/internal/service/credits"
 
@@ -44,23 +49,45 @@ func (s *ProfileService) Get(ctx context.Context, ownerID string) (ProfileView, 
 		}
 		return ProfileView{}, fmt.Errorf("get profile: %w", err)
 	}
-	benefits, err := credits.Active(ctx, s.client, ownerID, time.Now())
+
+	var totals []struct{ Calls, Credits int }
+	err = s.client.ApiUsage.Query().Where(apiusage.UserId(ownerID), apiusage.Status("success")).Aggregate(ent.As(ent.Count(), "calls"), func(q *sql.Selector) string {
+		return "COALESCE(" + sql.Sum(q.C(apiusage.FieldCredits)) + ",0) AS credits"
+	}).Scan(ctx, &totals)
 	if err != nil {
 		return ProfileView{}, err
 	}
-	spent := 0
-	usage, err := s.client.ApiUsage.Query().Where(apiusage.UserIdEQ(ownerID), apiusage.StatusEQ("success")).All(ctx)
+	providers, err := s.client.Account.Query().Where(account.UserId(ownerID)).Select(account.FieldProvider).Strings(ctx)
 	if err != nil {
-		return ProfileView{}, fmt.Errorf("sum profile usage: %w", err)
+		return ProfileView{}, err
 	}
-	for _, item := range usage {
-		spent += item.Credits
+	subs, err := s.client.Subscription.Query().Where(subscription.UserId(ownerID)).Order(ent.Desc(subscription.FieldStartDate)).All(ctx)
+	if err != nil {
+		return ProfileView{}, err
 	}
-	return ProfileView{ID: entity.ID, Name: entity.Name, Email: entity.Email, Image: entity.Image, Username: entity.Username, Role: entity.Role, Credits: entity.Credits + benefits.Remaining, CreatedAt: entity.CreatedAt, TotalCreditsSpent: spent, TotalRequests: len(usage)}, nil
+	history := make([]SubscriptionView, 0, len(subs))
+	now := time.Now()
+	benefits := credits.Evaluate(subs, now)
+	for _, r := range subs {
+		history = append(history, SubscriptionView{ID: r.ID, PlanName: r.PlanName, Credits: r.Credits, RemainingCredits: r.RemainingCredits, StartDate: r.StartDate, EndDate: r.EndDate, Price: r.Price, IsActive: r.IsActive && !r.StartDate.After(now) && r.EndDate.After(now)})
+	}
+	return ProfileView{ID: entity.ID, Name: entity.Name, Email: entity.Email, Image: entity.Image, Username: entity.Username, Role: entity.Role, Credits: entity.Credits + benefits.Remaining, CreatedAt: entity.CreatedAt, Providers: providers, History: history, TotalCreditsSpent: totals[0].Credits, TotalRequests: totals[0].Calls}, nil
 }
 
 func (s *ProfileService) Update(ctx context.Context, ownerID string, request ProfileUpdateRequest, metadata AuditMetadata) (ProfileView, error) {
 	query := s.client.User.UpdateOneID(ownerID)
+	if request.Image != nil {
+		v := strings.TrimSpace(*request.Image)
+		if v == "" {
+			query.ClearImage()
+		} else {
+			u, e := url.Parse(v)
+			if e != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
+				return ProfileView{}, ErrInvalidRequest
+			}
+			query.SetImage(v)
+		}
+	}
 	if request.Name != nil {
 		query.SetName(strings.TrimSpace(*request.Name))
 	}

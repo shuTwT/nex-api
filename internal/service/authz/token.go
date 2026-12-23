@@ -198,7 +198,7 @@ func (s *EntTokenStore) LookupToken(ctx context.Context, token string) (StoredTo
 		}
 		return StoredToken{}, fmt.Errorf("query API token: %w", err)
 	}
-	account, err := s.client.User.Query().Where(user.ID(entity.UserId)).Select(
+	account, err := s.client.User.Query().Where(user.ID(entity.UserId), user.Disabled(false)).Select(
 		user.FieldID,
 		user.FieldRole,
 	).Only(ctx)

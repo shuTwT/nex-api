@@ -9,11 +9,15 @@ import (
 
 	"github.com/shuTwT/nex-api/ent"
 	"github.com/shuTwT/nex-api/ent/apiusage"
+	"github.com/shuTwT/nex-api/ent/auditlog"
+	"github.com/shuTwT/nex-api/ent/redemptioncode"
+	"github.com/shuTwT/nex-api/ent/session"
 	"github.com/shuTwT/nex-api/ent/subscription"
 	"github.com/shuTwT/nex-api/ent/user"
 	"github.com/shuTwT/nex-api/internal/service/apierror"
 	"github.com/shuTwT/nex-api/internal/service/auth"
 	"github.com/shuTwT/nex-api/internal/service/credits"
+	"github.com/shuTwT/nex-api/internal/service/settings"
 )
 
 type UserService struct {
@@ -41,8 +45,14 @@ func (s *UserService) Create(ctx context.Context, request UserCreateRequest, met
 	if role == "" {
 		role = "user"
 	}
-	credits := 1000
-	if request.Credits != nil {
+	credits := 0
+	if request.Credits == nil {
+		ops, e := settings.ReadOperations(ctx, s.client)
+		if e != nil {
+			return UserView{}, e
+		}
+		credits = ops.Credits
+	} else {
 		if *request.Credits < 0 {
 			return UserView{}, ErrInvalidRequest
 		}
@@ -96,7 +106,18 @@ func (s *UserService) Update(ctx context.Context, id string, request UserUpdateR
 	if request.Email != nil && strings.TrimSpace(*request.Email) == "" || request.Username != nil && strings.TrimSpace(*request.Username) == "" {
 		return UserView{}, fmt.Errorf("update user: %w", ErrInvalidRequest)
 	}
-	query := s.client.User.UpdateOneID(id)
+	tx, err := s.client.Tx(ctx)
+	if err != nil {
+		return UserView{}, err
+	}
+	defer tx.Rollback()
+	query := tx.User.UpdateOneID(id)
+	if request.Disabled != nil {
+		if *request.Disabled && id == metadata.ActorID {
+			return UserView{}, ErrInvalidRequest
+		}
+		query.SetDisabled(*request.Disabled)
+	}
 	if request.Email != nil {
 		query.SetEmail(strings.TrimSpace(strings.ToLower(*request.Email)))
 	}
@@ -122,7 +143,7 @@ func (s *UserService) Update(ctx context.Context, id string, request UserUpdateR
 	if err != nil {
 		if ent.IsNotFound(err) {
 			if request.Credits != nil {
-				exists, lookupErr := s.client.User.Query().Where(user.ID(id)).Exist(ctx)
+				exists, lookupErr := tx.User.Query().Where(user.ID(id)).Exist(ctx)
 				if lookupErr != nil {
 					return UserView{}, lookupErr
 				}
@@ -137,20 +158,64 @@ func (s *UserService) Update(ctx context.Context, id string, request UserUpdateR
 		}
 		return UserView{}, fmt.Errorf("update user: %w", err)
 	}
-	if err := s.record(ctx, id, "user.update", "user", id, metadata); err != nil {
+	if request.Disabled != nil && *request.Disabled {
+		if _, err = tx.Session.Delete().Where(session.UserId(id)).Exec(ctx); err != nil {
+			return UserView{}, err
+		}
+	}
+	audit, _ := NewAuditService(tx.Client())
+	if request.Credits != nil && *request.Credits != *request.ExpectedCredits {
+		if err := audit.Record(ctx, AuditEntry{UserID: id, Action: "credits.adjust", Resource: "user", Details: fmt.Sprint(*request.Credits - *request.ExpectedCredits), Metadata: metadata.ActorID}); err != nil {
+			return UserView{}, err
+		}
+	}
+	if err := audit.Record(ctx, AuditEntry{UserID: metadata.ActorID, Action: "user.update", Resource: "user", Details: id, IPAddress: metadata.IP, UserAgent: metadata.UserAgent, Metadata: metadata.Metadata}); err != nil {
+		return UserView{}, err
+	}
+	if err = tx.Commit(); err != nil {
 		return UserView{}, err
 	}
 	return s.Get(ctx, updated.ID)
 }
 
 func (s *UserService) Delete(ctx context.Context, id string, metadata AuditMetadata) error {
-	if err := s.client.User.DeleteOneID(id).Exec(ctx); err != nil {
+	if id == metadata.ActorID || metadata.ActorID == "" {
+		return ErrInvalidRequest
+	}
+	tx, err := s.client.Tx(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	conflict := apierror.NewError(apierror.KindConflict, "user_has_history", "该用户已有业务记录，请停用账户并保留历史", ErrConflict)
+	used, err := tx.RedemptionCode.Query().Where(redemptioncode.UsedBy(id)).Exist(ctx)
+	if err != nil {
+		return err
+	}
+	if used {
+		return conflict
+	}
+	history, err := tx.User.Query().Where(user.ID(id), user.Or(user.HasTickets(), user.HasPayments(), user.HasSubscriptions(), user.HasApiUsage(), user.HasAuditLogsWith(auditlog.Action("credits.adjust")))).Exist(ctx)
+	if err != nil {
+		return err
+	}
+	if history {
+		return conflict
+	}
+	if err := tx.User.DeleteOneID(id).Exec(ctx); err != nil {
+		if ent.IsConstraintError(err) {
+			return conflict
+		}
 		if ent.IsNotFound(err) {
 			return fmt.Errorf("delete user: %w", ErrNotFound)
 		}
 		return fmt.Errorf("delete user: %w", err)
 	}
-	return s.record(ctx, id, "user.delete", "user", id, metadata)
+	audit, _ := NewAuditService(tx.Client())
+	if err = audit.Record(ctx, AuditEntry{UserID: metadata.ActorID, Action: "user.delete", Resource: "user", Details: id, IPAddress: metadata.IP, UserAgent: metadata.UserAgent, Metadata: metadata.Metadata}); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 func (s *UserService) List(ctx context.Context, filter UserListFilter, page PageRequest) ([]UserView, PageInfo, error) {
@@ -221,7 +286,7 @@ func validateUserCreate(request UserCreateRequest) error {
 }
 
 func userView(entity *ent.User) UserView {
-	view := UserView{ID: entity.ID, Name: entity.Name, Email: entity.Email, Username: entity.Username, Role: entity.Role, Credits: entity.Credits, CreatedAt: entity.CreatedAt, UpdatedAt: entity.UpdatedAt}
+	view := UserView{Disabled: entity.Disabled, ID: entity.ID, Name: entity.Name, Email: entity.Email, Username: entity.Username, Role: entity.Role, Credits: entity.Credits, CreatedAt: entity.CreatedAt, UpdatedAt: entity.UpdatedAt}
 	b := credits.Evaluate(entity.Edges.Subscriptions, time.Now())
 	view.AccountBalance = entity.Credits + b.Remaining
 	for _, item := range b.Subscriptions {

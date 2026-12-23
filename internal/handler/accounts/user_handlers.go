@@ -176,6 +176,7 @@ func (h *Handler) updateUser(w http.ResponseWriter, r *http.Request) {
 // @Failure 401 {object} main.SwaggerEnvelope
 // @Failure 403 {object} main.SwaggerEnvelope
 // @Failure 500 {object} main.SwaggerEnvelope
+// @Failure 409 {object} main.SwaggerEnvelope "User has business records"
 // @Router /api/users/{id} [delete]
 func (h *Handler) deleteUser(w http.ResponseWriter, r *http.Request) {
 	if _, err := admin(r.Context()); err != nil {

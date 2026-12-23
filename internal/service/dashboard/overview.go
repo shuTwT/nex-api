@@ -6,19 +6,34 @@ import (
 	"sort"
 	"time"
 
-	"github.com/shuTwT/nex-api/internal/service/credits"
-
+	"github.com/shuTwT/nex-api/ent"
 	"github.com/shuTwT/nex-api/ent/api"
 	"github.com/shuTwT/nex-api/ent/apiusage"
 	"github.com/shuTwT/nex-api/ent/payment"
 	"github.com/shuTwT/nex-api/ent/ticket"
 	"github.com/shuTwT/nex-api/ent/user"
 	"github.com/shuTwT/nex-api/internal/infra/pay"
+	"github.com/shuTwT/nex-api/internal/service/credits"
 	"github.com/shuTwT/nex-api/pkg/domain/model"
 )
 
 func (s *Service) Overview(ctx context.Context, id string, platform bool) (*model.OverviewResp, error) {
-	return s.overviewAt(ctx, id, platform, time.Now())
+	if !platform {
+		return s.overviewAt(ctx, id, false, time.Now())
+	}
+	// Only the platform-wide aggregate is shared. Personal balances are always live.
+	s.platformMu.Lock()
+	defer s.platformMu.Unlock()
+	now := time.Now()
+	if s.platform != nil && now.Sub(s.platformAt) < 10*time.Second && now.YearDay() == s.platformAt.YearDay() {
+		return s.platform, nil
+	}
+	out, err := s.overviewAt(ctx, id, true, now)
+	if err == nil {
+		s.platform = out
+		s.platformAt = now
+	}
+	return out, err
 }
 
 func (s *Service) overviewAt(ctx context.Context, id string, platform bool, now time.Time) (*model.OverviewResp, error) {
@@ -34,7 +49,7 @@ func (s *Service) overviewAt(ctx context.Context, id string, platform bool, now 
 	}
 	since := week
 	recent := s.db.ApiUsage.Query()
-	calls := s.db.ApiUsage.Query().Where(apiusage.StatusIn("success", "failed"))
+
 	if platform {
 		out.Platform = &model.PlatformOverview{}
 		if err := s.platformStats(ctx, out.Platform, days, today, month, week, now); err != nil {
@@ -50,7 +65,7 @@ func (s *Service) overviewAt(ctx context.Context, id string, platform bool, now 
 		if month.Before(since) {
 			since = month
 		}
-		calls.Where(apiusage.UserId(id))
+
 		recent.Where(apiusage.UserId(id))
 	}
 	var err error
@@ -60,46 +75,49 @@ func (s *Service) overviewAt(ctx context.Context, id string, platform bool, now 
 	}
 	active := map[string]bool{}
 	popular, spending := map[string]int{}, map[string]int{}
-	// SQLite stores different UTC offsets. Read a padded range in bounded batches,
-	// then compare instants and assign calendar dates in the server's location.
-	calls.Where(apiusage.CreatedAtGTE(since.AddDate(0, 0, -1)))
-	const batch = 1000
-	cursor := ""
-	for {
-		rows, err := calls.Clone().Where(apiusage.IDGT(cursor)).Order(apiusage.ByID()).Limit(batch).Select(apiusage.FieldID, apiusage.FieldApiId, apiusage.FieldUserId, apiusage.FieldStatus, apiusage.FieldCreatedAt, apiusage.FieldCredits).All(ctx)
-		if err != nil {
+	query := `SELECT createdAt,apiId,userId,status,credits FROM ApiUsage WHERE status IN ('success','failed') AND createdAt>=?`
+	args := []any{since.AddDate(0, 0, -1)}
+	if !platform {
+		query += " AND userId=?"
+		args = append(args, id)
+	}
+	rows, err := s.db.ReportRows(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var r ent.ApiUsage
+	for rows.Next() {
+		if err = rows.Scan(&r.CreatedAt, &r.ApiId, &r.UserId, &r.Status, &r.Credits); err != nil {
 			return nil, err
 		}
-		for _, r := range rows {
-			at := r.CreatedAt.In(now.Location())
-			if at.After(now) {
-				continue
-			}
-			success := r.Status == "success"
-			if p := out.Personal; p != nil && success && !at.Before(month) {
-				p.MonthCredits += r.Credits
-			}
-			if at.Before(week) {
-				continue
-			}
-			day := days[at.Format(time.DateOnly)]
-			day.Calls++
-			if platform && !at.Before(today) {
-				active[r.UserId] = true
-			}
-			if success {
-				day.Success++
-				day.Credits += r.Credits
-				popular[r.ApiId]++
-				if platform && r.Credits > 0 {
-					spending[r.UserId] += r.Credits
-				}
+		at := r.CreatedAt.In(now.Location())
+		if at.After(now) {
+			continue
+		}
+		success := r.Status == "success"
+		if p := out.Personal; p != nil && success && !at.Before(month) {
+			p.MonthCredits += r.Credits
+		}
+		if at.Before(week) {
+			continue
+		}
+		day := days[at.Format(time.DateOnly)]
+		day.Calls++
+		if platform && !at.Before(today) {
+			active[r.UserId] = true
+		}
+		if success {
+			day.Success++
+			day.Credits += r.Credits
+			popular[r.ApiId]++
+			if platform && r.Credits > 0 {
+				spending[r.UserId] += r.Credits
 			}
 		}
-		if len(rows) < batch {
-			break
-		}
-		cursor = rows[len(rows)-1].ID
+	}
+	if err = rows.Err(); err != nil {
+		return nil, err
 	}
 	out.APIs = topFive(popular)
 	if len(out.APIs) > 0 {

@@ -18,6 +18,7 @@ import { AlertTriangle, Coins, Gift, Ticket } from "lucide-react";
 import { toast } from "sonner";
 import { ConsolePageHeader } from "@/components/console-page-header";
 import { api, responseData, isOk } from "@/lib/api";
+import { WalletHistory } from "@/components/wallet-history";
 import { RechargeCard } from "@/components/recharge-card";
 
 export default function WalletPage() {
@@ -32,9 +33,9 @@ export default function WalletPage() {
   } | null>(null);
   async function loadBalance() {
     try {
-      const result = await api.personal_profile_route_get();
-      const data = responseData<{ credits: number }>(result);
-      setBalance(data?.credits ?? null);
+      const result = await api.membership_subscriptions_get();
+      const data = responseData<{ accountBalance: number }>(result);
+      setBalance(data?.accountBalance ?? null);
       if (!data) toast.error(result.msg || "获取余额失败");
     } catch {
       setBalance(null);
@@ -121,6 +122,7 @@ export default function WalletPage() {
           <RechargeCard />
         </div>
       </div>
+      <WalletHistory key={balance} />
       <Dialog
         open={!!redemption}
         onOpenChange={(open) => {

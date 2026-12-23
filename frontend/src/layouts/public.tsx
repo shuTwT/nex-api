@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { api, responseData } from "@/lib/api";
+import { useEffect, useState } from "react";
 import { Link, useLocation, Outlet } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Zap, LogOut } from "lucide-react";
@@ -9,6 +10,18 @@ import { Footer } from "@/components/footer";
 
 export function PublicLayout() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [site, setSite] = useState<{
+    siteName?: string;
+    siteLogo?: string;
+    contactEmail?: string;
+    maintenanceMode?: boolean;
+  }>({});
+  useEffect(() => {
+    void api
+      .system_settings_announcement_route_get()
+      .then((r) => setSite(responseData<typeof site>(r) ?? {}))
+      .catch(() => {});
+  }, []);
   const location = useLocation();
   const pathname = location.pathname;
   const isConsole = pathname === "/console" || pathname.startsWith("/console/");
@@ -31,11 +44,21 @@ export function PublicLayout() {
       {/* Header */}
       <header className="sticky top-0 z-50 w-full shrink-0 border-b bg-background/95 backdrop-blur">
         <div className="container mx-auto flex h-14 items-center justify-between gap-1 px-2 sm:px-4 md:px-6">
-          <Link to="/" aria-label="NexApi 首页" className="flex shrink-0 items-center gap-2 lg:flex-1">
-            <div className="h-8 w-8 rounded-lg bg-blue-600 flex items-center justify-center">
-              <Zap className="h-5 w-5 text-white" />
-            </div>
-            <span className="hidden text-lg font-semibold lg:inline">NexApi 聚合管理系统</span>
+          <Link
+            to="/"
+            aria-label={(site.siteName || "NexApi") + " 首页"}
+            className="flex shrink-0 items-center gap-2 lg:flex-1"
+          >
+            {site.siteLogo ? (
+              <img className="size-8 object-contain" alt="" src={site.siteLogo} />
+            ) : (
+              <div className="h-8 w-8 rounded-lg bg-blue-600 flex items-center justify-center">
+                <Zap className="h-5 w-5 text-white" />
+              </div>
+            )}
+            <span className="hidden text-lg font-semibold lg:inline">
+              {site.siteName || "NexApi 聚合管理系统"}
+            </span>
           </Link>
           <nav className="flex items-center gap-2 whitespace-nowrap min-[365px]:gap-3 sm:gap-6">
             <Link
@@ -85,7 +108,12 @@ export function PublicLayout() {
                     {user.username}
                   </span>
                 </div>
-                <Button variant="ghost" size="sm" onClick={handleLogout} className="cursor-pointer max-sm:px-1.5">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleLogout}
+                  className="cursor-pointer max-sm:px-1.5"
+                >
                   <LogOut className="hidden size-4 sm:inline" />
                   退出
                 </Button>
@@ -106,8 +134,14 @@ export function PublicLayout() {
 
       {/* Main Content */}
       <main className="min-h-0 flex-1">
-        <Outlet />
-        {!isConsole && <Footer />}
+        {site.maintenanceMode && user?.role !== "admin" ? (
+          <p role="status" className="py-20 text-center">
+            系统维护中，请稍后再试
+          </p>
+        ) : (
+          <Outlet />
+        )}
+        {!isConsole && <Footer name={site.siteName} email={site.contactEmail} />}
       </main>
 
       {/* Auth Modal */}

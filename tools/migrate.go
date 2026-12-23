@@ -217,6 +217,13 @@ func unversionedEntBaseline(ctx context.Context, db *sql.DB) (string, error) {
 		return "20261223040000", nil
 	case planQPS && subQPS && allocations && balance:
 		if required {
+			var disabled bool
+			if err := db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM pragma_table_info('User') WHERE name='disabled')`).Scan(&disabled); err != nil {
+				return "", err
+			}
+			if !disabled {
+				return "20261223060000", nil
+			}
 			return dbversion.EntBaseline, nil
 		}
 		return "20261223050000", nil

@@ -176,7 +176,7 @@ func (s *Service) Login(ctx context.Context, email, password, currentToken strin
 	if ctx == nil {
 		return AuthContext{}, errors.New("auth: login context is nil")
 	}
-	account, err := s.client.User.Query().Where(user.Email(strings.TrimSpace(email))).Only(ctx)
+	account, err := s.client.User.Query().Where(user.Email(strings.TrimSpace(email)), user.Disabled(false)).Only(ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {
 			return AuthContext{}, ErrInvalidCredentials
@@ -214,7 +214,7 @@ func (s *Service) Authenticate(ctx context.Context, token string) (AuthContext, 
 	if !s.clock.Now().Before(storedSession.Expires) {
 		return AuthContext{}, ErrUnauthenticated
 	}
-	account, err := s.client.User.Get(ctx, storedSession.UserId)
+	account, err := s.client.User.Query().Where(user.ID(storedSession.UserId), user.Disabled(false)).Only(ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {
 			return AuthContext{}, ErrUnauthenticated

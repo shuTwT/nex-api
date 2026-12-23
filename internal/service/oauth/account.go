@@ -15,6 +15,7 @@ import (
 	"github.com/shuTwT/nex-api/ent/account"
 	"github.com/shuTwT/nex-api/ent/user"
 	infraoauth "github.com/shuTwT/nex-api/internal/infra/oauth"
+	"github.com/shuTwT/nex-api/internal/service/settings"
 )
 
 func (s *Service) Provision(ctx context.Context, profile infraoauth.NormalizedProfile, tokens infraoauth.AccountTokens) (*ent.User, error) {
@@ -31,7 +32,7 @@ func (s *Service) Provision(ctx context.Context, profile infraoauth.NormalizedPr
 			account.ProviderAccountId(profile.ProviderAccountID),
 		).Only(ctx); lookupErr == nil {
 			accountUser, lookupErr = existing.QueryUser().Only(ctx)
-			if lookupErr == nil {
+			if lookupErr == nil && !accountUser.Disabled {
 				return accountUser, nil
 			}
 		}
@@ -62,6 +63,9 @@ func (s *Service) provisionOnce(ctx context.Context, profile infraoauth.Normaliz
 		if queryErr != nil {
 			return nil, fmt.Errorf("oauth: query linked user: %w", queryErr)
 		}
+		if accountUser.Disabled {
+			return nil, errors.New("oauth: account disabled")
+		}
 		if _, updateErr := updateAccount(ctx, linked, tokens, s.clock()); updateErr != nil {
 			return nil, updateErr
 		}
@@ -76,6 +80,13 @@ func (s *Service) provisionOnce(ctx context.Context, profile infraoauth.Normaliz
 	}
 	accountUser, err := tx.User.Query().Where(user.Email(profile.Email)).Only(ctx)
 	if ent.IsNotFound(err) {
+		ops, e := settings.ReadOperations(ctx, tx.Client())
+		if e != nil {
+			return nil, e
+		}
+		if !ops.Registration || ops.Maintenance {
+			return nil, errors.New("oauth: registration disabled")
+		}
 		username, usernameErr := deterministicUsername(ctx, tx, profile)
 		if usernameErr != nil {
 			return nil, usernameErr
@@ -91,13 +102,16 @@ func (s *Service) provisionOnce(ctx context.Context, profile infraoauth.Normaliz
 			SetUsername(username).
 			SetPassword("oauth:" + dummyPassword).
 			SetRole("user").
-			SetCredits(1000).
+			SetCredits(ops.Credits).
 			SetCreatedAt(s.clock().UTC()).
 			SetUpdatedAt(s.clock().UTC()).
 			Save(ctx)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("oauth: provision user: %w", err)
+	}
+	if accountUser.Disabled {
+		return nil, errors.New("oauth: account disabled")
 	}
 	createdAccount := tx.Account.Create()
 	createdAccount.SetUserID(accountUser.ID)

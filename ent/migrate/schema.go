@@ -787,6 +787,7 @@ var (
 		{Name: "username", Type: field.TypeString},
 		{Name: "password", Type: field.TypeString},
 		{Name: "role", Type: field.TypeString, Default: "user"},
+		{Name: "disabled", Type: field.TypeBool, Default: false},
 		{Name: "credits", Type: field.TypeInt, Default: 1000},
 		{Name: "createdAt", Type: field.TypeTime, Default: "CURRENT_TIMESTAMP"},
 		{Name: "updatedAt", Type: field.TypeTime},

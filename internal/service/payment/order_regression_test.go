@@ -92,3 +92,23 @@ func TestSubscriptionSettlesAtOrderTerms(t *testing.T) {
 		})
 	}
 }
+
+func TestOrderAndLedgerScope(t *testing.T) {
+	ctx := t.Context()
+	db := newPaymentTestClient(t)
+	s, _ := NewService(db, "")
+	for _, state := range []string{"paid", "pending"} {
+		db.Payment.Create().SetUserId("u-1").SetOutTradeNo(state).SetMethod("mock").SetAmount(5).SetCurrency("CNY").SetStatus(state).SetMetadata(`{"type":"recharge","credits":50}`).SetCreatedAt(time.Now().Add(-time.Minute)).SetUpdatedAt(time.Now().Add(-time.Minute)).SaveX(ctx)
+	}
+	orders, n, err := s.Orders(ctx, "u-1", "paid", 1, 10)
+	if err != nil || n != 1 || len(orders) != 1 || orders[0].Credits != 50 {
+		t.Fatalf("orders %+v %d %v", orders, n, err)
+	}
+	rows, n, err := s.Ledger(ctx, "u-1", 1, 10)
+	if err != nil || n != 1 || len(rows) != 1 || rows[0].Credits != 50 {
+		t.Fatalf("ledger %+v %d %v", rows, n, err)
+	}
+	if _, n, err = s.Ledger(ctx, "other", 1, 10); err != nil || n != 0 {
+		t.Fatalf("scope %d %v", n, err)
+	}
+}

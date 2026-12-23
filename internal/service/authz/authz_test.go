@@ -16,7 +16,7 @@ import (
 	"github.com/shuTwT/nex-api/ent"
 )
 
-const authzSchema = `CREATE TABLE "User" ("id" TEXT PRIMARY KEY NOT NULL, "name" TEXT, "email" TEXT NOT NULL, "emailVerified" DATETIME, "image" TEXT, "username" TEXT NOT NULL, "password" TEXT NOT NULL, "role" TEXT NOT NULL DEFAULT 'user', "credits" INTEGER NOT NULL DEFAULT 1000, "createdAt" DATETIME NOT NULL, "updatedAt" DATETIME NOT NULL); CREATE TABLE "ApiToken" ("id" TEXT PRIMARY KEY NOT NULL, "userId" TEXT NOT NULL, "name" TEXT NOT NULL, "token" TEXT NOT NULL UNIQUE, "permissions" TEXT NOT NULL, "lastUsedAt" DATETIME, "expiresAt" DATETIME, "isActive" BOOLEAN NOT NULL DEFAULT 1, "createdAt" DATETIME NOT NULL, "updatedAt" DATETIME NOT NULL);`
+const authzSchema = `CREATE TABLE "User" ("disabled" BOOLEAN NOT NULL DEFAULT 0, "id" TEXT PRIMARY KEY NOT NULL, "name" TEXT, "email" TEXT NOT NULL, "emailVerified" DATETIME, "image" TEXT, "username" TEXT NOT NULL, "password" TEXT NOT NULL, "role" TEXT NOT NULL DEFAULT 'user', "credits" INTEGER NOT NULL DEFAULT 1000, "createdAt" DATETIME NOT NULL, "updatedAt" DATETIME NOT NULL); CREATE TABLE "ApiToken" ("id" TEXT PRIMARY KEY NOT NULL, "userId" TEXT NOT NULL, "name" TEXT NOT NULL, "token" TEXT NOT NULL UNIQUE, "permissions" TEXT NOT NULL, "lastUsedAt" DATETIME, "expiresAt" DATETIME, "isActive" BOOLEAN NOT NULL DEFAULT 1, "createdAt" DATETIME NOT NULL, "updatedAt" DATETIME NOT NULL);`
 
 func TestGenerateToken_hasExactFormat(t *testing.T) {
 	token, err := generateToken(bytes.NewReader(bytes.Repeat([]byte{0xab}, TokenEntropySize)))

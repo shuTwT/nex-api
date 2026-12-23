@@ -5,7 +5,10 @@ import (
 	"context"
 	"fmt"
 	"sort"
+	"sync"
 	"time"
+
+	"github.com/shuTwT/nex-api/internal/service/settings"
 
 	"entgo.io/ent/dialect/sql"
 
@@ -23,8 +26,11 @@ type TopAPIView = model.DashboardTopAPIResp
 
 // Service owns dashboard queries; the handler only adapts HTTP.
 type Service struct {
-	db    *ent.Client
-	stats *stats.Store
+	platformMu sync.Mutex
+	platformAt time.Time
+	platform   *model.OverviewResp
+	db         *ent.Client
+	stats      *stats.Store
 }
 
 func NewService(db *ent.Client, statStore *stats.Store) (*Service, error) {
@@ -156,7 +162,25 @@ func (s *Service) UsageTrend(ctx context.Context, userID, role string) (map[stri
 
 // Usage aggregates the recorded price, never the current catalog price.
 func (s *Service) Usage(ctx context.Context, userID string) (model.UsageResp, error) {
-	return s.usageAt(ctx, userID, time.Now())
+	out, err := s.usageAt(ctx, userID, time.Now())
+	if err != nil {
+		return out, err
+	}
+	out.EffectiveQPS = out.QPSLimit
+	if out.EffectiveQPS == 0 {
+		ops, e := settings.ReadOperations(ctx, s.db)
+		if e != nil {
+			return out, e
+		}
+		out.EffectiveQPS = ops.QPS
+	}
+	if s.stats != nil {
+		if q, n, e := s.stats.Rate(ctx, userID); e == nil {
+			out.CurrentQPS = &q
+			out.LimitedToday = &n
+		}
+	}
+	return out, nil
 }
 
 func (s *Service) usageAt(ctx context.Context, userID string, now time.Time) (model.UsageResp, error) {
@@ -177,11 +201,13 @@ func (s *Service) usageAt(ctx context.Context, userID string, now time.Time) (mo
 	if err != nil {
 		return model.UsageResp{}, err
 	}
-	since := start
-	rows, err := usage().Where(apiusage.CreatedAtGTE(since.AddDate(0, 0, -1)), apiusage.CreditsGT(0)).Select(apiusage.FieldCreatedAt, apiusage.FieldCredits, apiusage.FieldApiId, apiusage.FieldTokenId).All(ctx)
+	// Stream the projected columns. The driver parses timestamps with their original
+	// offset, preserving calendar boundaries without materializing all usage entities.
+	rows, err := s.db.ReportRows(ctx, `SELECT createdAt,credits,apiId,coalesce(tokenId,'') FROM ApiUsage WHERE userId=? AND status='success' AND createdAt>=? AND credits>0`, userID, start.AddDate(0, 0, -1))
 	if err != nil {
-		return model.UsageResp{}, fmt.Errorf("load settled credits: %w", err)
+		return model.UsageResp{}, err
 	}
+	defer rows.Close()
 	hourly, daily := make([]int, 24), make([]int, 30)
 	dates := make([]string, 30)
 	byDate := make(map[string]int, 30)
@@ -190,7 +216,11 @@ func (s *Service) usageAt(ctx context.Context, userID string, now time.Time) (mo
 		byDate[dates[i]] = i
 	}
 	apis, tokens := newRanking(), newRanking()
-	for _, row := range rows {
+	var row ent.ApiUsage
+	for rows.Next() {
+		if err = rows.Scan(&row.CreatedAt, &row.Credits, &row.ApiId, &row.TokenId); err != nil {
+			return model.UsageResp{}, err
+		}
 		at := row.CreatedAt.In(now.Location())
 		if at.After(now) {
 			continue
@@ -205,6 +235,9 @@ func (s *Service) usageAt(ctx context.Context, userID string, now time.Time) (mo
 		if day == 29 {
 			hourly[at.Hour()] += row.Credits
 		}
+	}
+	if err = rows.Err(); err != nil {
+		return model.UsageResp{}, err
 	}
 	sum := func(values []int) int {
 		n := 0

@@ -48,11 +48,28 @@ func (s *Service) ListAPIs(ctx context.Context, options ListOptions) ([]APIView,
 	if options.Category != "" && options.Category != "all" {
 		query = query.Where(api.CategoryId(options.Category))
 	}
-	matches, err := query.Clone().Select(api.FieldID, api.FieldAlias, api.FieldCallCount).All(ctx)
+	rank := query.Clone()
+	total := 0
+	if options.Sort != "calls" {
+		n, err := query.Clone().Count(ctx)
+		if err != nil {
+			return nil, 0, err
+		}
+		total = n
+		if options.Page < 1 || options.Limit < 1 || n == 0 || options.Page-1 > (n-1)/options.Limit {
+			return []APIView{}, total, nil
+		}
+		rank.Order(ent.Desc(api.FieldCallCount), api.ByID()).Offset((options.Page - 1) * options.Limit).Limit(options.Limit)
+		options.Page = 1
+	}
+	matches, err := rank.Select(api.FieldID, api.FieldAlias, api.FieldCallCount).All(ctx)
 	if err != nil {
 		return nil, 0, fmt.Errorf("rank marketplace APIs: %w", err)
 	}
 
+	if options.Sort == "calls" {
+		total = len(matches)
+	}
 	rows := make([]candidate, len(matches))
 	for i, item := range matches {
 		rows[i] = candidate{id: item.ID, key: item.Alias, calls: int64(item.CallCount)}
@@ -60,7 +77,7 @@ func (s *Service) ListAPIs(ctx context.Context, options ListOptions) ([]APIView,
 	ids, recent := rankedPage(ctx, rows, options, s.stats.RecentAPICalls)
 	views := make([]APIView, 0, len(ids))
 	if len(ids) == 0 {
-		return views, len(rows), nil
+		return views, total, nil
 	}
 	items, err := query.Where(api.IDIn(ids...)).WithCategory().All(ctx)
 	if err != nil {
@@ -79,7 +96,7 @@ func (s *Service) ListAPIs(ctx context.Context, options ListOptions) ([]APIView,
 			views = append(views, s.toAPIView(item, users[id], false, recent[item.Alias]))
 		}
 	}
-	return views, len(rows), nil
+	return views, total, nil
 }
 
 // GetAPI returns one active API by ID.

@@ -7,6 +7,8 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/shuTwT/nex-api/pkg/domain/model"
+
 	"github.com/shuTwT/nex-api/ent"
 	"github.com/shuTwT/nex-api/ent/payment"
 	pay "github.com/shuTwT/nex-api/internal/infra/pay"
@@ -14,13 +16,7 @@ import (
 	"github.com/shuTwT/nex-api/internal/service/credits"
 )
 
-type planSnapshot struct {
-	Title            string `json:"title"`
-	TotalCredits     int    `json:"totalCredits"`
-	QPSLimit         int    `json:"qpsLimit"`
-	ValidityDuration int    `json:"validityDuration"`
-	ValidityUnit     string `json:"validityUnit"`
-}
+type planSnapshot = model.PaymentPlan
 
 func snapshotPlan(plan *ent.SubscriptionPlan) planSnapshot {
 	return planSnapshot{

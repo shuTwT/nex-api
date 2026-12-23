@@ -30,6 +30,7 @@ func (User) Fields() []ent.Field {
 		field.String("username").StorageKey("username"),
 		field.String("password").StorageKey("password"),
 		field.String("role").StorageKey("role").Default("user"),
+		field.Bool("disabled").Default(false),
 		field.Int("credits").StorageKey("credits").Default(1000),
 		field.Time("createdAt").StorageKey("createdAt").Default(time.Now).Annotations(entsql.Default("CURRENT_TIMESTAMP")),
 		field.Time("updatedAt").StorageKey("updatedAt").Default(time.Now).UpdateDefault(time.Now),
