@@ -4,6 +4,7 @@ import (
 	"github.com/shuTwT/nex-api/internal/pkg/utils/httpkit"
 	servicemembership "github.com/shuTwT/nex-api/internal/service/membership"
 	"github.com/shuTwT/nex-api/pkg/domain/model"
+	"io"
 	"net/http"
 	"strings"
 
@@ -176,6 +177,10 @@ func (h *Handler) deleteSelected(w http.ResponseWriter, r *http.Request) {
 // @Tags redemption-codes
 // @Produce json
 // @Param ids query string false "ids"
+// @Param search query string false "Filter CSV by code"
+// @Param type query string false "Filter CSV by type"
+// @Param isUsed query boolean false "Filter CSV by usage"
+// @Param format query string false "csv for streaming download"
 // @Security SessionCookie
 // @Success 200 {object} main.SwaggerEnvelope{data=string}
 // @Failure 400 {object} main.SwaggerEnvelope
@@ -184,7 +189,17 @@ func (h *Handler) deleteSelected(w http.ResponseWriter, r *http.Request) {
 // @Failure 500 {object} main.SwaggerEnvelope
 // @Router /api/redemption-codes/export [get]
 func (h *Handler) exportCodes(w http.ResponseWriter, r *http.Request) {
-	content, err := h.redemption.Export(r.Context(), strings.Split(r.URL.Query().Get("ids"), ","))
+	ids := strings.Split(r.URL.Query().Get("ids"), ",")
+	if r.URL.Query().Get("format") == "csv" {
+		filter, err := redemptionFilter(r)
+		if err != nil {
+			httpkit.WriteError(w, r, err)
+			return
+		}
+		httpkit.CSV(w, r, "redemption-codes.csv", func(out io.Writer) error { return h.redemption.ExportCSV(r.Context(), ids, filter, out) })
+		return
+	}
+	content, err := h.redemption.Export(r.Context(), ids)
 	if err != nil {
 		httpkit.WriteError(w, r, err)
 		return

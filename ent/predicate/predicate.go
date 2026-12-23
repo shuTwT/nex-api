@@ -39,6 +39,9 @@ type CreditAllocation func(*sql.Selector)
 // CreditLedger is the predicate function for creditledger builders.
 type CreditLedger func(*sql.Selector)
 
+// CreditReconciliation is the predicate function for creditreconciliation builders.
+type CreditReconciliation func(*sql.Selector)
+
 // Payment is the predicate function for payment builders.
 type Payment func(*sql.Selector)
 

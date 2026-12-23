@@ -1,3 +1,4 @@
+import { ReconciliationHistory } from "@/components/reconciliation-history";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -208,6 +209,7 @@ export default function ScheduledJobsPage() {
   return (
     <div className="flex flex-col gap-6">
       <ConsolePageHeader title="定时任务管理" subtitle="配置内置任务的执行计划，并查看近期运行状态。">
+        <ReconciliationHistory />
         <Button onClick={() => void handleRefresh()} variant="outline" disabled={refreshing}>
           {refreshing ? <Spinner /> : <RefreshCw />}刷新
         </Button>

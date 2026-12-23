@@ -1,3 +1,4 @@
+import { config } from "@/lib/config";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardAction } from "@/components/ui/card";
@@ -13,7 +14,7 @@ import { useEffect, useState, useCallback } from "react";
 
 import { Plus, Trash2, Download, Search } from "lucide-react";
 import { ConsolePageHeader } from "@/components/console-page-header";
-import { api, responseData, isOk, pageData } from "@/lib/api";
+import { api, isOk, pageData } from "@/lib/api";
 import { RedemptionCodeForm } from "@/components/redemption-code-form";
 import { DeleteRedemptionCodeDialog } from "@/components/delete-redemption-code-dialog";
 import { toast } from "sonner";
@@ -130,28 +131,15 @@ export default function RedemptionCodesPage() {
     }
   }
 
-  async function handleExport() {
-    const query = selectedIds.length ? { ids: selectedIds.join(",") } : undefined;
-    const result = await api.redemption_codes_export_route_get(query);
-    if (isOk(result)) {
-      const data = responseData<string>(result);
-      if (data !== null) {
-        const blob = new Blob([data], {
-          type: "text/csv;charset=utf-8;",
-        });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `兑换码_${new Date().toISOString().slice(0, 10)}.csv`;
-        a.click();
-        URL.revokeObjectURL(url);
-        toast.success("导出成功");
-      } else {
-        toast.error("导出失败");
-      }
-    } else {
-      toast.error(result.msg || "导出失败");
+  function handleExport() {
+    const query = new URLSearchParams({ format: "csv" });
+    if (selectedIds.length) query.set("ids", selectedIds.join(","));
+    else {
+      if (appliedSearch) query.set("search", appliedSearch);
+      if (appliedType !== "all") query.set("type", appliedType);
+      if (appliedStatus !== "all") query.set("isUsed", appliedStatus);
     }
+    window.location.assign(config.apiUrl + "/api/redemption-codes/export?" + query);
   }
 
   return (
@@ -229,7 +217,7 @@ export default function RedemptionCodesPage() {
                 )}
                 <Button onClick={handleExport} variant="outline" size="sm">
                   <Download />
-                  导出
+                  {selectedIds.length ? "导出选中" : "导出筛选结果"}
                 </Button>
               </div>
             }

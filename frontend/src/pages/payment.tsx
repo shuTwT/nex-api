@@ -14,7 +14,7 @@ export default function PaymentPage() {
   const navigate = useNavigate();
   const outTradeNo = searchParams.get("outTradeNo");
 
-  const { payment, loading, error, delayed, retry } = usePayment(outTradeNo);
+  const { payment, loading, error, delayed, stopped, retry } = usePayment(outTradeNo);
   useEffect(() => {
     if (payment?.status !== "paid" || !outTradeNo) return;
     const timer = setTimeout(
@@ -123,7 +123,13 @@ export default function PaymentPage() {
             </div>
           </div>
 
-          {payment?.status === "pending" && (
+          {payment?.status === "pending" && stopped && (
+            <div className="flex flex-col gap-3 text-center">
+              <p>自动查询已暂停。如果已付款，请刷新确认，避免重复支付。</p>
+              <Button onClick={retry}>刷新支付状态</Button>
+            </div>
+          )}
+          {payment?.status === "pending" && !stopped && (
             <>
               {payment.qrcodeUrl && (
                 <div className="text-center space-y-4">

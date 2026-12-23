@@ -4,6 +4,7 @@ import (
 	"fmt"
 	appRuntime "github.com/shuTwT/nex-api/internal/pkg/utils/httpkit"
 	serviceaccounts "github.com/shuTwT/nex-api/internal/service/accounts"
+	"io"
 	"net/http"
 )
 
@@ -232,14 +233,7 @@ func (h *Handler) exportAudits(w http.ResponseWriter, r *http.Request) {
 	if owner.Role != "admin" {
 		filter.UserID = owner.UserID
 	}
-	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
-	w.Header().Set("Content-Disposition", `attachment; filename="audit-logs.csv"`)
-	document, err := h.services.Audits.Export(r.Context(), filter)
-	if err != nil {
-		writeServiceError(w, r, err)
-		return
-	}
-	_, _ = w.Write(document)
+	appRuntime.CSV(w, r, "audit-logs.csv", func(out io.Writer) error { return h.services.Audits.ExportCSV(r.Context(), filter, out) })
 }
 
 // auditStats handles GET /api/audit-logs/stats.

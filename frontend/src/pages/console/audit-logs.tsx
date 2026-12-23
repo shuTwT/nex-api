@@ -125,33 +125,14 @@ export default function AuditLogsPage() {
     void loadLogs();
     void loadStats();
   }
-  async function handleExport() {
-    // 导出返回的是 text/csv 而非 JSON 信封，需直连下载而不是走 envelope 解析
+  function handleExport() {
     const params = new URLSearchParams();
-    if (levelFilter) params.set("level", levelFilter);
-    if (statusFilter) params.set("status", statusFilter);
-    if (startDateInput) params.set("startDate", toRFC3339(startDateInput));
-    if (endDateInput) params.set("endDate", toRFC3339(endDateInput));
-    let response: Response;
-    try {
-      response = await fetch(`${config.apiUrl}/api/audit-logs/export?${params.toString()}`, {
-        credentials: "include",
-      });
-    } catch {
-      alert("导出失败");
-      return;
-    }
-    if (!response.ok) {
-      alert("导出失败");
-      return;
-    }
-    const data = await response.blob();
-    const url = URL.createObjectURL(data);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `audit-logs-${new Date().toISOString()}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+    if (appliedSearch) params.set("search", appliedSearch);
+    if (appliedLevel) params.set("level", appliedLevel);
+    if (appliedStatus) params.set("status", appliedStatus);
+    if (appliedStartDate) params.set("startDate", toRFC3339(appliedStartDate));
+    if (appliedEndDate) params.set("endDate", toRFC3339(appliedEndDate));
+    window.location.assign(config.apiUrl + "/api/audit-logs/export?" + params);
   }
 
   const statsCards = [

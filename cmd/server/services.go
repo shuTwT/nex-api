@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
-	"time"
 
 	"github.com/redis/go-redis/v9"
 	"github.com/shuTwT/nex-api/ent"
@@ -124,7 +123,7 @@ func buildServices(ctx context.Context, cfg config.Config, logger *slog.Logger) 
 		_ = scheduleManager.Shutdown(shutdownCtx)
 	})
 	if err := job.RegisterAll(scheduleManager, job.Dependencies{
-		CreditReconcile: func(ctx context.Context) error { return credits.Reconcile(ctx, client, time.Now()) },
+		CreditReconcile: func(ctx context.Context) error { return credits.RunReconciliation(ctx, client) },
 		StatsSync:       func(ctx context.Context) error { return stats.ReconcileCalls(ctx, client) },
 		Payments:        paymentService,
 		Logger:          logger,

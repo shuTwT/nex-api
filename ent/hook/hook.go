@@ -141,6 +141,18 @@ func (f CreditLedgerFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CreditLedgerMutation", m)
 }
 
+// The CreditReconciliationFunc type is an adapter to allow the use of ordinary
+// function as CreditReconciliation mutator.
+type CreditReconciliationFunc func(context.Context, *ent.CreditReconciliationMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f CreditReconciliationFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.CreditReconciliationMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.CreditReconciliationMutation", m)
+}
+
 // The PaymentFunc type is an adapter to allow the use of ordinary
 // function as Payment mutator.
 type PaymentFunc func(context.Context, *ent.PaymentMutation) (ent.Value, error)

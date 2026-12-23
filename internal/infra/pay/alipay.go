@@ -73,7 +73,7 @@ func (p *AlipayProvider) VerifyCallback(_ context.Context, request ProviderCallb
 	default:
 		return ProviderCallback{}, fmt.Errorf("unknown alipay notification status: %w", ErrInvalidTransition)
 	}
-	paidAt, _ := time.Parse("2006-01-02 15:04:05", firstHeader(request.Form, "gmt_payment"))
+	paidAt := paymentTime(firstHeader(request.Form, "gmt_payment"))
 	transactionID := firstHeader(request.Form, "trade_no")
 	return ProviderCallback{
 		OutTradeNo: firstHeader(request.Form, "out_trade_no"), TransactionID: transactionID,
@@ -98,7 +98,7 @@ func (p *AlipayProvider) Create(ctx context.Context, request ProviderCreateReque
 		"format":      {"JSON"},
 		"charset":     {"utf-8"},
 		"sign_type":   {"RSA2"},
-		"timestamp":   {time.Now().Format("2006-01-02 15:04:05")},
+		"timestamp":   {time.Now().In(beijing).Format(time.DateTime)},
 		"version":     {"1.0"},
 		"notify_url":  {request.NotifyURL},
 		"return_url":  {p.config.ReturnURL},
@@ -152,7 +152,7 @@ func (p *AlipayProvider) Query(ctx context.Context, outTradeNo string) (Provider
 	if err != nil {
 		return ProviderStatus{}, fmt.Errorf("parse alipay query amount: %w", err)
 	}
-	paidAt, _ := time.Parse("2006-01-02 15:04:05", payload.TradeQuery.SendPayDate)
+	paidAt := paymentTime(payload.TradeQuery.SendPayDate)
 	return ProviderStatus{TransactionID: payload.TradeQuery.TradeNo, Amount: amount, Currency: "CNY", Status: status, PaidAt: paidAt}, nil
 }
 
@@ -196,7 +196,7 @@ func (p *AlipayProvider) sign(values url.Values) (string, error) {
 }
 
 func (p *AlipayProvider) execute(ctx context.Context, method string, bizContent []byte) ([]byte, error) {
-	values := url.Values{"app_id": {p.config.AppID}, "method": {method}, "format": {"JSON"}, "charset": {"utf-8"}, "sign_type": {"RSA2"}, "timestamp": {time.Now().Format("2006-01-02 15:04:05")}, "version": {"1.0"}, "biz_content": {string(bizContent)}}
+	values := url.Values{"app_id": {p.config.AppID}, "method": {method}, "format": {"JSON"}, "charset": {"utf-8"}, "sign_type": {"RSA2"}, "timestamp": {time.Now().In(beijing).Format(time.DateTime)}, "version": {"1.0"}, "biz_content": {string(bizContent)}}
 	signature, err := p.sign(values)
 	if err != nil {
 		return nil, err

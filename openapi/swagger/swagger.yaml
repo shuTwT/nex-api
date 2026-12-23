@@ -760,6 +760,21 @@ definitions:
       method:
         type: string
     type: object
+  model.ReconciliationRun:
+    properties:
+      details:
+        type: string
+      discrepancies:
+        type: integer
+      durationMs:
+        type: integer
+      id:
+        type: string
+      startedAt:
+        type: string
+      status:
+        type: string
+    type: object
   model.RedemptionBatchResp:
     properties:
       batchId:
@@ -3712,6 +3727,34 @@ paths:
         in: query
         name: limit
         type: integer
+      - description: Ledger kind
+        in: query
+        name: kind
+        type: string
+      - description: income or expense
+        in: query
+        name: direction
+        type: string
+      - description: general or subscription
+        in: query
+        name: source
+        type: string
+      - description: Exact reference
+        in: query
+        name: reference
+        type: string
+      - description: Inclusive RFC3339 time
+        in: query
+        name: from
+        type: string
+      - description: Exclusive RFC3339 time
+        in: query
+        name: until
+        type: string
+      - description: csv for streaming download
+        in: query
+        name: format
+        type: string
       produces:
       - application/json
       responses:
@@ -4411,6 +4454,22 @@ paths:
         in: query
         name: ids
         type: string
+      - description: Filter CSV by code
+        in: query
+        name: search
+        type: string
+      - description: Filter CSV by type
+        in: query
+        name: type
+        type: string
+      - description: Filter CSV by usage
+        in: query
+        name: isUsed
+        type: boolean
+      - description: csv for streaming download
+        in: query
+        name: format
+        type: string
       produces:
       - application/json
       responses:
@@ -4729,6 +4788,38 @@ paths:
       security:
       - SessionCookie: []
       summary: POST /api/scheduled-jobs/{id}/run
+      tags:
+      - schedule
+  /api/scheduled-jobs/reconciliations:
+    get:
+      operationId: scheduled_jobs_reconciliations_get
+      parameters:
+      - description: Page
+        in: query
+        name: page
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/main.SwaggerEnvelope'
+            - properties:
+                data:
+                  allOf:
+                  - $ref: '#/definitions/main.SwaggerPage'
+                  - properties:
+                      list:
+                        items:
+                          $ref: '#/definitions/model.ReconciliationRun'
+                        type: array
+                    type: object
+              type: object
+      security:
+      - SessionCookie: []
+      summary: 积分对账执行历史
       tags:
       - schedule
   /api/scheduled-jobs/tasks:

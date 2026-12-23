@@ -4,6 +4,11 @@ import (
 	"cmp"
 	"context"
 	"slices"
+	"sync"
+	"time"
+
+	"github.com/shuTwT/nex-api/ent"
+	"github.com/shuTwT/nex-api/ent/api"
 
 	"github.com/shuTwT/nex-api/pkg/domain/model"
 )
@@ -13,26 +18,66 @@ type candidate struct {
 	calls   int64
 }
 
-// Rank lightweight rows
-// first, then fetch full records only for the requested page.
-func rankedPage(ctx context.Context, rows []candidate, opts ListOptions, recent func(context.Context, []string) (map[string]int64, error)) ([]string, map[string]int64) {
-	if len(rows) == 0 || opts.Page < 1 || opts.Limit < 1 || opts.Page-1 > (len(rows)-1)/opts.Limit {
-		return nil, nil
+// Keep only the most recent filtered ranking. Search strings cannot cause
+// unbounded growth, and requests for subsequent pages share one ordering.
+type rankCache struct {
+	mu               sync.Mutex
+	search, category string
+	expires          time.Time
+	rows             []candidate
+}
+
+func (c *rankCache) sorted(ctx context.Context, query *ent.APIQuery, opts ListOptions, total int, recent func(context.Context, []string) (map[string]int64, error)) ([]candidate, error) {
+	c.mu.Lock()
+
+	if c.search == opts.Search && c.category == opts.Category && len(c.rows) == total && time.Now().Before(c.expires) {
+		rows := c.rows
+		c.mu.Unlock()
+		return rows, nil
 	}
-	readCounts := func(items []candidate) map[string]int64 {
+	c.mu.Unlock()
+	const batch = 256
+	rows := make([]candidate, 0, total)
+	var cursor string
+	available := true
+	for {
+		q := query.Clone()
+		if cursor != "" {
+			q.Where(api.IDGT(cursor))
+		}
+		items, err := q.Order(api.ByID()).Limit(batch).Select(api.FieldID, api.FieldAlias).All(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if len(items) == 0 {
+			break
+		}
 		names := make([]string, len(items))
 		for i, item := range items {
-			names[i] = item.key
+			names[i] = item.Alias
 		}
-		counts, _ := recent(ctx, names) // As for details, missing Redis data displays as zero.
-		return counts
+		var counts map[string]int64
+		if available {
+			counts, err = recent(ctx, names)
+			available = err == nil
+		}
+		for _, item := range items {
+			rows = append(rows, candidate{id: item.ID, key: item.Alias, calls: counts[item.Alias]})
+		}
+		if len(items) < batch {
+			break
+		}
+		cursor = items[len(items)-1].ID
 	}
-	var counts map[string]int64
-	if opts.Sort == "calls" {
-		counts = readCounts(rows)
-		for i, row := range rows {
-			rows[i].calls = counts[row.key]
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if !available {
+		// Don't mix partial Redis results into the fallback ordering or cache them.
+		for i := range rows {
+			rows[i].calls = 0
 		}
+		return rows, nil
 	}
 	slices.SortFunc(rows, func(a, b candidate) int {
 		if n := cmp.Compare(b.calls, a.calls); n != 0 {
@@ -40,16 +85,10 @@ func rankedPage(ctx context.Context, rows []candidate, opts ListOptions, recent 
 		}
 		return cmp.Compare(a.id, b.id)
 	})
-	start := (opts.Page - 1) * opts.Limit
-	page := rows[start:min(start+opts.Limit, len(rows))]
-	if opts.Sort != "calls" {
-		counts = readCounts(page)
-	}
-	ids := make([]string, len(page))
-	for i, row := range page {
-		ids[i] = row.id
-	}
-	return ids, counts
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.rows, c.search, c.category, c.expires = rows, opts.Search, opts.Category, time.Now().Add(30*time.Second)
+	return rows, nil
 }
 
 type filters map[string]model.MarketplaceFilter

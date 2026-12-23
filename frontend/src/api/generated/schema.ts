@@ -1028,6 +1028,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/scheduled-jobs/reconciliations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 积分对账执行历史 */
+        get: operations["scheduled_jobs_reconciliations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/scheduled-jobs/tasks": {
         parameters: {
             query?: never;
@@ -1841,6 +1858,14 @@ export interface components {
             amount?: number;
             credits?: number;
             method?: string;
+        };
+        "model.ReconciliationRun": {
+            details?: string;
+            discrepancies?: number;
+            durationMs?: number;
+            id?: string;
+            startedAt?: string;
+            status?: string;
         };
         "model.RedemptionBatchResp": {
             batchId?: string;
@@ -5338,6 +5363,20 @@ export interface operations {
                 page?: number;
                 /** @description Page size */
                 limit?: number;
+                /** @description Ledger kind */
+                kind?: string;
+                /** @description income or expense */
+                direction?: string;
+                /** @description general or subscription */
+                source?: string;
+                /** @description Exact reference */
+                reference?: string;
+                /** @description Inclusive RFC3339 time */
+                from?: string;
+                /** @description Exclusive RFC3339 time */
+                until?: string;
+                /** @description csv for streaming download */
+                format?: string;
             };
             header?: never;
             path?: never;
@@ -6295,6 +6334,14 @@ export interface operations {
             query?: {
                 /** @description ids */
                 ids?: string;
+                /** @description Filter CSV by code */
+                search?: string;
+                /** @description Filter CSV by type */
+                type?: string;
+                /** @description Filter CSV by usage */
+                isUsed?: boolean;
+                /** @description csv for streaming download */
+                format?: string;
             };
             header?: never;
             path?: never;
@@ -6758,6 +6805,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["main.SwaggerEnvelope"];
+                };
+            };
+        };
+    };
+    scheduled_jobs_reconciliations_get: {
+        parameters: {
+            query?: {
+                /** @description Page */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["main.SwaggerEnvelope"] & {
+                        data?: components["schemas"]["main.SwaggerPage"] & {
+                            list?: components["schemas"]["model.ReconciliationRun"][];
+                        };
+                    };
                 };
             };
         };

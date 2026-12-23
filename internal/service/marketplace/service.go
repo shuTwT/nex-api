@@ -28,8 +28,9 @@ type ListOptions struct {
 
 // Service owns marketplace queries; the handler only adapts HTTP.
 type Service struct {
-	db    *ent.Client
-	stats *stats.Store
+	db      *ent.Client
+	stats   *stats.Store
+	ranking rankCache
 }
 
 func NewService(db *ent.Client, statStore *stats.Store) (*Service, error) {
@@ -48,33 +49,41 @@ func (s *Service) ListAPIs(ctx context.Context, options ListOptions) ([]APIView,
 	if options.Category != "" && options.Category != "all" {
 		query = query.Where(api.CategoryId(options.Category))
 	}
-	rank := query.Clone()
-	total := 0
-	if options.Sort != "calls" {
-		n, err := query.Clone().Count(ctx)
+	total, err := query.Clone().Count(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+	if options.Page < 1 || options.Limit < 1 || total == 0 || options.Page-1 > (total-1)/options.Limit {
+		return []APIView{}, total, nil
+	}
+	start := (options.Page - 1) * options.Limit
+	var ids []string
+	var recent map[string]int64
+	if options.Sort == "calls" {
+		rows, err := s.ranking.sorted(ctx, query, options, total, s.stats.RecentAPICalls)
 		if err != nil {
 			return nil, 0, err
 		}
-		total = n
-		if options.Page < 1 || options.Limit < 1 || n == 0 || options.Page-1 > (n-1)/options.Limit {
+		if start >= len(rows) {
 			return []APIView{}, total, nil
 		}
-		rank.Order(ent.Desc(api.FieldCallCount), api.ByID()).Offset((options.Page - 1) * options.Limit).Limit(options.Limit)
-		options.Page = 1
+		recent = make(map[string]int64)
+		for _, row := range rows[start : start+min(options.Limit, len(rows)-start)] {
+			ids = append(ids, row.id)
+			recent[row.key] = row.calls
+		}
+	} else {
+		rows, err := query.Clone().Order(ent.Desc(api.FieldCallCount), api.ByID()).Offset(start).Limit(options.Limit).Select(api.FieldID, api.FieldAlias).All(ctx)
+		if err != nil {
+			return nil, 0, err
+		}
+		names := make([]string, len(rows))
+		for i, row := range rows {
+			ids = append(ids, row.ID)
+			names[i] = row.Alias
+		}
+		recent, _ = s.stats.RecentAPICalls(ctx, names)
 	}
-	matches, err := rank.Select(api.FieldID, api.FieldAlias, api.FieldCallCount).All(ctx)
-	if err != nil {
-		return nil, 0, fmt.Errorf("rank marketplace APIs: %w", err)
-	}
-
-	if options.Sort == "calls" {
-		total = len(matches)
-	}
-	rows := make([]candidate, len(matches))
-	for i, item := range matches {
-		rows[i] = candidate{id: item.ID, key: item.Alias, calls: int64(item.CallCount)}
-	}
-	ids, recent := rankedPage(ctx, rows, options, s.stats.RecentAPICalls)
 	views := make([]APIView, 0, len(ids))
 	if len(ids) == 0 {
 		return views, total, nil

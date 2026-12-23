@@ -135,3 +135,24 @@ func TestReconcileRefundAfterExpiry(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestRunHistoryPreservesDifferences(t *testing.T) {
+	ctx := t.Context()
+	db := enttest.Open(t, "sqlite3", "file:"+t.TempDir()+"/history.db?_fk=1")
+	defer db.Close()
+	u := db.User.Create().SetUsername("history").SetEmail("history@example.org").SetPassword("unused").SetCredits(8).SaveX(ctx)
+	if err := credits.RunReconciliation(ctx, db); err == nil {
+		t.Fatal("expected discrepancy")
+	}
+	diff := db.CreditReconciliation.Query().OnlyX(ctx)
+	if diff.Discrepancies != 1 || diff.Status != "difference" || !strings.Contains(diff.Details, u.ID) {
+		t.Fatal(diff)
+	}
+	db.User.UpdateOneID(u.ID).SetCredits(0).ExecX(ctx)
+	if err := credits.RunReconciliation(ctx, db); err != nil {
+		t.Fatal(err)
+	}
+	if db.CreditReconciliation.Query().CountX(ctx) != 2 || db.CreditReconciliation.GetX(ctx, diff.ID).Details != diff.Details {
+		t.Fatal("old report overwritten")
+	}
+}

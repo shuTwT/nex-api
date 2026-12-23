@@ -23,6 +23,7 @@ import (
 	"github.com/shuTwT/nex-api/ent/auditlog"
 	"github.com/shuTwT/nex-api/ent/creditallocation"
 	"github.com/shuTwT/nex-api/ent/creditledger"
+	"github.com/shuTwT/nex-api/ent/creditreconciliation"
 	"github.com/shuTwT/nex-api/ent/payment"
 	"github.com/shuTwT/nex-api/ent/paymentprofile"
 	"github.com/shuTwT/nex-api/ent/redemptioncode"
@@ -95,29 +96,30 @@ var (
 func checkColumn(t, c string) error {
 	initCheck.Do(func() {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
-			account.Table:           account.ValidColumn,
-			advertisement.Table:     advertisement.ValidColumn,
-			api.Table:               api.ValidColumn,
-			apicategory.Table:       apicategory.ValidColumn,
-			apiparameter.Table:      apiparameter.ValidColumn,
-			apiresponse.Table:       apiresponse.ValidColumn,
-			apitoken.Table:          apitoken.ValidColumn,
-			apiusage.Table:          apiusage.ValidColumn,
-			auditlog.Table:          auditlog.ValidColumn,
-			creditallocation.Table:  creditallocation.ValidColumn,
-			creditledger.Table:      creditledger.ValidColumn,
-			payment.Table:           payment.ValidColumn,
-			paymentprofile.Table:    paymentprofile.ValidColumn,
-			redemptioncode.Table:    redemptioncode.ValidColumn,
-			scheduledjob.Table:      scheduledjob.ValidColumn,
-			session.Table:           session.ValidColumn,
-			subscription.Table:      subscription.ValidColumn,
-			subscriptionplan.Table:  subscriptionplan.ValidColumn,
-			systemsetting.Table:     systemsetting.ValidColumn,
-			ticket.Table:            ticket.ValidColumn,
-			ticketmessage.Table:     ticketmessage.ValidColumn,
-			user.Table:              user.ValidColumn,
-			verificationtoken.Table: verificationtoken.ValidColumn,
+			account.Table:              account.ValidColumn,
+			advertisement.Table:        advertisement.ValidColumn,
+			api.Table:                  api.ValidColumn,
+			apicategory.Table:          apicategory.ValidColumn,
+			apiparameter.Table:         apiparameter.ValidColumn,
+			apiresponse.Table:          apiresponse.ValidColumn,
+			apitoken.Table:             apitoken.ValidColumn,
+			apiusage.Table:             apiusage.ValidColumn,
+			auditlog.Table:             auditlog.ValidColumn,
+			creditallocation.Table:     creditallocation.ValidColumn,
+			creditledger.Table:         creditledger.ValidColumn,
+			creditreconciliation.Table: creditreconciliation.ValidColumn,
+			payment.Table:              payment.ValidColumn,
+			paymentprofile.Table:       paymentprofile.ValidColumn,
+			redemptioncode.Table:       redemptioncode.ValidColumn,
+			scheduledjob.Table:         scheduledjob.ValidColumn,
+			session.Table:              session.ValidColumn,
+			subscription.Table:         subscription.ValidColumn,
+			subscriptionplan.Table:     subscriptionplan.ValidColumn,
+			systemsetting.Table:        systemsetting.ValidColumn,
+			ticket.Table:               ticket.ValidColumn,
+			ticketmessage.Table:        ticketmessage.ValidColumn,
+			user.Table:                 user.ValidColumn,
+			verificationtoken.Table:    verificationtoken.ValidColumn,
 		})
 	})
 	return columnCheck(t, c)

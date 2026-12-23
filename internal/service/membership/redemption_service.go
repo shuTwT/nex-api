@@ -64,16 +64,7 @@ func (s *RedemptionService) List(ctx context.Context, filter RedemptionListFilte
 		return RedemptionPage{}, err
 	}
 	filter = normalizeRedemptionFilter(filter)
-	query := s.client.RedemptionCode.Query()
-	if search := strings.TrimSpace(filter.Search); search != "" {
-		query.Where(redemptioncode.CodeContains(search))
-	}
-	if codeType := strings.TrimSpace(filter.Type); codeType != "" && codeType != "all" {
-		query.Where(redemptioncode.Type(codeType))
-	}
-	if filter.IsUsed != nil {
-		query.Where(redemptioncode.IsUsed(*filter.IsUsed))
-	}
+	query := s.filteredCodes(filter)
 	total, err := query.Count(ctx)
 	if err != nil {
 		return RedemptionPage{}, fmt.Errorf("count redemption codes: %w", err)
@@ -247,4 +238,18 @@ func (s *RedemptionService) DeleteBatchByIDs(ctx context.Context, actorID string
 		return 0, err
 	}
 	return deleted, nil
+}
+
+func (s *RedemptionService) filteredCodes(filter RedemptionListFilter) *ent.RedemptionCodeQuery {
+	query := s.client.RedemptionCode.Query()
+	if search := strings.TrimSpace(filter.Search); search != "" {
+		query.Where(redemptioncode.CodeContains(search))
+	}
+	if codeType := strings.TrimSpace(filter.Type); codeType != "" && codeType != "all" {
+		query.Where(redemptioncode.Type(codeType))
+	}
+	if filter.IsUsed != nil {
+		query.Where(redemptioncode.IsUsed(*filter.IsUsed))
+	}
+	return query
 }

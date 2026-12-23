@@ -1,10 +1,10 @@
 package accounts
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"strings"
 	"time"
 
@@ -170,20 +170,25 @@ func (s *AuditService) Delete(ctx context.Context, id string, metadata ...AuditM
 	return nil
 }
 
-// Export returns a CSV document. The handler owns HTTP headers and response
-// writing so this service remains transport-neutral.
-func (s *AuditService) Export(ctx context.Context, filter AuditFilter) ([]byte, error) {
-	query := s.client.AuditLog.Query()
-	applyAuditFilter(query, filter)
-	entities, err := query.WithUser().Order(ent.Desc(auditlog.FieldCreatedAt)).All(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("export audit logs: %w", err)
+func (s *AuditService) ExportCSV(ctx context.Context, filter AuditFilter, w io.Writer) error {
+	const batch = 500
+	base := s.client.AuditLog.Query().WithUser().Order(ent.Desc(auditlog.FieldCreatedAt, auditlog.FieldID))
+	applyAuditFilter(base, filter)
+	query := base
+	for first := true; ; first = false {
+		rows, err := query.Limit(batch).All(ctx)
+		if err != nil {
+			return fmt.Errorf("export audit logs: %w", err)
+		}
+		if err := writeAuditBatch(w, rows, first); err != nil {
+			return err
+		}
+		if len(rows) < batch {
+			return nil
+		}
+		last := rows[len(rows)-1]
+		query = base.Clone().Where(auditlog.Or(auditlog.CreatedAtLT(last.CreatedAt), auditlog.And(auditlog.CreatedAtEQ(last.CreatedAt), auditlog.IDLT(last.ID))))
 	}
-	var output bytes.Buffer
-	if err := writeAuditCSV(&output, entities); err != nil {
-		return nil, err
-	}
-	return output.Bytes(), nil
 }
 
 func (s *AuditService) Stats(ctx context.Context, userID string) (AuditStats, error) {

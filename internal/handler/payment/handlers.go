@@ -2,10 +2,12 @@ package payment
 
 import (
 	"errors"
+	"io"
 	"net"
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/shuTwT/nex-api/internal/middleware"
@@ -375,6 +377,13 @@ func (h *Handler) orders(w http.ResponseWriter, r *http.Request) {
 // @Security SessionCookie
 // @Param page query int false "Page"
 // @Param limit query int false "Page size"
+// @Param kind query string false "Ledger kind"
+// @Param direction query string false "income or expense"
+// @Param source query string false "general or subscription"
+// @Param reference query string false "Exact reference"
+// @Param from query string false "Inclusive RFC3339 time"
+// @Param until query string false "Exclusive RFC3339 time"
+// @Param format query string false "csv for streaming download"
 // @Success 200 {object} main.SwaggerEnvelope{data=main.SwaggerPage{list=[]model.CreditEvent}}
 // @Router /api/payment/ledger [get]
 func (h *Handler) ledger(w http.ResponseWriter, r *http.Request) {
@@ -382,7 +391,23 @@ func (h *Handler) ledger(w http.ResponseWriter, r *http.Request) {
 	if id == "" {
 		return
 	}
-	items, total, err := h.service.Ledger(r.Context(), id, page, limit)
+	q := r.URL.Query()
+	f := servicepayment.LedgerFilter{Kind: q.Get("kind"), Direction: q.Get("direction"), Source: q.Get("source"), Reference: strings.TrimSpace(q.Get("reference"))}
+	for key, dst := range map[string]*time.Time{"from": &f.From, "until": &f.Until} {
+		if raw := q.Get(key); raw != "" {
+			t, err := time.Parse(time.RFC3339Nano, raw)
+			if err != nil {
+				httpkit.WriteFail(w, r, 400, "invalid_time", "时间格式不正确", nil)
+				return
+			}
+			*dst = t
+		}
+	}
+	if q.Get("format") == "csv" {
+		httpkit.CSV(w, r, "credit-ledger.csv", func(out io.Writer) error { return h.service.ExportLedger(r.Context(), id, f, out) })
+		return
+	}
+	items, total, err := h.service.FilteredLedger(r.Context(), id, page, limit, f)
 	if err != nil {
 		httpkit.WriteError(w, r, err)
 		return

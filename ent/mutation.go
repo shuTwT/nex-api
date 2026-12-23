@@ -22,6 +22,7 @@ import (
 	"github.com/shuTwT/nex-api/ent/auditlog"
 	"github.com/shuTwT/nex-api/ent/creditallocation"
 	"github.com/shuTwT/nex-api/ent/creditledger"
+	"github.com/shuTwT/nex-api/ent/creditreconciliation"
 	"github.com/shuTwT/nex-api/ent/payment"
 	"github.com/shuTwT/nex-api/ent/paymentprofile"
 	"github.com/shuTwT/nex-api/ent/predicate"
@@ -46,29 +47,30 @@ const (
 	OpUpdateOne = ent.OpUpdateOne
 
 	// Node types.
-	TypeAccount           = "Account"
-	TypeAdvertisement     = "Advertisement"
-	TypeAPI               = "Api"
-	TypeApiCategory       = "ApiCategory"
-	TypeApiParameter      = "ApiParameter"
-	TypeApiResponse       = "ApiResponse"
-	TypeApiToken          = "ApiToken"
-	TypeApiUsage          = "ApiUsage"
-	TypeAuditLog          = "AuditLog"
-	TypeCreditAllocation  = "CreditAllocation"
-	TypeCreditLedger      = "CreditLedger"
-	TypePayment           = "Payment"
-	TypePaymentProfile    = "PaymentProfile"
-	TypeRedemptionCode    = "RedemptionCode"
-	TypeScheduledJob      = "ScheduledJob"
-	TypeSession           = "Session"
-	TypeSubscription      = "Subscription"
-	TypeSubscriptionPlan  = "SubscriptionPlan"
-	TypeSystemSetting     = "SystemSetting"
-	TypeTicket            = "Ticket"
-	TypeTicketMessage     = "TicketMessage"
-	TypeUser              = "User"
-	TypeVerificationToken = "VerificationToken"
+	TypeAccount              = "Account"
+	TypeAdvertisement        = "Advertisement"
+	TypeAPI                  = "Api"
+	TypeApiCategory          = "ApiCategory"
+	TypeApiParameter         = "ApiParameter"
+	TypeApiResponse          = "ApiResponse"
+	TypeApiToken             = "ApiToken"
+	TypeApiUsage             = "ApiUsage"
+	TypeAuditLog             = "AuditLog"
+	TypeCreditAllocation     = "CreditAllocation"
+	TypeCreditLedger         = "CreditLedger"
+	TypeCreditReconciliation = "CreditReconciliation"
+	TypePayment              = "Payment"
+	TypePaymentProfile       = "PaymentProfile"
+	TypeRedemptionCode       = "RedemptionCode"
+	TypeScheduledJob         = "ScheduledJob"
+	TypeSession              = "Session"
+	TypeSubscription         = "Subscription"
+	TypeSubscriptionPlan     = "SubscriptionPlan"
+	TypeSystemSetting        = "SystemSetting"
+	TypeTicket               = "Ticket"
+	TypeTicketMessage        = "TicketMessage"
+	TypeUser                 = "User"
+	TypeVerificationToken    = "VerificationToken"
 )
 
 // AccountMutation represents an operation that mutates the Account nodes in the graph.
@@ -10145,6 +10147,623 @@ func (m *CreditLedgerMutation) ResetEdge(name string) error {
 		return nil
 	}
 	return fmt.Errorf("unknown CreditLedger edge %s", name)
+}
+
+// CreditReconciliationMutation represents an operation that mutates the CreditReconciliation nodes in the graph.
+type CreditReconciliationMutation struct {
+	config
+	op               Op
+	typ              string
+	id               *string
+	startedAt        *time.Time
+	durationMs       *int64
+	adddurationMs    *int64
+	status           *string
+	discrepancies    *int
+	adddiscrepancies *int
+	details          *string
+	clearedFields    map[string]struct{}
+	done             bool
+	oldValue         func(context.Context) (*CreditReconciliation, error)
+	predicates       []predicate.CreditReconciliation
+}
+
+var _ ent.Mutation = (*CreditReconciliationMutation)(nil)
+
+// creditreconciliationOption allows management of the mutation configuration using functional options.
+type creditreconciliationOption func(*CreditReconciliationMutation)
+
+// newCreditReconciliationMutation creates new mutation for the CreditReconciliation entity.
+func newCreditReconciliationMutation(c config, op Op, opts ...creditreconciliationOption) *CreditReconciliationMutation {
+	m := &CreditReconciliationMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeCreditReconciliation,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withCreditReconciliationID sets the ID field of the mutation.
+func withCreditReconciliationID(id string) creditreconciliationOption {
+	return func(m *CreditReconciliationMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *CreditReconciliation
+		)
+		m.oldValue = func(ctx context.Context) (*CreditReconciliation, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().CreditReconciliation.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withCreditReconciliation sets the old CreditReconciliation of the mutation.
+func withCreditReconciliation(node *CreditReconciliation) creditreconciliationOption {
+	return func(m *CreditReconciliationMutation) {
+		m.oldValue = func(context.Context) (*CreditReconciliation, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m CreditReconciliationMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m CreditReconciliationMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of CreditReconciliation entities.
+func (m *CreditReconciliationMutation) SetID(id string) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *CreditReconciliationMutation) ID() (id string, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *CreditReconciliationMutation) IDs(ctx context.Context) ([]string, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []string{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().CreditReconciliation.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetStartedAt sets the "startedAt" field.
+func (m *CreditReconciliationMutation) SetStartedAt(t time.Time) {
+	m.startedAt = &t
+}
+
+// StartedAt returns the value of the "startedAt" field in the mutation.
+func (m *CreditReconciliationMutation) StartedAt() (r time.Time, exists bool) {
+	v := m.startedAt
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStartedAt returns the old "startedAt" field's value of the CreditReconciliation entity.
+// If the CreditReconciliation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CreditReconciliationMutation) OldStartedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStartedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStartedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStartedAt: %w", err)
+	}
+	return oldValue.StartedAt, nil
+}
+
+// ResetStartedAt resets all changes to the "startedAt" field.
+func (m *CreditReconciliationMutation) ResetStartedAt() {
+	m.startedAt = nil
+}
+
+// SetDurationMs sets the "durationMs" field.
+func (m *CreditReconciliationMutation) SetDurationMs(i int64) {
+	m.durationMs = &i
+	m.adddurationMs = nil
+}
+
+// DurationMs returns the value of the "durationMs" field in the mutation.
+func (m *CreditReconciliationMutation) DurationMs() (r int64, exists bool) {
+	v := m.durationMs
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDurationMs returns the old "durationMs" field's value of the CreditReconciliation entity.
+// If the CreditReconciliation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CreditReconciliationMutation) OldDurationMs(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDurationMs is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDurationMs requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDurationMs: %w", err)
+	}
+	return oldValue.DurationMs, nil
+}
+
+// AddDurationMs adds i to the "durationMs" field.
+func (m *CreditReconciliationMutation) AddDurationMs(i int64) {
+	if m.adddurationMs != nil {
+		*m.adddurationMs += i
+	} else {
+		m.adddurationMs = &i
+	}
+}
+
+// AddedDurationMs returns the value that was added to the "durationMs" field in this mutation.
+func (m *CreditReconciliationMutation) AddedDurationMs() (r int64, exists bool) {
+	v := m.adddurationMs
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetDurationMs resets all changes to the "durationMs" field.
+func (m *CreditReconciliationMutation) ResetDurationMs() {
+	m.durationMs = nil
+	m.adddurationMs = nil
+}
+
+// SetStatus sets the "status" field.
+func (m *CreditReconciliationMutation) SetStatus(s string) {
+	m.status = &s
+}
+
+// Status returns the value of the "status" field in the mutation.
+func (m *CreditReconciliationMutation) Status() (r string, exists bool) {
+	v := m.status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldStatus returns the old "status" field's value of the CreditReconciliation entity.
+// If the CreditReconciliation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CreditReconciliationMutation) OldStatus(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldStatus: %w", err)
+	}
+	return oldValue.Status, nil
+}
+
+// ResetStatus resets all changes to the "status" field.
+func (m *CreditReconciliationMutation) ResetStatus() {
+	m.status = nil
+}
+
+// SetDiscrepancies sets the "discrepancies" field.
+func (m *CreditReconciliationMutation) SetDiscrepancies(i int) {
+	m.discrepancies = &i
+	m.adddiscrepancies = nil
+}
+
+// Discrepancies returns the value of the "discrepancies" field in the mutation.
+func (m *CreditReconciliationMutation) Discrepancies() (r int, exists bool) {
+	v := m.discrepancies
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDiscrepancies returns the old "discrepancies" field's value of the CreditReconciliation entity.
+// If the CreditReconciliation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CreditReconciliationMutation) OldDiscrepancies(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDiscrepancies is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDiscrepancies requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDiscrepancies: %w", err)
+	}
+	return oldValue.Discrepancies, nil
+}
+
+// AddDiscrepancies adds i to the "discrepancies" field.
+func (m *CreditReconciliationMutation) AddDiscrepancies(i int) {
+	if m.adddiscrepancies != nil {
+		*m.adddiscrepancies += i
+	} else {
+		m.adddiscrepancies = &i
+	}
+}
+
+// AddedDiscrepancies returns the value that was added to the "discrepancies" field in this mutation.
+func (m *CreditReconciliationMutation) AddedDiscrepancies() (r int, exists bool) {
+	v := m.adddiscrepancies
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetDiscrepancies resets all changes to the "discrepancies" field.
+func (m *CreditReconciliationMutation) ResetDiscrepancies() {
+	m.discrepancies = nil
+	m.adddiscrepancies = nil
+}
+
+// SetDetails sets the "details" field.
+func (m *CreditReconciliationMutation) SetDetails(s string) {
+	m.details = &s
+}
+
+// Details returns the value of the "details" field in the mutation.
+func (m *CreditReconciliationMutation) Details() (r string, exists bool) {
+	v := m.details
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDetails returns the old "details" field's value of the CreditReconciliation entity.
+// If the CreditReconciliation object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CreditReconciliationMutation) OldDetails(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDetails is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDetails requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDetails: %w", err)
+	}
+	return oldValue.Details, nil
+}
+
+// ResetDetails resets all changes to the "details" field.
+func (m *CreditReconciliationMutation) ResetDetails() {
+	m.details = nil
+}
+
+// Where appends a list predicates to the CreditReconciliationMutation builder.
+func (m *CreditReconciliationMutation) Where(ps ...predicate.CreditReconciliation) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the CreditReconciliationMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *CreditReconciliationMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.CreditReconciliation, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *CreditReconciliationMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *CreditReconciliationMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (CreditReconciliation).
+func (m *CreditReconciliationMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *CreditReconciliationMutation) Fields() []string {
+	fields := make([]string, 0, 5)
+	if m.startedAt != nil {
+		fields = append(fields, creditreconciliation.FieldStartedAt)
+	}
+	if m.durationMs != nil {
+		fields = append(fields, creditreconciliation.FieldDurationMs)
+	}
+	if m.status != nil {
+		fields = append(fields, creditreconciliation.FieldStatus)
+	}
+	if m.discrepancies != nil {
+		fields = append(fields, creditreconciliation.FieldDiscrepancies)
+	}
+	if m.details != nil {
+		fields = append(fields, creditreconciliation.FieldDetails)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *CreditReconciliationMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case creditreconciliation.FieldStartedAt:
+		return m.StartedAt()
+	case creditreconciliation.FieldDurationMs:
+		return m.DurationMs()
+	case creditreconciliation.FieldStatus:
+		return m.Status()
+	case creditreconciliation.FieldDiscrepancies:
+		return m.Discrepancies()
+	case creditreconciliation.FieldDetails:
+		return m.Details()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *CreditReconciliationMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case creditreconciliation.FieldStartedAt:
+		return m.OldStartedAt(ctx)
+	case creditreconciliation.FieldDurationMs:
+		return m.OldDurationMs(ctx)
+	case creditreconciliation.FieldStatus:
+		return m.OldStatus(ctx)
+	case creditreconciliation.FieldDiscrepancies:
+		return m.OldDiscrepancies(ctx)
+	case creditreconciliation.FieldDetails:
+		return m.OldDetails(ctx)
+	}
+	return nil, fmt.Errorf("unknown CreditReconciliation field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CreditReconciliationMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case creditreconciliation.FieldStartedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStartedAt(v)
+		return nil
+	case creditreconciliation.FieldDurationMs:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDurationMs(v)
+		return nil
+	case creditreconciliation.FieldStatus:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetStatus(v)
+		return nil
+	case creditreconciliation.FieldDiscrepancies:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDiscrepancies(v)
+		return nil
+	case creditreconciliation.FieldDetails:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDetails(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CreditReconciliation field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *CreditReconciliationMutation) AddedFields() []string {
+	var fields []string
+	if m.adddurationMs != nil {
+		fields = append(fields, creditreconciliation.FieldDurationMs)
+	}
+	if m.adddiscrepancies != nil {
+		fields = append(fields, creditreconciliation.FieldDiscrepancies)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *CreditReconciliationMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case creditreconciliation.FieldDurationMs:
+		return m.AddedDurationMs()
+	case creditreconciliation.FieldDiscrepancies:
+		return m.AddedDiscrepancies()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *CreditReconciliationMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case creditreconciliation.FieldDurationMs:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddDurationMs(v)
+		return nil
+	case creditreconciliation.FieldDiscrepancies:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddDiscrepancies(v)
+		return nil
+	}
+	return fmt.Errorf("unknown CreditReconciliation numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *CreditReconciliationMutation) ClearedFields() []string {
+	return nil
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *CreditReconciliationMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *CreditReconciliationMutation) ClearField(name string) error {
+	return fmt.Errorf("unknown CreditReconciliation nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *CreditReconciliationMutation) ResetField(name string) error {
+	switch name {
+	case creditreconciliation.FieldStartedAt:
+		m.ResetStartedAt()
+		return nil
+	case creditreconciliation.FieldDurationMs:
+		m.ResetDurationMs()
+		return nil
+	case creditreconciliation.FieldStatus:
+		m.ResetStatus()
+		return nil
+	case creditreconciliation.FieldDiscrepancies:
+		m.ResetDiscrepancies()
+		return nil
+	case creditreconciliation.FieldDetails:
+		m.ResetDetails()
+		return nil
+	}
+	return fmt.Errorf("unknown CreditReconciliation field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *CreditReconciliationMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *CreditReconciliationMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *CreditReconciliationMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *CreditReconciliationMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *CreditReconciliationMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *CreditReconciliationMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *CreditReconciliationMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown CreditReconciliation unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *CreditReconciliationMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown CreditReconciliation edge %s", name)
 }
 
 // PaymentMutation represents an operation that mutates the Payment nodes in the graph.

@@ -140,6 +140,13 @@ func unversionedEntBaseline(ctx context.Context, db connection) (string, error) 
 				if !snapshots || recovery != 3 {
 					return "", errors.New("incomplete payment recovery schema")
 				}
+				var history bool
+				if err := db.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='CreditReconciliation')`).Scan(&history); err != nil {
+					return "", err
+				}
+				if history {
+					return "20261224020000", nil
+				}
 				return "20261224010000", nil
 			}
 			if snapshots {

@@ -3,6 +3,7 @@ package schedule
 import (
 	"errors"
 	"net/http"
+	"strconv"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/shuTwT/nex-api/internal/middleware"
@@ -21,6 +22,7 @@ func RegisterRoutes(mux chi.Router, service *serviceschedule.Service) error {
 	admin := func(next http.Handler) http.Handler { return middleware.RequireAdmin(next) }
 	mux.Method(http.MethodGet, "/api/scheduled-jobs", admin(http.HandlerFunc(handler.list)))
 	mux.Method(http.MethodPost, "/api/scheduled-jobs", admin(http.HandlerFunc(handler.create)))
+	mux.Method(http.MethodGet, "/api/scheduled-jobs/reconciliations", admin(http.HandlerFunc(handler.reconciliations)))
 	mux.Method(http.MethodGet, "/api/scheduled-jobs/tasks", admin(http.HandlerFunc(handler.tasks)))
 	mux.Method(http.MethodGet, "/api/scheduled-jobs/{id}", admin(http.HandlerFunc(handler.get)))
 	mux.Method(http.MethodPut, "/api/scheduled-jobs/{id}", admin(http.HandlerFunc(handler.update)))
@@ -193,4 +195,29 @@ func (h *Handler) runNow(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpkit.WriteData(w, http.StatusAccepted, map[string]string{"message": "scheduled job triggered"})
+}
+
+// @Summary 积分对账执行历史
+// @ID scheduled_jobs_reconciliations_get
+// @Tags schedule
+// @Produce json
+// @Security SessionCookie
+// @Param page query int false "Page"
+// @Success 200 {object} main.SwaggerEnvelope{data=main.SwaggerPage{list=[]model.ReconciliationRun}}
+// @Router /api/scheduled-jobs/reconciliations [get]
+func (h *Handler) reconciliations(w http.ResponseWriter, r *http.Request) {
+	page := 1
+	if r.URL.Query().Has("page") {
+		page, _ = strconv.Atoi(r.URL.Query().Get("page"))
+	}
+	if page < 1 || page > 10000000 {
+		httpkit.WriteFail(w, r, 400, "invalid_page", "页码不正确", nil)
+		return
+	}
+	runs, total, err := h.service.Reconciliations(r.Context(), page)
+	if err != nil {
+		httpkit.WriteError(w, r, err)
+		return
+	}
+	httpkit.WritePaginated(w, runs, page, 10, total)
 }

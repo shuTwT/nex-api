@@ -414,6 +414,28 @@ var (
 			},
 		},
 	}
+	// CreditReconciliationColumns holds the columns for the "CreditReconciliation" table.
+	CreditReconciliationColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeString},
+		{Name: "startedAt", Type: field.TypeTime},
+		{Name: "durationMs", Type: field.TypeInt64},
+		{Name: "status", Type: field.TypeString},
+		{Name: "discrepancies", Type: field.TypeInt},
+		{Name: "details", Type: field.TypeString},
+	}
+	// CreditReconciliationTable holds the schema information for the "CreditReconciliation" table.
+	CreditReconciliationTable = &schema.Table{
+		Name:       "CreditReconciliation",
+		Columns:    CreditReconciliationColumns,
+		PrimaryKey: []*schema.Column{CreditReconciliationColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "CreditReconciliation_started_idx",
+				Unique:  false,
+				Columns: []*schema.Column{CreditReconciliationColumns[1], CreditReconciliationColumns[0]},
+			},
+		},
+	}
 	// PaymentColumns holds the columns for the "Payment" table.
 	PaymentColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeString},
@@ -907,6 +929,7 @@ var (
 		AuditLogTable,
 		CreditAllocationTable,
 		CreditLedgerTable,
+		CreditReconciliationTable,
 		PaymentTable,
 		PaymentProfileTable,
 		RedemptionCodeTable,
@@ -966,6 +989,9 @@ func init() {
 	CreditLedgerTable.ForeignKeys[0].RefTable = UserTable
 	CreditLedgerTable.Annotation = &entsql.Annotation{
 		Table: "CreditLedger",
+	}
+	CreditReconciliationTable.Annotation = &entsql.Annotation{
+		Table: "CreditReconciliation",
 	}
 	PaymentTable.ForeignKeys[0].RefTable = UserTable
 	PaymentTable.Annotation = &entsql.Annotation{

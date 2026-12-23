@@ -1,7 +1,7 @@
 import { useSearchParams, useNavigate } from "react-router";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { CheckCircle2, XCircle, Loader2 } from "lucide-react";
+import { CheckCircle2, XCircle, Loader2, Clock } from "lucide-react";
 import { usePayment } from "@/hooks/use-payment";
 import { PaymentItem } from "@/components/payment-item";
 import { paymentAmount } from "@/lib/payment-display";
@@ -12,7 +12,7 @@ export default function PaymentResultPage() {
   // 易支付同步回跳使用下划线参数名 out_trade_no，与站内跳转的 outTradeNo 兼容
   const outTradeNo = searchParams.get("outTradeNo") ?? searchParams.get("out_trade_no");
 
-  const { payment, loading, error, delayed, retry } = usePayment(outTradeNo);
+  const { payment, loading, error, delayed, stopped, retry } = usePayment(outTradeNo);
   if (loading) {
     return (
       <div className="container px-4 py-16 md:px-6 mx-auto">
@@ -39,7 +39,9 @@ export default function PaymentResultPage() {
       <Card className="max-w-md mx-auto">
         <CardContent className="text-center space-y-6">
           <div className="flex justify-center">
-            {isPending ? (
+            {stopped ? (
+              <Clock className="size-20 text-muted-foreground" />
+            ) : isPending ? (
               <Loader2 className="h-20 w-20 animate-spin text-cyan-500" />
             ) : isSuccess ? (
               <CheckCircle2 className="h-20 w-20 text-success" />
@@ -56,9 +58,11 @@ export default function PaymentResultPage() {
                   ? "充值积分已到账"
                   : "您的订阅已激活"
                 : isPending
-                  ? delayed
-                    ? "状态更新延迟，正在重试…"
-                    : "正在自动查询支付结果，请勿重复付款"
+                  ? stopped
+                    ? "自动查询已暂停，请刷新确认，避免重复付款"
+                    : delayed
+                      ? "状态更新延迟，正在重试…"
+                      : "正在自动查询支付结果，请勿重复付款"
                   : error || "请稍后重试"}
             </p>
           </div>
@@ -84,6 +88,7 @@ export default function PaymentResultPage() {
           )}
 
           <div className="flex flex-col gap-3">
+            {stopped && <Button onClick={retry}>刷新支付状态</Button>}
             {!payment ? (
               outTradeNo && <Button onClick={retry}>重新加载</Button>
             ) : (

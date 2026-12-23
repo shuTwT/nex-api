@@ -29,7 +29,7 @@ func oldDatabase(t *testing.T) (config.Database, *sql.DB) {
 	}
 	t.Cleanup(func() { raw.Close() })
 	if _, err = raw.Exec(`PRAGMA journal_mode=WAL;
- DROP INDEX Payment_recovery_idx; ALTER TABLE Payment DROP COLUMN recoveryNext; ALTER TABLE Payment DROP COLUMN recoveryAttempts; ALTER TABLE Payment DROP COLUMN recoveryResult; DROP TABLE PaymentProfile; DROP INDEX Payment_confirmationId_idx;
+ DROP TABLE CreditReconciliation; DROP INDEX Payment_recovery_idx; ALTER TABLE Payment DROP COLUMN recoveryNext; ALTER TABLE Payment DROP COLUMN recoveryAttempts; ALTER TABLE Payment DROP COLUMN recoveryResult; DROP TABLE PaymentProfile; DROP INDEX Payment_confirmationId_idx;
  ALTER TABLE Payment DROP COLUMN confirmationId;
  ALTER TABLE RedemptionCode DROP COLUMN planSnapshot;
  DROP TABLE CreditLedger; ALTER TABLE User DROP COLUMN disabled;

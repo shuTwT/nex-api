@@ -48,9 +48,14 @@ func nonEmpty(value string) *string {
 }
 
 func writeAuditCSV(w io.Writer, entities []*ent.AuditLog) error {
+	return writeAuditBatch(w, entities, true)
+}
+func writeAuditBatch(w io.Writer, entities []*ent.AuditLog, header bool) error {
 	sw := csv.NewWriter(w)
-	if err := sw.Write([]string{"时间", "用户", "操作", "资源", "详情", "IP地址", "级别", "状态"}); err != nil {
-		return fmt.Errorf("write audit CSV header: %w", err)
+	if header {
+		if err := sw.Write([]string{"时间", "用户", "操作", "资源", "详情", "IP地址", "级别", "状态"}); err != nil {
+			return fmt.Errorf("write audit CSV header: %w", err)
+		}
 	}
 	for _, entity := range entities {
 		name := "系统"

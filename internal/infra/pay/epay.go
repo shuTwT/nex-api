@@ -155,7 +155,7 @@ func (p *EpayProvider) VerifyCallback(_ context.Context, request ProviderCallbac
 	if err != nil {
 		return ProviderCallback{}, fmt.Errorf("parse epay callback amount: %w", err)
 	}
-	paidAt, _ := time.Parse("2006-01-02 15:04:05", firstHeader(form, "endtime"))
+	paidAt := paymentTime(firstHeader(form, "endtime"))
 	transactionID := firstHeader(form, "trade_no")
 	return ProviderCallback{
 		OutTradeNo:    firstHeader(form, "out_trade_no"),
@@ -230,7 +230,7 @@ func (p *EpayProvider) Query(ctx context.Context, outTradeNo string) (ProviderSt
 	if err != nil {
 		return ProviderStatus{}, fmt.Errorf("parse epay query amount: %w", err)
 	}
-	paidAt, _ := time.Parse("2006-01-02 15:04:05", payload.EndTime)
+	paidAt := paymentTime(payload.EndTime)
 	return ProviderStatus{TransactionID: payload.TradeNo, Amount: amount, Currency: "CNY", Status: status, PaidAt: paidAt}, nil
 }
 

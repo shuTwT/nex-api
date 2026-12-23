@@ -35,3 +35,8 @@ jobs:
       - run: make test
       - run: go vet ./...
       - run: make build-current
+      - name: Test payment and wallet flows in Chromium
+        working-directory: frontend
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:e2e

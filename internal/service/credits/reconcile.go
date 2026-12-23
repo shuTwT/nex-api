@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -175,7 +176,32 @@ SELECT kind,ref,expected,actual,count(*) OVER () FROM discrepancies LIMIT 20`, n
 		return err
 	}
 	if count > 0 {
-		return fmt.Errorf("积分对账发现 %d 项差异，列出其中 %d 项\n%s", count, len(details), strings.Join(details, "\n"))
+		return &reconciliationDifference{count, strings.Join(details, "\n")}
 	}
 	return nil
+}
+
+type reconciliationDifference struct {
+	count   int
+	details string
+}
+
+func (e *reconciliationDifference) Error() string {
+	return fmt.Sprintf("积分对账发现 %d 项差异，列出其中 %d 项\n%s", e.count, min(20, e.count), e.details)
+}
+
+// RunReconciliation writes only the completed report, after releasing the read snapshot.
+func RunReconciliation(ctx context.Context, db *ent.Client) error {
+	start := time.Now().UTC()
+	err := Reconcile(ctx, db, start)
+	status, details, count := "success", "", 0
+	if diff, ok := err.(*reconciliationDifference); ok {
+		status, details, count = "difference", diff.details, diff.count
+	} else if err != nil {
+		status, details = "failed", err.Error()
+	}
+	saveCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	saveErr := db.CreditReconciliation.Create().SetStartedAt(start).SetDurationMs(time.Since(start).Milliseconds()).SetStatus(status).SetDetails(details).SetDiscrepancies(count).Exec(saveCtx)
+	return errors.Join(err, saveErr)
 }

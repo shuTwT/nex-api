@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/shuTwT/nex-api/ent"
+	"github.com/shuTwT/nex-api/ent/creditreconciliation"
 	"github.com/shuTwT/nex-api/ent/scheduledjob"
 	infraschedule "github.com/shuTwT/nex-api/internal/infra/schedule"
 	appRuntime "github.com/shuTwT/nex-api/internal/service/apierror"
@@ -292,4 +293,22 @@ func definitionFromEntity(item *ent.ScheduledJob) infraschedule.Definition {
 		ID: item.ID, Name: item.Name, TaskKey: item.TaskKey,
 		ScheduleType: item.ScheduleType, Expression: item.Expression, Enabled: item.Enabled,
 	}
+}
+
+func (s *Service) Reconciliations(ctx context.Context, page int) ([]model.ReconciliationRun, int, error) {
+	const size = 10
+	q := s.database.CreditReconciliation.Query()
+	total, err := q.Clone().Count(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+	rows, err := q.Order(ent.Desc(creditreconciliation.FieldStartedAt, creditreconciliation.FieldID)).Offset((page - 1) * size).Limit(size).All(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+	runs := make([]model.ReconciliationRun, 0, len(rows))
+	for _, r := range rows {
+		runs = append(runs, model.ReconciliationRun{ID: r.ID, StartedAt: r.StartedAt, DurationMs: r.DurationMs, Status: r.Status, Discrepancies: r.Discrepancies, Details: r.Details})
+	}
+	return runs, total, nil
 }

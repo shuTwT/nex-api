@@ -144,3 +144,12 @@ type UsageRankingResp struct {
 	Credits int    `json:"credits"`
 	Calls   int    `json:"calls"`
 }
+
+type ReconciliationRun struct {
+	ID            string    `json:"id"`
+	StartedAt     time.Time `json:"startedAt"`
+	DurationMs    int64     `json:"durationMs"`
+	Status        string    `json:"status"`
+	Discrepancies int       `json:"discrepancies"`
+	Details       string    `json:"details"`
+}

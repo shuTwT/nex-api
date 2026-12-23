@@ -26,6 +26,7 @@ import (
 	"github.com/shuTwT/nex-api/ent/auditlog"
 	"github.com/shuTwT/nex-api/ent/creditallocation"
 	"github.com/shuTwT/nex-api/ent/creditledger"
+	"github.com/shuTwT/nex-api/ent/creditreconciliation"
 	"github.com/shuTwT/nex-api/ent/payment"
 	"github.com/shuTwT/nex-api/ent/paymentprofile"
 	"github.com/shuTwT/nex-api/ent/redemptioncode"
@@ -67,6 +68,8 @@ type Client struct {
 	CreditAllocation *CreditAllocationClient
 	// CreditLedger is the client for interacting with the CreditLedger builders.
 	CreditLedger *CreditLedgerClient
+	// CreditReconciliation is the client for interacting with the CreditReconciliation builders.
+	CreditReconciliation *CreditReconciliationClient
 	// Payment is the client for interacting with the Payment builders.
 	Payment *PaymentClient
 	// PaymentProfile is the client for interacting with the PaymentProfile builders.
@@ -113,6 +116,7 @@ func (c *Client) init() {
 	c.AuditLog = NewAuditLogClient(c.config)
 	c.CreditAllocation = NewCreditAllocationClient(c.config)
 	c.CreditLedger = NewCreditLedgerClient(c.config)
+	c.CreditReconciliation = NewCreditReconciliationClient(c.config)
 	c.Payment = NewPaymentClient(c.config)
 	c.PaymentProfile = NewPaymentProfileClient(c.config)
 	c.RedemptionCode = NewRedemptionCodeClient(c.config)
@@ -215,31 +219,32 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 	cfg := c.config
 	cfg.driver = tx
 	return &Tx{
-		ctx:               ctx,
-		config:            cfg,
-		Account:           NewAccountClient(cfg),
-		Advertisement:     NewAdvertisementClient(cfg),
-		Api:               NewAPIClient(cfg),
-		ApiCategory:       NewApiCategoryClient(cfg),
-		ApiParameter:      NewApiParameterClient(cfg),
-		ApiResponse:       NewApiResponseClient(cfg),
-		ApiToken:          NewApiTokenClient(cfg),
-		ApiUsage:          NewApiUsageClient(cfg),
-		AuditLog:          NewAuditLogClient(cfg),
-		CreditAllocation:  NewCreditAllocationClient(cfg),
-		CreditLedger:      NewCreditLedgerClient(cfg),
-		Payment:           NewPaymentClient(cfg),
-		PaymentProfile:    NewPaymentProfileClient(cfg),
-		RedemptionCode:    NewRedemptionCodeClient(cfg),
-		ScheduledJob:      NewScheduledJobClient(cfg),
-		Session:           NewSessionClient(cfg),
-		Subscription:      NewSubscriptionClient(cfg),
-		SubscriptionPlan:  NewSubscriptionPlanClient(cfg),
-		SystemSetting:     NewSystemSettingClient(cfg),
-		Ticket:            NewTicketClient(cfg),
-		TicketMessage:     NewTicketMessageClient(cfg),
-		User:              NewUserClient(cfg),
-		VerificationToken: NewVerificationTokenClient(cfg),
+		ctx:                  ctx,
+		config:               cfg,
+		Account:              NewAccountClient(cfg),
+		Advertisement:        NewAdvertisementClient(cfg),
+		Api:                  NewAPIClient(cfg),
+		ApiCategory:          NewApiCategoryClient(cfg),
+		ApiParameter:         NewApiParameterClient(cfg),
+		ApiResponse:          NewApiResponseClient(cfg),
+		ApiToken:             NewApiTokenClient(cfg),
+		ApiUsage:             NewApiUsageClient(cfg),
+		AuditLog:             NewAuditLogClient(cfg),
+		CreditAllocation:     NewCreditAllocationClient(cfg),
+		CreditLedger:         NewCreditLedgerClient(cfg),
+		CreditReconciliation: NewCreditReconciliationClient(cfg),
+		Payment:              NewPaymentClient(cfg),
+		PaymentProfile:       NewPaymentProfileClient(cfg),
+		RedemptionCode:       NewRedemptionCodeClient(cfg),
+		ScheduledJob:         NewScheduledJobClient(cfg),
+		Session:              NewSessionClient(cfg),
+		Subscription:         NewSubscriptionClient(cfg),
+		SubscriptionPlan:     NewSubscriptionPlanClient(cfg),
+		SystemSetting:        NewSystemSettingClient(cfg),
+		Ticket:               NewTicketClient(cfg),
+		TicketMessage:        NewTicketMessageClient(cfg),
+		User:                 NewUserClient(cfg),
+		VerificationToken:    NewVerificationTokenClient(cfg),
 	}, nil
 }
 
@@ -257,31 +262,32 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 	cfg := c.config
 	cfg.driver = &txDriver{tx: tx, drv: c.driver}
 	return &Tx{
-		ctx:               ctx,
-		config:            cfg,
-		Account:           NewAccountClient(cfg),
-		Advertisement:     NewAdvertisementClient(cfg),
-		Api:               NewAPIClient(cfg),
-		ApiCategory:       NewApiCategoryClient(cfg),
-		ApiParameter:      NewApiParameterClient(cfg),
-		ApiResponse:       NewApiResponseClient(cfg),
-		ApiToken:          NewApiTokenClient(cfg),
-		ApiUsage:          NewApiUsageClient(cfg),
-		AuditLog:          NewAuditLogClient(cfg),
-		CreditAllocation:  NewCreditAllocationClient(cfg),
-		CreditLedger:      NewCreditLedgerClient(cfg),
-		Payment:           NewPaymentClient(cfg),
-		PaymentProfile:    NewPaymentProfileClient(cfg),
-		RedemptionCode:    NewRedemptionCodeClient(cfg),
-		ScheduledJob:      NewScheduledJobClient(cfg),
-		Session:           NewSessionClient(cfg),
-		Subscription:      NewSubscriptionClient(cfg),
-		SubscriptionPlan:  NewSubscriptionPlanClient(cfg),
-		SystemSetting:     NewSystemSettingClient(cfg),
-		Ticket:            NewTicketClient(cfg),
-		TicketMessage:     NewTicketMessageClient(cfg),
-		User:              NewUserClient(cfg),
-		VerificationToken: NewVerificationTokenClient(cfg),
+		ctx:                  ctx,
+		config:               cfg,
+		Account:              NewAccountClient(cfg),
+		Advertisement:        NewAdvertisementClient(cfg),
+		Api:                  NewAPIClient(cfg),
+		ApiCategory:          NewApiCategoryClient(cfg),
+		ApiParameter:         NewApiParameterClient(cfg),
+		ApiResponse:          NewApiResponseClient(cfg),
+		ApiToken:             NewApiTokenClient(cfg),
+		ApiUsage:             NewApiUsageClient(cfg),
+		AuditLog:             NewAuditLogClient(cfg),
+		CreditAllocation:     NewCreditAllocationClient(cfg),
+		CreditLedger:         NewCreditLedgerClient(cfg),
+		CreditReconciliation: NewCreditReconciliationClient(cfg),
+		Payment:              NewPaymentClient(cfg),
+		PaymentProfile:       NewPaymentProfileClient(cfg),
+		RedemptionCode:       NewRedemptionCodeClient(cfg),
+		ScheduledJob:         NewScheduledJobClient(cfg),
+		Session:              NewSessionClient(cfg),
+		Subscription:         NewSubscriptionClient(cfg),
+		SubscriptionPlan:     NewSubscriptionPlanClient(cfg),
+		SystemSetting:        NewSystemSettingClient(cfg),
+		Ticket:               NewTicketClient(cfg),
+		TicketMessage:        NewTicketMessageClient(cfg),
+		User:                 NewUserClient(cfg),
+		VerificationToken:    NewVerificationTokenClient(cfg),
 	}, nil
 }
 
@@ -313,9 +319,9 @@ func (c *Client) Use(hooks ...Hook) {
 	for _, n := range []interface{ Use(...Hook) }{
 		c.Account, c.Advertisement, c.Api, c.ApiCategory, c.ApiParameter, c.ApiResponse,
 		c.ApiToken, c.ApiUsage, c.AuditLog, c.CreditAllocation, c.CreditLedger,
-		c.Payment, c.PaymentProfile, c.RedemptionCode, c.ScheduledJob, c.Session,
-		c.Subscription, c.SubscriptionPlan, c.SystemSetting, c.Ticket, c.TicketMessage,
-		c.User, c.VerificationToken,
+		c.CreditReconciliation, c.Payment, c.PaymentProfile, c.RedemptionCode,
+		c.ScheduledJob, c.Session, c.Subscription, c.SubscriptionPlan, c.SystemSetting,
+		c.Ticket, c.TicketMessage, c.User, c.VerificationToken,
 	} {
 		n.Use(hooks...)
 	}
@@ -327,9 +333,9 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 	for _, n := range []interface{ Intercept(...Interceptor) }{
 		c.Account, c.Advertisement, c.Api, c.ApiCategory, c.ApiParameter, c.ApiResponse,
 		c.ApiToken, c.ApiUsage, c.AuditLog, c.CreditAllocation, c.CreditLedger,
-		c.Payment, c.PaymentProfile, c.RedemptionCode, c.ScheduledJob, c.Session,
-		c.Subscription, c.SubscriptionPlan, c.SystemSetting, c.Ticket, c.TicketMessage,
-		c.User, c.VerificationToken,
+		c.CreditReconciliation, c.Payment, c.PaymentProfile, c.RedemptionCode,
+		c.ScheduledJob, c.Session, c.Subscription, c.SubscriptionPlan, c.SystemSetting,
+		c.Ticket, c.TicketMessage, c.User, c.VerificationToken,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -360,6 +366,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.CreditAllocation.mutate(ctx, m)
 	case *CreditLedgerMutation:
 		return c.CreditLedger.mutate(ctx, m)
+	case *CreditReconciliationMutation:
+		return c.CreditReconciliation.mutate(ctx, m)
 	case *PaymentMutation:
 		return c.Payment.mutate(ctx, m)
 	case *PaymentProfileMutation:
@@ -2089,6 +2097,139 @@ func (c *CreditLedgerClient) mutate(ctx context.Context, m *CreditLedgerMutation
 		return (&CreditLedgerDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
 	default:
 		return nil, fmt.Errorf("ent: unknown CreditLedger mutation op: %q", m.Op())
+	}
+}
+
+// CreditReconciliationClient is a client for the CreditReconciliation schema.
+type CreditReconciliationClient struct {
+	config
+}
+
+// NewCreditReconciliationClient returns a client for the CreditReconciliation from the given config.
+func NewCreditReconciliationClient(c config) *CreditReconciliationClient {
+	return &CreditReconciliationClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `creditreconciliation.Hooks(f(g(h())))`.
+func (c *CreditReconciliationClient) Use(hooks ...Hook) {
+	c.hooks.CreditReconciliation = append(c.hooks.CreditReconciliation, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `creditreconciliation.Intercept(f(g(h())))`.
+func (c *CreditReconciliationClient) Intercept(interceptors ...Interceptor) {
+	c.inters.CreditReconciliation = append(c.inters.CreditReconciliation, interceptors...)
+}
+
+// Create returns a builder for creating a CreditReconciliation entity.
+func (c *CreditReconciliationClient) Create() *CreditReconciliationCreate {
+	mutation := newCreditReconciliationMutation(c.config, OpCreate)
+	return &CreditReconciliationCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of CreditReconciliation entities.
+func (c *CreditReconciliationClient) CreateBulk(builders ...*CreditReconciliationCreate) *CreditReconciliationCreateBulk {
+	return &CreditReconciliationCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *CreditReconciliationClient) MapCreateBulk(slice any, setFunc func(*CreditReconciliationCreate, int)) *CreditReconciliationCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &CreditReconciliationCreateBulk{err: fmt.Errorf("calling to CreditReconciliationClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*CreditReconciliationCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &CreditReconciliationCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for CreditReconciliation.
+func (c *CreditReconciliationClient) Update() *CreditReconciliationUpdate {
+	mutation := newCreditReconciliationMutation(c.config, OpUpdate)
+	return &CreditReconciliationUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *CreditReconciliationClient) UpdateOne(_m *CreditReconciliation) *CreditReconciliationUpdateOne {
+	mutation := newCreditReconciliationMutation(c.config, OpUpdateOne, withCreditReconciliation(_m))
+	return &CreditReconciliationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *CreditReconciliationClient) UpdateOneID(id string) *CreditReconciliationUpdateOne {
+	mutation := newCreditReconciliationMutation(c.config, OpUpdateOne, withCreditReconciliationID(id))
+	return &CreditReconciliationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for CreditReconciliation.
+func (c *CreditReconciliationClient) Delete() *CreditReconciliationDelete {
+	mutation := newCreditReconciliationMutation(c.config, OpDelete)
+	return &CreditReconciliationDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *CreditReconciliationClient) DeleteOne(_m *CreditReconciliation) *CreditReconciliationDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *CreditReconciliationClient) DeleteOneID(id string) *CreditReconciliationDeleteOne {
+	builder := c.Delete().Where(creditreconciliation.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &CreditReconciliationDeleteOne{builder}
+}
+
+// Query returns a query builder for CreditReconciliation.
+func (c *CreditReconciliationClient) Query() *CreditReconciliationQuery {
+	return &CreditReconciliationQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeCreditReconciliation},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a CreditReconciliation entity by its id.
+func (c *CreditReconciliationClient) Get(ctx context.Context, id string) (*CreditReconciliation, error) {
+	return c.Query().Where(creditreconciliation.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *CreditReconciliationClient) GetX(ctx context.Context, id string) *CreditReconciliation {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *CreditReconciliationClient) Hooks() []Hook {
+	return c.hooks.CreditReconciliation
+}
+
+// Interceptors returns the client interceptors.
+func (c *CreditReconciliationClient) Interceptors() []Interceptor {
+	return c.inters.CreditReconciliation
+}
+
+func (c *CreditReconciliationClient) mutate(ctx context.Context, m *CreditReconciliationMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&CreditReconciliationCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&CreditReconciliationUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&CreditReconciliationUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&CreditReconciliationDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown CreditReconciliation mutation op: %q", m.Op())
 	}
 }
 
@@ -3980,14 +4121,16 @@ func (c *VerificationTokenClient) mutate(ctx context.Context, m *VerificationTok
 type (
 	hooks struct {
 		Account, Advertisement, Api, ApiCategory, ApiParameter, ApiResponse, ApiToken,
-		ApiUsage, AuditLog, CreditAllocation, CreditLedger, Payment, PaymentProfile,
-		RedemptionCode, ScheduledJob, Session, Subscription, SubscriptionPlan,
-		SystemSetting, Ticket, TicketMessage, User, VerificationToken []ent.Hook
+		ApiUsage, AuditLog, CreditAllocation, CreditLedger, CreditReconciliation,
+		Payment, PaymentProfile, RedemptionCode, ScheduledJob, Session, Subscription,
+		SubscriptionPlan, SystemSetting, Ticket, TicketMessage, User,
+		VerificationToken []ent.Hook
 	}
 	inters struct {
 		Account, Advertisement, Api, ApiCategory, ApiParameter, ApiResponse, ApiToken,
-		ApiUsage, AuditLog, CreditAllocation, CreditLedger, Payment, PaymentProfile,
-		RedemptionCode, ScheduledJob, Session, Subscription, SubscriptionPlan,
-		SystemSetting, Ticket, TicketMessage, User, VerificationToken []ent.Interceptor
+		ApiUsage, AuditLog, CreditAllocation, CreditLedger, CreditReconciliation,
+		Payment, PaymentProfile, RedemptionCode, ScheduledJob, Session, Subscription,
+		SubscriptionPlan, SystemSetting, Ticket, TicketMessage, User,
+		VerificationToken []ent.Interceptor
 	}
 )

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { Card, Table, Select, Tabs, Alert } from "antd";
+import { Card, Table, Select, Tabs, Alert, DatePicker, Button, Input } from "antd";
+import { config } from "@/lib/config";
 import { Link } from "react-router";
 import { api, pageData } from "@/lib/api";
 import { paymentTitle, paymentAmount, paymentMethod, paymentTerms } from "@/lib/payment-display";
@@ -14,11 +15,33 @@ const states: Record<string, string> = {
   failed: "支付失败",
   expired: "已过期",
 };
+const ledgerOptions = {
+  kind: {
+    "": "全部类型",
+    initial: "初始积分",
+    opening: "迁移差额",
+    recharge: "充值",
+    redemption: "兑换",
+    adjustment: "管理员调整",
+    grant: "订阅发放",
+    reserved: "预扣",
+    debit: "调用",
+    refund: "退回",
+    expiry: "到期",
+  },
+  direction: { "": "全部收支", income: "收入", expense: "支出" },
+  source: { "": "全部来源", general: "通用积分", subscription: "订阅积分" },
+};
 const date = (v?: string) => (v ? new Date(v).toLocaleString("zh-CN") : "—");
 export function WalletHistory({ ledgerRevision }: { ledgerRevision: number }) {
   const [tab, setTab] = useState("orders");
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
+  const [filters, setFilters] = useState<Record<string, string>>({});
+  function filter(values: Record<string, string>) {
+    setPage(1);
+    setFilters((old) => ({ ...old, ...values }));
+  }
   const [orders, setOrders] = useState<Order[]>([]);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [total, setTotal] = useState(0);
@@ -42,7 +65,7 @@ export function WalletHistory({ ledgerRevision }: { ledgerRevision: number }) {
           setTotal(data.total);
         }
       } else {
-        const data = pageData<Entry>(await api.payment_ledger_get(query));
+        const data = pageData<Entry>(await api.payment_ledger_get({ ...query, ...filters }));
         if (!data) throw new Error();
         if (active) {
           setEntries(data.list);
@@ -60,7 +83,7 @@ export function WalletHistory({ ledgerRevision }: { ledgerRevision: number }) {
     return () => {
       active = false;
     };
-  }, [page, status, tab, revision]);
+  }, [page, status, tab, revision, filters]);
   const pagination = { current: page, total, pageSize: 10, showSizeChanger: false, onChange: setPage };
   return (
     <Card className="min-w-0">
@@ -68,6 +91,7 @@ export function WalletHistory({ ledgerRevision }: { ledgerRevision: number }) {
         activeKey={tab}
         onChange={(key) => {
           setTab(key);
+          setFilters({});
           setPage(1);
         }}
         items={[
@@ -142,6 +166,43 @@ export function WalletHistory({ ledgerRevision }: { ledgerRevision: number }) {
           <p className="mb-3 text-sm text-muted-foreground">
             调用按积分来源拆分。历史退回缺少时间时按原请求时间展示，标注为估算。迁移差额用于补齐缺少明细的历史余额。
           </p>
+          <div className="mb-4 flex flex-wrap gap-2">
+            {Object.entries(ledgerOptions).map(([key, options]) => (
+              <Select
+                key={key}
+                aria-label={options[""]}
+                className="w-32"
+                value={filters[key] ?? ""}
+                options={Object.entries(options).map(([value, label]) => ({ value, label }))}
+                onChange={(value) => filter({ [key]: value })}
+              />
+            ))}
+            <DatePicker.RangePicker
+              className="max-w-full"
+              placeholder={["开始日期", "结束日期"]}
+              onChange={(dates) =>
+                filter({
+                  from: dates?.[0]?.startOf("day").toISOString() ?? "",
+                  until: dates?.[1]?.add(1, "day").startOf("day").toISOString() ?? "",
+                })
+              }
+            />
+            <Input.Search
+              className="max-w-64"
+              allowClear
+              placeholder="完整关联编号"
+              aria-label="关联编号"
+              onSearch={(value) => filter({ reference: value.trim() })}
+            />
+            <Button
+              disabled={loading || !total}
+              href={
+                config.apiUrl + "/api/payment/ledger?" + new URLSearchParams({ ...filters, format: "csv" })
+              }
+            >
+              导出 CSV
+            </Button>
+          </div>
           <Table<Entry>
             loading={loading}
             rowKey="id"

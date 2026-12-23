@@ -85,6 +85,7 @@ export const operations = {
   scheduled_jobs_id_route_get: ["get", "/api/scheduled-jobs/{id}"],
   scheduled_jobs_id_route_put: ["put", "/api/scheduled-jobs/{id}"],
   scheduled_jobs_id_run_route_post: ["post", "/api/scheduled-jobs/{id}/run"],
+  scheduled_jobs_reconciliations_get: ["get", "/api/scheduled-jobs/reconciliations"],
   scheduled_jobs_route_get: ["get", "/api/scheduled-jobs"],
   scheduled_jobs_route_post: ["post", "/api/scheduled-jobs"],
   scheduled_jobs_tasks_route_get: ["get", "/api/scheduled-jobs/tasks"],

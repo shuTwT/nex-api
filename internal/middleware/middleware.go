@@ -62,6 +62,9 @@ func Recovery(loggerInstance *slog.Logger) func(http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			defer func() {
 				if recovered := recover(); recovered != nil {
+					if recovered == http.ErrAbortHandler {
+						panic(recovered)
+					}
 					loggerInstance.ErrorContext(r.Context(), "http panic recovered",
 						slog.Any("panic", recovered),
 						slog.String("stack", string(debug.Stack())),
