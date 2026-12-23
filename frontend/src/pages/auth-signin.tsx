@@ -1,3 +1,4 @@
+import { HeroDots } from "@/components/hero-dots";
 import { useState, type FormEvent } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -46,6 +47,7 @@ export default function AuthSigninPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center page-hero p-4">
+      <HeroDots />
       <div className="w-full max-w-md">
         <Link
           to="/"

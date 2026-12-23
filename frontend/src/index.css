@@ -132,7 +132,30 @@
 }
 
 .page-hero {
-  background: linear-gradient(120deg, var(--accent), var(--background) 54%, var(--accent));
+  position: relative;
+  isolation: isolate;
+  background: color-mix(in srgb, var(--background) 89%, var(--foreground));
+}
+
+.hero-dots {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.hero-dots canvas {
+  position: sticky;
+  top: 0;
+  display: block;
+  width: 100%;
+  height: min(100%, 100vh);
+  image-rendering: pixelated;
+  mask-image: radial-gradient(ellipse at center, #0002 10%, #0006 42%, #000 80%);
+}
+
+.dark .page-hero {
+  background: var(--background);
 }
 
 .api-reference {

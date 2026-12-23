@@ -1,3 +1,4 @@
+import { HeroDots } from "@/components/hero-dots";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -55,6 +56,7 @@ export function InitializationForm() {
 
   return (
     <div className="min-h-screen page-hero flex items-center justify-center p-4">
+      <HeroDots />
       <div className="w-full max-w-5xl grid md:grid-cols-2 gap-8 items-center">
         <div className="space-y-8">
           <div className="space-y-4">

@@ -1,3 +1,4 @@
+import { HeroDots } from "@/components/hero-dots";
 import { Card, CardContent } from "@/components/ui/card";
 
 const sections = [
@@ -37,6 +38,7 @@ export default function TermsPage() {
   return (
     <>
       <section className="page-hero py-12 md:py-16">
+        <HeroDots />
         <div className="container px-4 md:px-6 mx-auto">
           <div className="max-w-3xl mx-auto text-center">
             <h1 className="text-3xl md:text-4xl font-bold text-foreground mb-3">

@@ -1,3 +1,4 @@
+import { HeroDots } from "@/components/hero-dots";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import {
@@ -491,6 +492,7 @@ export default function ApiDetailPage() {
   }, [id]);
   return (
     <div className="api-reference min-h-[calc(100dvh-3.5rem)] page-hero">
+      <HeroDots />
       <div className="container mx-auto grid grid-cols-1 items-start gap-4 px-4 py-4 md:gap-6 md:px-6 md:py-8 lg:grid-cols-[240px_minmax(0,1fr)]">
         <Directory current={id} />
         <DetailPane key={id} id={id} />

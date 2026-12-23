@@ -1,3 +1,4 @@
+import { HeroDots } from "@/components/hero-dots";
 import { useState } from "react";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
@@ -61,6 +62,7 @@ export default function ApiMarketPage() {
   return (
     <>
       <section className="page-hero">
+        <HeroDots />
         <div className="container relative px-4 py-16 md:px-6 mx-auto">
           <div className="flex flex-col items-center text-center space-y-6">
             <div>

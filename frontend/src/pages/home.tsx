@@ -1,3 +1,4 @@
+import { HeroDots } from "@/components/hero-dots";
 import { formatPrice } from "@/lib/api-description";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
@@ -119,6 +120,7 @@ export default function HomePage() {
       </Dialog>
       {/* Hero Section */}
       <section className="page-hero">
+        <HeroDots />
         <div className="container relative px-4 py-24 md:py-32 md:px-6 mx-auto">
           <div className="flex flex-col items-center text-center space-y-8">
             <div className="space-y-4">
