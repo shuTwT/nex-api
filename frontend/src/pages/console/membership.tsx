@@ -1,7 +1,8 @@
+import { PaymentMethodPicker } from "@/components/payment-method-picker";
 import { useEffect, useState } from "react";
 import { Badge, Button, Card, Col, Modal, Row, Tag, Typography } from "antd";
 import { useNavigate } from "react-router";
-import { Crown, Check, Calendar, CreditCard, Zap, Loader2 } from "lucide-react";
+import { Crown, Check, Calendar, Zap, Loader2 } from "lucide-react";
 import { api, responseData, isOk } from "@/lib/api";
 import { ConsolePageLoading } from "@/components/console-page-loading";
 import { toast } from "sonner";
@@ -35,6 +36,7 @@ export default function MembershipPage() {
   const [currentSubscription, setCurrentSubscription] =
     useState<Subscription | null>(null);
   const [availablePlans, setAvailablePlans] = useState<SubscriptionPlan[]>([]);
+  const [paymentMethod, setPaymentMethod] = useState("");
   const [paymentMethods, setPaymentMethods] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -58,7 +60,7 @@ export default function MembershipPage() {
     setBalance(responseData<{ accountBalance: number }>(statsResult)?.accountBalance ?? null);
     if (subscriptionData) setCurrentSubscription(subscriptionData);
     if (plansData) setAvailablePlans(plansData);
-    if (methodsData) setPaymentMethods(methodsData);
+    if (methodsData) setPaymentMethods(["alipay", "wechat", "mock"].filter(method => methodsData.includes(method)));
     setIsLoading(false);
   }
   async function handlePayment(plan: SubscriptionPlan) {
@@ -82,6 +84,7 @@ export default function MembershipPage() {
     }
     if (!paymentMethods.length)
       return toast.error("暂无可用支付方式，请先在系统设置中配置支付渠道");
+    setPaymentMethod(paymentMethods[0]);
     setPendingPlan(plan);
     setShowPaymentDialog(true);
   }
@@ -110,11 +113,6 @@ export default function MembershipPage() {
     week: "周",
     month: "月",
     year: "年",
-  };
-  const paymentMethodLabels: Record<string, { name: string; icon: string }> = {
-    wechat: { name: "微信支付", icon: "💬" },
-    alipay: { name: "支付宝", icon: "💳" },
-    mock: { name: "模拟支付", icon: "🧪" },
   };
   if (isLoading) return <ConsolePageLoading />;
   return (
@@ -240,14 +238,11 @@ export default function MembershipPage() {
         open={showPaymentDialog}
         title="选择支付方式"
         onCancel={() => setShowPaymentDialog(false)}
-        footer={
-          <Button
-            onClick={() => setShowPaymentDialog(false)}
-            disabled={isProcessing}
-          >
-            取消
-          </Button>
-        }
+        okText="确认支付"
+        cancelText="取消"
+        confirmLoading={isProcessing}
+        onOk={() => handleConfirmPayment(paymentMethod)}
+        cancelButtonProps={{ disabled: isProcessing }}
       >
         <Typography.Paragraph>
           {pendingPlan && (
@@ -258,23 +253,12 @@ export default function MembershipPage() {
             </>
           )}
         </Typography.Paragraph>
-        {paymentMethods.map((method) => {
-          const methodInfo = paymentMethodLabels[method];
-          if (!methodInfo) return null;
-          return (
-            <Button
-              key={method}
-              block
-              className="mb-3"
-              size="large"
-              disabled={isProcessing}
-              onClick={() => handleConfirmPayment(method)}
-              icon={<CreditCard size={16} />}
-            >
-              {methodInfo.icon} {methodInfo.name}
-            </Button>
-          );
-        })}
+        <PaymentMethodPicker
+          available={paymentMethods}
+          value={paymentMethod}
+          onChange={setPaymentMethod}
+          disabled={isProcessing}
+        />
       </Modal>
     </div>
   );
