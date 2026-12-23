@@ -57,7 +57,7 @@ export function PublicLayout() {
               </div>
             )}
             <span className="hidden text-lg font-semibold lg:inline">
-              {site.siteName || "NexApi 聚合管理系统"}
+              {site.siteName || "NexApi"}
             </span>
           </Link>
           <nav className="flex items-center gap-2 whitespace-nowrap min-[365px]:gap-3 sm:gap-6">

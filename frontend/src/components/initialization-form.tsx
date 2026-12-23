@@ -66,7 +66,7 @@ export function InitializationForm() {
               </div>
               <div>
                 <h1 className="text-3xl font-bold text-foreground">NexApi</h1>
-                <p className="text-sm text-muted-foreground">聚合管理系统</p>
+                <p className="text-sm text-muted-foreground">API 聚合管理系统</p>
               </div>
             </div>
           </div>
