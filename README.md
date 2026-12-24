@@ -1,23 +1,42 @@
 # Nex API
 
-Nex API 是一个由 Go 后端和 Vite 前端组成的 API 管理平台。Go 服务提供认证、API 网关、支付、用量统计与管理 API；Vite 应用提供公开站点和管理控制台。
+Nex API 是一个面向 API 发布与调用的管理平台。Go 后端负责账户、API 网关、用量与订阅计费等服务，React 前端提供公开站点和管理控制台。
 
-## 项目结构
+## 核心特性
+
+- API 市场、接口文档和统一的 API Token 调用入口
+- 用户、权限、登录会话和 OAuth 登录管理
+- API 调用用量统计、积分余额与流水、订阅套餐和兑换码
+- 支付订单、支付回调及后台管理能力
+- 管理控制台，支持接口、用户、订单、系统设置和定时任务维护
+
+## 技术栈与目录结构
+
+- 后端：Go 1.26、Chi、Ent、SQLite、Redis
+- 前端：React 19、TypeScript、Vite、Ant Design、Tailwind CSS
 
 ```text
-cmd/         Go 服务入口
-ent/         Ent 数据模型
-internal/    Go 应用代码
-migrations/  数据库迁移
-openapi/     OpenAPI 生成器与规范
-frontend/    React + Vite 单页应用
+cmd/server/       HTTP 服务入口
+cmd/script-worker/脚本转换 worker 入口
+internal/         后端业务、路由、中间件和基础设施
+ent/              Ent 数据模型与生成代码
+migrations/       数据库迁移文件
+tools/            备份、迁移等运维工具
+openapi/          OpenAPI 规范
+frontend/         React + Vite 前端
+docs/             后端架构和支付集成等专题文档
 ```
 
-项目根目录是 Go 模块目录；`internal` 采用五层目录（handler / infra / job / middleware / service），分层规则见 [docs/backend-architecture.md](docs/backend-architecture.md)。
+## 快速开始
 
-## 本地开发
+### 前置环境
 
-需要 Go 1.26+、Node.js 22.6+ 和 npm。
+- Go 1.26 或更高版本
+- Node.js 22.6 或更高版本
+- npm
+- Redis（开发环境可启动服务后再使用需要 Redis 的功能）
+
+### 安装与配置
 
 ```bash
 make doctor
@@ -25,117 +44,68 @@ cp .env.example .env
 npm --prefix frontend ci
 ```
 
-在一个终端启动后端。配置文件只是环境变量模板，启动前需要由 shell、进程管理器或容器导出：
+后端从启动目录的 `.env` 读取配置，进程环境变量优先，也可以通过 `-config /path/to/config.yaml` 指定 YAML 配置文件。请至少为生产环境设置 `SESSION_SECRET`，并根据实际部署修改 `APP_URL`、`SERVER_CORS_ORIGINS`、`DATABASE_URL` 和 Redis 配置。支付、OAuth、支付回调地址和充值定价由管理员在系统设置中维护并保存到数据库，不要将密钥放入前端 `VITE_` 变量。完整变量模板见 [.env.example](.env.example)，前端公开变量见 [frontend/.env.example](frontend/.env.example)。
+
+### 启动开发服务
+
+在项目根目录启动后端：
 
 ```bash
 go run ./cmd/server
 ```
 
-在另一个终端启动前端：
+另开终端启动前端：
 
 ```bash
 npm --prefix frontend run dev
 ```
 
-Vite 在 `http://localhost:3000` 运行，并将 `/api` 请求代理到 Go 后端的 `http://localhost:8080`。生产部署时使用 `VITE_API_BASE_URL` 指向公开 API 地址，并将该前端来源加入 `SERVER_CORS_ORIGINS`。
+默认地址：
 
-## 构建与验证
+- 前端：http://localhost:3000
+- 后端：http://localhost:8080
+- Vite 开发服务器会把 `/api/` 请求代理到后端
+
+后端默认使用 `data/dev.db`，并在启动时自动执行数据库迁移（`DB_AUTO_MIGRATE=true`）。请在已有生产数据库升级前先备份并停止其他写入实例。
+
+## 构建与部署
+
+构建当前平台的后端和前端：
 
 ```bash
-make generate  # 从 Swaggo 注释生成 OpenAPI 与前端 TypeScript 类型
-make test      # Go 测试、前端类型检查和前端单元测试
-make build     # 构建多平台 Go 二进制与 Vite 静态资源
+make build-current
 ```
 
-`make build` 默认产出 Linux 和 macOS 的 amd64/arm64 后端二进制，保存到 `bin/<os>_<arch>/`。交叉编译使用 `CGO_ENABLED=0`，amd64 默认以 `GOAMD64=v1` 构建，以便在通用 x86-64 CPU 上运行。
+构建默认支持的多平台产物：
 
 ```bash
-make build-linux-amd64                         # 仅构建 Linux amd64 后端
-make build-current                             # 仅构建当前平台后端和前端
-make build-backend PLATFORMS="linux/amd64"    # 自定义后端构建矩阵
+make build
 ```
 
-HTTP 文档源位于 `cmd/server/swagger.go` 的 Swaggo 注释。`make generate` 使用 Swaggo 生成 Swagger 2 文档，通过 `swagger2openapi` 转换为 `openapi/openapi.yaml`，再由 `openapi-typescript` 生成 `frontend/src/api/generated/schema.ts`；运行时使用 `openapi-fetch`。`test/contract/manifest.json` 仅用于回归校验已记录的接口覆盖范围。
+后端二进制输出到 `bin/<os>_<arch>/server` 和 `bin/<os>_<arch>/script-worker`，前端静态文件输出到 `frontend/dist/`。也可以只构建 Linux amd64：
 
-## 网关鉴权与计费
-
-通过 `/api/v1/{alias}` 调用接口时，将 `Authorization` 请求头设为 `Bearer`、一个空格和 API Token。请勿把令牌放入 URL。
-
-网关先预扣积分，结算时在同一数据库事务中更新调用记录和接口的累计调用次数。仅 HTTP 2xx 响应结算，按调用时的积分单价扣费。非 2xx 响应保留原状态并退回预扣积分，连接失败、超时或脚本处理失败也会触发退款。免费接口计入成功调用次数，消耗为零。用量统计按服务端自然日汇总已结算的积分。
-
-付费订阅和订阅兑换码每次开通都独立生效，积分一次性发放。按到期时间、开始时间、创建时间、订阅 ID 升序扣除，单次请求可以跨订阅，最后使用通用积分。有效期为左闭右开区间，退款按原扣费明细退回，不延长有效期。免费套餐在同一计划有效期间不能重复领取。
-
-充值金额以元传入，最多两位小数。积分按金额除以单价向下取整，支持低于 0.01 元的积分单价。付费订阅以订单创建时的名称、价格、积分、QPS 和有效期为准，付款成功时起算。删除套餐后订单仍保留原套餐 ID，已删除套餐对应的订阅外键为空。旧未结订单会在后台修改或删除套餐前补存当时可用的权益。订阅兑换码按发码时的套餐名称、积分、QPS 和有效期兑现，即使套餐已被删除也可使用。
-
-当前数据库版本为 `20261224020000`，默认启动时自动升级。迁移保留未使用兑换码的原名称，以仍存在的套餐补全其他权益。已删除且没有快照的旧套餐无法恢复，兑换失败会回滚，兑换码仍未使用。新订单固定支付配置版本，旧订单会在管理员更改支付设置前保存当时可用的渠道配置。`PaymentProfile` 包含历史支付凭据，与当前配置一样需要保护数据库和备份，轮换后的旧凭据会保留供存量订单使用。
-
-管理员通过 PUT /api/users/{id} 编辑资料时省略 credits 和 expectedCredits。调整通用积分时同时提交目标值 credits 和读取时的通用积分 expectedCredits，余额已变化时返回 409，需刷新后重新确认。创建用户时显式提交 0 会保留零余额。
-
-已有数据库升级前请停写，跨版本升级可先用下方命令在副本上演练。迁移会删除未独立记账的旧订阅，保留通用余额和已独立记账的订阅。GET /api/membership/subscriptions 返回各订阅余额、通用余额、可用总额及最高套餐 QPS。QPS 为开通时的快照，积分耗尽后仍计入最高值，0 表示默认。网关在预扣前按用户执行 Redis 一秒滑动窗口限流，同一用户的密钥共享最高有效套餐 QPS。没有正数权益时使用 defaultQps（初始 0 表示不限速）。超限返回 429，Redis 不可用时有限额的请求返回 503，无限额的请求继续放行。用量页展示最近一秒放行数和 UTC 当日限流次数。
-
-账户停用需要迁移到 20261223070000，停用会清理登录会话并暂停密钥使用。维护模式保留管理、登录、初始化及支付回调入口。平台概览缓存 10 秒。
-
-钱包从独立的 `CreditLedger` 表分页读取积分流水。余额和流水在同一事务中更新，预扣结算只更新类型，失败时按来源记录退回。订阅到期流水在发放时预排，随剩余额度更新，只有 `atMicros` 不晚于当前时间的记录才计入流水。到期后退款会同时记录退回和失效。
-
-旧库需执行 `20261223080000` 迁移。迁移从订单、兑换、订阅、调用分摊和调整审计回填历史流水，保留现有余额。缺少时间的历史退款采用原请求时间并标记估算，无法还原的余额差异单列为“迁移差额”。
-
-取消和自动过期前会先查单，关单失败时再查一次。已取消、已过期或失败的真实支付订单收到成功通知后，系统会向原渠道类型核实支付状态、交易号、金额和币种，确认后在同一事务内更新订单并发放权益。迟到付款在远程核实前会持久化交易号，查单失败或结果不一致时保留原状态。后台会重试，后续通知或重新打开支付结果页也会再次核实。过期订单在主动查单时即可关单。关闭调度器时，服务启动时及此后每 10 分钟仍会运行过期和付款复核检查。易支付查单只将 `status=1` 视为付款成功，`status=0` 视为待支付，其他值需要核对服务商定义。
-
-即使未收到成功通知，过期任务也会复查最近 72 小时内更新的已关闭远程订单，每轮最多 100 笔。首次扫描后按 1、5、18 小时间隔复查，最多 4 次，重启保留进度。渠道确认支付成功且金额、币种、交易号校验通过才会入账。已收到签名成功通知的订单继续独立重试。超限时仍待支付、查单失败或入账失败的订单可用以下只读查询核查，人工核实后通过订单查单入口重新确认。
-
-```sql
-SELECT outTradeNo, method, status, recoveryAttempts, recoveryResult
-FROM Payment WHERE recoveryResult LIKE 'review:%' AND status <> 'paid';
+```bash
+make build-linux-amd64
 ```
 
-交易号按直连支付宝应用及环境、微信商户号或易支付平台地址和商户号去重。同一易支付商户的微信与支付宝共享交易号，轮换密钥不改变归属。无商户快照的历史订单保留同一网关内的保守去重规则。
+仓库没有 Dockerfile 或 Compose 配置。部署时运行对应平台的 `server`，提供 `.env`、YAML 配置或进程环境变量，并将 `frontend/dist/` 交给现有静态文件服务器。生产环境需要配置可持久化的数据库、上传目录和 Redis，并将前端公开地址加入 `SERVER_CORS_ORIGINS`。
 
-服务启动时及此后每分钟检查一次预扣记录。仍处于 `reserved` 状态且已满 5 分钟的记录会自动退款并标为 `failed`。单条退款异常会记录请求 ID 并继续处理其他预扣。旧库没有分摊明细时，仅在迁移生成的通用积分预扣流水与用户、请求和金额完全一致时补齐分摊。无法核实的预扣保留原状，等待排查和重试。该检查独立于 `CRON_ENABLED`。启用定时任务后，`stats_sync` 会按成功结算记录补齐偏低的累计调用次数，保留更高的历史计数。Redis 用于近期趋势，清空 Redis 不会覆盖数据库中的累计调用次数。
+定时任务由 `CRON_ENABLED` 控制。支付过期检查和网关预扣恢复在关闭定时任务时仍会运行，其他定时任务需启用该开关。
 
-启用 `CRON_ENABLED=true` 后，内置的 `credit_reconcile` 默认每 24 小时执行一次，也可在控制台「定时任务」手动执行。它只读核对通用余额、订阅当前可用积分与过期时间、订单快照中的套餐名称、积分、QPS 和有效期、充值和订阅发放、调用分摊、扣费及退款。每次完成后写入独立的 `CreditReconciliation` 表，管理员可在「定时任务 → 积分对账历史」分页查看时间、耗时、状态、差异总数和前 20 项明细。执行失败也保留原因。历史记录从升级后的第一次执行开始，后续成功不会覆盖此前的差异。请先核对原始凭证再处理。
+## 测试与代码生成
 
-GitHub Actions 在推送和拉取请求时执行迁移测试、Ent 生成一致性检查、Go 竞态测试、前端类型和单元测试、静态检查及构建。构建后使用 Chromium 和模拟 API 验证充值到账、兑换后流水刷新、按条件导出和历史差异查看。可在 frontend 目录执行 npm run build、npx playwright install chromium 和 npm run test:e2e 复现。
+```bash
+make test
+make generate
+```
 
-## 支付查询、流水和导出
+`make test` 运行 Go 测试、前端类型检查和前端单元测试。`make generate` 根据后端注释生成 OpenAPI 文件及前端 TypeScript 类型。
 
-支付宝与易支付无时区的支付时间按北京时间（UTC+8）解析，带时区的 RFC3339 时间保留原始时刻，统一转成 UTC。已有订单时间不批量改写。支付页在后台标签中暂停轮询，恢复可见时立即复查。单次请求超时 15 秒，正常间隔 3 秒，连续出错时退避至最多 30 秒，连续失败 6 次暂停。到达订单截止时间或页面查询满 15 分钟时做最后一次确认，仍在等待时可手动刷新。
+## 相关文档
 
-钱包流水按类型、收支、积分来源、完整关联编号和日期范围组合筛选。日期包含选中首尾两天，接口使用 RFC3339 的 `from`（含）和 `until`（不含）。`GET /api/payment/ledger?format=csv` 导出当前用户所有匹配的已生效流水。审计日志、兑换码和积分流水 CSV 每批读取 500 条。兑换码导出加 `format=csv` 可直接下载，省略时保留原 JSON 响应。
-
-API 市场按最近 24 小时调用量排序时，每批读取 256 条 ID 和别名，缓存最近一组筛选条件的排名 30 秒。匹配数量变化会刷新缓存，展示前重新检查上架状态。Redis 异常时按 ID 排序且不缓存降级结果。
-
-## 数据库升级与 HTTP 接口文档迁移
-
-后端默认开启 `DB_AUTO_MIGRATE=true`。SQL 文件和 `atlas.sum` 随二进制发布，不依赖工作目录或外部 Atlas 命令。空库由 Ent 建表并记录基线。已有库启动时检查版本，版本一致时不生成备份。升级前请停止其他写入实例，确保磁盘空间充足。
-
-需要升级或为旧库补记基线时，服务先取得 SQLite 写锁，把包含已提交 WAL 数据的数据库快照保存到数据库同级的 `backups/` 目录，日志会输出文件路径。快照只包含数据库，不含上传文件。请按原库的权限要求保管和清理备份。所有待执行 SQL、数据回填和版本记录都在同一个事务中提交。备份失败、版本超前、迁移不完整或校验失败时服务停止启动，未提交的改动会回滚。排查后可重新启动，必要时停服并从备份恢复到新路径。
-
-设置 `DB_AUTO_MIGRATE=false` 可关闭已有库的自动升级。版本不匹配时服务会拒绝启动，可用下方工具离线升级后再启动。新库仍自动初始化。
-
-迁移工具可以识别此前由 Ent 自动创建且结构对应 20261223040000、20261223050000、20261223060000、20261223070000、20261223080000、20261223100000、20261224010000 或 20261224020000 的无版本库，已完成的迁移可重复执行。历史迁移会移除 MCP 表和未独立记账的订阅，请停写并保留原库。
-
-可用以下命令演练备份、迁移与回滚，三个输出目录均须为新目录。
-
-~~~sh
-go run ./tools/cmd pipeline --database /path/to/source.db --uploads data/upload --backup backup --migrated migrated --rollback rollback
-~~~
-
-backup 存放原始备份，只有 migrated/database.sqlite 会执行迁移，rollback 从原始备份恢复并核对结构和数据。省略 --migrated 时默认使用备份目录名加 -migrated。命令不会切换服务数据库。若使用此流程，直接对迁移副本执行下方第二条命令即可。
-
-也可以另行备份后，在独立工作副本上按顺序运行以下命令。
-
-~~~sh
-go run ./tools/cmd migrate --database /path/to/copy.db
-go run ./tools/importdocs --database /path/to/copy.db
-~~~
-
-第二条命令转换包含「查询参数」和 JSON「响应示例」的旧版导入描述，跳过已有结构化文档的接口。响应字段从示例推断，数组参考首个元素。核对接口数量、字段与示例后再切换数据库。控制台在「HTTP 接口管理 → 编辑」维护参数。更新接口时省略 parameters 或 responses 会保留对应列表，传入空数组会清空该列表。
-
-## 配置
-
-易支付仅支持 [V2 接入](docs/epay-integration.md)。切换前先核对旧网关未结订单，建议在副本上演练 `20261223090000` 迁移。迁移会移除旧版密钥和版本选项，保留明确选择 V2 的商户开关，其余易支付配置需核对 RSA 密钥后重新启用。
-
-后端配置模板在 `.env.example`。支付与 OAuth 提供商配置由管理员在系统设置中维护并保存到数据库；不要把这些凭据写入前端变量或提交到仓库。
+- [后端架构](docs/backend-architecture.md)
+- [易支付 V2 集成](docs/epay-integration.md)
+- [OpenAPI 规范](openapi/openapi.yaml)
 
 ## License
 
